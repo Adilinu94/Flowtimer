@@ -74,17 +74,33 @@ Zurückgestellt für spätere Meilensteine (nicht in aktueller Roadmap):
 
 ## Traceability
 
-Wird bei der Roadmap-Erstellung gefüllt.
-
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| (ausstehend — Roadmap-Erstellung) | — | — |
+| DESIGN-01 | Phase 4 — Design-System & App-Skeleton | Pending |
+| DESIGN-02 | Phase 6 — Timer-Redesign & Workout-Summary | Pending |
+| DESIGN-03 | Phase 4 — Design-System & App-Skeleton | Pending |
+| REC-01 | Phase 5 — Daten-Schicht & Session-Recording | Pending |
+| REC-02 | Phase 5 — Daten-Schicht & Session-Recording | Pending |
+| REC-03 | Phase 5 — Daten-Schicht & Session-Recording | Pending |
+| SUM-01 | Phase 6 — Timer-Redesign & Workout-Summary | Pending |
+| SUM-02 | Phase 6 — Timer-Redesign & Workout-Summary | Pending |
+| HIST-01 | Phase 7 — Dashboard & Verlauf | Pending |
+| HIST-02 | Phase 7 — Dashboard & Verlauf | Pending |
+| HIST-03 | Phase 7 — Dashboard & Verlauf | Pending |
+| DASH-01 | Phase 7 — Dashboard & Verlauf | Pending |
+| DASH-02 | Phase 7 — Dashboard & Verlauf | Pending |
+| DASH-03 | Phase 7 — Dashboard & Verlauf | Pending |
+| ONB-01 | Phase 8 — Onboarding & Permissions | Pending |
+| ONB-02 | Phase 8 — Onboarding & Permissions | Pending |
+| POL-01 | Phase 9 — Release-Polish | Pending |
+| POL-02 | Phase 9 — Release-Polish | Pending |
+| POL-03 | Phase 9 — Release-Polish | Pending |
 
 **Coverage:**
-- v1.1 requirements: 18 total
-- Mapped to phases: 0
-- Unmapped: 18 ⚠️ (bis Roadmap erstellt)
+- v1.1 requirements: 19 total (Korrektur: zuvor als 18 gezählt — Nachzählen ergab 19: 3 DESIGN + 3 REC + 2 SUM + 3 HIST + 3 DASH + 2 ONB + 3 POL)
+- Mapped to phases: 19
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-08-15*
-*Last updated: 2026-08-15 nach Bestätigung durch den Nutzer (Research: `.planning/research/SUMMARY.md`)*
+*Last updated: 2026-08-15 — Traceability nach Roadmap-Erstellung (Phasen 4–9, `.planning/ROADMAP.md`)*
