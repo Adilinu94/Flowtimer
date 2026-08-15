@@ -9,9 +9,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Bewegungserkennung
 
-- [ ] **MOTION-01**: Nutzer kann den Erkennungsmodus starten; die App erkennt über Accelerometer/Significant-Motion-Sensor, dass das Handy abgelegt wurde (Set beginnt)
+- [x] **MOTION-01**: Nutzer kann den Erkennungsmodus starten; die App erkennt über Accelerometer/Significant-Motion-Sensor, dass das Handy abgelegt wurde (Set beginnt)
 - [ ] **MOTION-02**: App erkennt, dass das Handy nach dem Set wieder aufgehoben wird, und startet automatisch den Rest-Timer
-- [ ] **MOTION-03**: Erkennung funktioniert zuverlässig ohne false positives bei normalem Gym-Umfeld (Tasche, Bank, kurzes Verrücken)
+- [x] **MOTION-03**: Erkennung funktioniert zuverlässig ohne false positives bei normalem Gym-Umfeld (Tasche, Bank, kurzes Verrücken)
 
 ### Timer
 
@@ -58,9 +58,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| MOTION-01 | Phase 3 | Pending |
+| MOTION-01 | Phase 3 | Complete |
 | MOTION-02 | Phase 3 | Pending |
-| MOTION-03 | Phase 3 | Pending |
+| MOTION-03 | Phase 3 | Complete |
 | TIMER-01 | Phase 1 | Complete |
 | TIMER-02 | Phase 2 | Complete |
 | TIMER-03 | Phase 3 | Pending |
@@ -72,6 +72,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | APP-02 | Phase 3 | Pending |
 
 **Coverage:**
+
 - v1 requirements: 12 total
 - Mapped to phases: 12
 - Unmapped: 0
