@@ -66,6 +66,15 @@ class MotionDetector(
 
         private const val GRAVITY = 9.81f
         private const val LOW_PASS_ALPHA = 0.8f
+
+        /**
+         * Raw type id of the pick-up gesture trigger sensor. The symbolic constant
+         * `Sensor.TYPE_PICK_UP_GESTURE` is a hidden @SystemApi and not part of the
+         * public SDK, so its documented value (25) is used directly. getDefaultSensor
+         * accepts raw type ids, so this resolves the same sensor on API 30+ devices
+         * that expose it (returns null otherwise, which falls back gracefully).
+         */
+        private const val PICK_UP_GESTURE_SENSOR_TYPE = 25
     }
 
     private val sensorManager: SensorManager? =
@@ -158,7 +167,7 @@ class MotionDetector(
 
         // Pick-up: prefer the hardware pick-up gesture trigger on API 30+.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val sensor = manager.getDefaultSensor(Sensor.TYPE_PICK_UP_GESTURE)
+            val sensor = manager.getDefaultSensor(PICK_UP_GESTURE_SENSOR_TYPE)
             if (sensor != null && manager.requestTriggerSensor(pickUpTriggerListener, sensor)) {
                 pickUpSensor = sensor
                 useTriggerPickUp = true
