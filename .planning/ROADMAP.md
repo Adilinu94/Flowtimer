@@ -15,7 +15,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: App-Grundgerüst & manueller Timer** - Compose-App im Dark-Theme mit Kreis-Progress-Timer, Presets und manuellen Steuerungen (completed 2026-08-15)
 - [x] **Phase 2: Foreground Service & Lock-Screen-Notification** - Timer läuft im Hintergrund, Notification mit Chronometer, Action-Buttons, Haptik & Chime (completed 2026-08-15)
-- [ ] **Phase 3: Motion-Erkennung & Session-Polish** - Automatische Set-/Rest-Erkennung per Sensor, Overtime-Tracking, sauberes Session-Ende
+- [x] **Phase 3: Motion-Erkennung & Session-Polish** - Automatische Set-/Rest-Erkennung per Sensor, Overtime-Tracking, sauberes Session-Ende (completed 2026-08-15)
 
 ## Phase Details
 
@@ -79,7 +79,7 @@ Plans:
   4. Bei Überschreitung der Ziel-Rest-Zeit zeigt die App die Overtime an (UI und Notification)
   5. Nutzer kann die Session beenden; Sensoren und Service werden sauber gestoppt (kein Akkuverbrauch im Leerlauf)
 
-**Plans:** 2/3 plans executed
+**Plans:** 3/3 plans complete
 Plans:
 **Wave 1**
 
@@ -91,7 +91,7 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 03-03: Session-Start/-Ende-Flow mit sauberem Sensor- und Service-Shutdown
+- [x] 03-03: Session-Start/-Ende-Flow mit sauberem Sensor- und Service-Shutdown
 
 ## Progress
 
@@ -102,4 +102,4 @@ Phases execute in numeric order: 1 → 2 → 3
 |-------|----------------|--------|-----------|
 | 1. App-Grundgerüst & manueller Timer | 2/2 | Complete    | 2026-08-15 |
 | 2. Foreground Service & Lock-Screen-Notification | 2/2 | Complete    | 2026-08-15 |
-| 3. Motion-Erkennung & Session-Polish | 2/3 | In Progress|  |
+| 3. Motion-Erkennung & Session-Polish | 3/3 | Complete   | 2026-08-15 |

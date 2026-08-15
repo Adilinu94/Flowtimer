@@ -29,7 +29,7 @@ Requirements for initial release. Each maps to roadmap phases.
 ### App-Grundgerüst
 
 - [x] **APP-01**: Dark-Theme-UI im Stil der iOS-Vorlage (dunkel, rote Akzente, Kreis-Progress für den Countdown) mit Compose
-- [ ] **APP-02**: Workout-Sitzung kann gestartet und beendet werden; Sensornutzung endet sauber mit der Session (kein Akkuverlust im Leerlauf)
+- [x] **APP-02**: Workout-Sitzung kann gestartet und beendet werden; Sensornutzung endet sauber mit der Session (kein Akkuverlust im Leerlauf)
 
 ## v2 Requirements
 
@@ -69,7 +69,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | NOTIF-02 | Phase 2 | Complete |
 | FEEDBACK-01 | Phase 2 | Complete |
 | APP-01 | Phase 1 | Complete |
-| APP-02 | Phase 3 | Pending |
+| APP-02 | Phase 3 | Complete |
 
 **Coverage:**
 
