@@ -14,4 +14,9 @@ data class TimerState(
     val selectedPreset: Int = 90,
     val currentSet: Int = 1,
     val targetEndElapsed: Long? = null,
+    // True while the phone is put down and a set is considered in progress (D-41).
+    // Parallel state, NOT a TimerPhase value.
+    val setInProgress: Boolean = false,
+    // True while a session with motion detection is active (APP-02, full wiring in 03-03).
+    val sessionActive: Boolean = false,
 )
