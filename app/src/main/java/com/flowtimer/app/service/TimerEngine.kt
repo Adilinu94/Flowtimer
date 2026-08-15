@@ -37,6 +37,14 @@ class TimerEngine(private val context: Context) {
     private val _soundUri = MutableStateFlow("")
     val soundUri: StateFlow<String> = _soundUri.asStateFlow()
 
+    // Motion detection sensitivity (0 = low/conservative, 1 = medium, 2 = high). See D-44.
+    private val _sensitivity = MutableStateFlow(0)
+    val sensitivity: StateFlow<Int> = _sensitivity.asStateFlow()
+
+    // Minimum set duration in seconds before a pick-up counts (0 = no minimum). See D-40.
+    private val _minSetDurationSec = MutableStateFlow(0)
+    val minSetDurationSec: StateFlow<Int> = _minSetDurationSec.asStateFlow()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var tickJob: Job? = null
 
@@ -54,6 +62,14 @@ class TimerEngine(private val context: Context) {
         }
         scope.launch {
             preferences.soundUri.collect { uri -> _soundUri.value = uri }
+        }
+        scope.launch {
+            preferences.sensitivity.collect { level -> _sensitivity.value = level.coerceIn(0, 2) }
+        }
+        scope.launch {
+            preferences.minSetDurationSec.collect { seconds ->
+                _minSetDurationSec.value = seconds.coerceIn(0, 600)
+            }
         }
     }
 
@@ -136,6 +152,40 @@ class TimerEngine(private val context: Context) {
     fun selectSound(uri: String) {
         scope.launch { preferences.saveSoundUri(uri) }
         _soundUri.value = uri
+    }
+
+    /** Selects the motion sensitivity level (0 = low, 1 = medium, 2 = high) and persists it. */
+    fun selectSensitivity(level: Int) {
+        val clamped = level.coerceIn(0, 2)
+        scope.launch { preferences.saveSensitivity(clamped) }
+        _sensitivity.value = clamped
+    }
+
+    /** Selects the minimum set duration in seconds (0..600) and persists it. */
+    fun selectMinSetDuration(seconds: Int) {
+        val clamped = seconds.coerceIn(0, 600)
+        scope.launch { preferences.saveMinSetDurationSec(clamped) }
+        _minSetDurationSec.value = clamped
+    }
+
+    /** Marks the set as running (phone put down). See D-41. */
+    fun onSetStarted() {
+        _state.update { it.copy(setInProgress = true) }
+    }
+
+    /** Marks the set as finished (phone picked up). Auto-start of the rest timer follows in 03-02. */
+    fun onSetFinished() {
+        _state.update { it.copy(setInProgress = false) }
+    }
+
+    /** Starts a session (motion detection active). Full sensor wiring follows in 03-03. */
+    fun startSession() {
+        _state.update { it.copy(sessionActive = true) }
+    }
+
+    /** Ends the session (motion detection inactive). Full sensor wiring follows in 03-03. */
+    fun endSession() {
+        _state.update { it.copy(sessionActive = false, setInProgress = false) }
     }
 
     fun stop() {
