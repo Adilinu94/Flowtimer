@@ -56,10 +56,13 @@ Plans:
   4. Bei Ablauf der Rest-Zeit spürt/hört der Nutzer Vibration + Chime, ohne auf den Screen zu blicken
 
 **Plans:** 2 plans
-
 Plans:
+**Wave 1**
 
 - [ ] 02-01: Foreground Service mit Timer-State (Countdown läuft auch bei ausgeschaltetem Screen) + Notification mit Chronometer auf dem Lock Screen
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
 - [ ] 02-02: Notification-Action-Buttons (Pause/Reset/Skip/Nächster Satz) + Haptik- und Sound-Signal bei Timer-Ablauf
 
 ### Phase 3: Motion-Erkennung & Session-Polish
