@@ -30,7 +30,8 @@ Der Rest-Timer startet zuverlässig und automatisch allein durch das Aufheben de
 
 ## Context
 
-- Vorlage ist eine existierende iOS-App (nur Screenshots + Feature-Beschreibung in INFO.txt, kein Code verfügbar). Dunkles Design mit roten Akzenten, Kreis-Progress-Anzeige.
+- Vorlage ist eine existierende iOS-App (nur Screenshots + Feature-Beschreibung in INFO.txt, kein Code verfügbar). Kreis-Progress-Anzeige wie in der Vorlage.
+- Verbindliches Design-System: `design/BRAND-SYSTEM.md` — Premium Fitness Tech / Editorial Minimalism, Dark-Screen Primary Black #0D0D0D mit Signature Lime #DFFF2F als einziger Signalfarbe, Raleway-Typografie (ersetzt die anfängliche "rote Akzente"-Annahme aus den iOS-Screenshots).
 - Android-Äquivalente der iOS-Features: Dynamic Island → Notification mit Chronometer + Action-Buttons auf dem Lock Screen; CoreMotion → SensorManager (Accelerometer, TYPE_STATIONARY_DETECT / Significant Motion).
 - Foreground Service ist Pflicht, damit der Timer bei ausgeschaltetem Screen weiterläuft.
 
