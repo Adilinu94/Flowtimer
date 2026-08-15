@@ -1,17 +1,16 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.0
-milestone_name: milestone
-status: Awaiting next milestone
-stopped_at: Phase 3 context gathered
-last_updated: "2026-08-15T17:05:47.969Z"
-last_activity: 2026-08-15 — Milestone v1.0 completed and archived
+milestone: v1.1
+milestone_name: Dashboard, Historie & Kit-Redesign
+status: planning
+last_updated: "2026-08-15T17:37:47.087Z"
+last_activity: 2026-08-15
 progress:
-  total_phases: 3
-  completed_phases: 3
-  total_plans: 7
-  completed_plans: 7
-  percent: 100
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
@@ -21,14 +20,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-15)
 
 **Core value:** Der Rest-Timer startet zuverlässig und automatisch allein durch das Aufheben des Handys — ohne einen einzigen Fingertipp.
-**Current focus:** Phase 3 — motion erkennung & session polish
+**Current focus:** Milestone v1.1 — Dashboard, Historie & Kit-Redesign (Requirements)
 
 ## Current Position
 
-Phase: Milestone v1.0 complete
+Phase: Not started (defining requirements)
 Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-08-15 — Milestone v1.0 completed and archived
+Status: Defining requirements
+Last activity: 2026-08-15 — Milestone v1.1 started
 
 ## Performance Metrics
 

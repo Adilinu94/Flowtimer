@@ -8,6 +8,22 @@ Flowtimer ist eine Workout-Rest-Timer-App für Android. Sie nutzt die Bewegungss
 
 Der Rest-Timer startet zuverlässig und automatisch allein durch das Aufheben des Handys — ohne einen einzigen Fingertipp.
 
+## Current Milestone: v1.1 Dashboard, Historie & Kit-Redesign
+
+**Goal:** Flowtimer wird vom puren Timer zur App mit Dashboard-Übersicht und Session-Historie — komplett neu designt nach dem UI-Kit-Screenshot — und release-fertig gepolished.
+
+**Target features:**
+
+- Design-System-Austausch nach UI-Kit (Lime #DFFE24, Hellblau-Flächen, Near-Black-Kontrastkarten; Light-Theme)
+- Timer-Screen-Redesign im Kit-Layout (Kreis-Timer mit Lime-Ziffern, schwarze Detail-Karte, Lime-CTA)
+- Dashboard/Home mit Wochenziel-Ring und Stat-Cards (Sessions, gesamt/Ø-Rest, Overtime, Streaks)
+- Workout Summary nach „Beenden" (Session-Zusammenfassung)
+- Session-Historie (Room DB, rein lokal) mit Bottom-Navigation Timer ↔ Verlauf
+- Onboarding für den Zero-Tap-Loop („Get started", Page-Dots)
+- Release-Polish (allowBackup=false, Sound-Datei-Aufräumen, App-Icon im neuen Design)
+
+**Design-Quelle:** Screenshot-Referenz `design/figma/kit-preview.webp`, Analyse in `design/figma/KIT-ANALYSE.md` (gemessene Tokens, Screen-Strukturen, Funktions-Mapping). Kein Figma-Live-Zugang gewünscht.
+
 ## Requirements
 
 ### Validated
@@ -21,13 +37,20 @@ Der Rest-Timer startet zuverlässig und automatisch allein durch das Aufheben de
 
 ### Active
 
-(None — nächsten Meilenstein via `/gsd-new-milestone` planen.)
+- [ ] Design-System-Austausch nach UI-Kit (Tokens, Light-Theme, BRAND-SYSTEM.md neu) — v1.1
+- [ ] Timer-Screen-Redesign im Kit-Layout (schwarze Detail-Karte, Lime-CTA) — v1.1
+- [ ] Dashboard/Home: Wochenziel-Ring + Stat-Cards + Streaks — v1.1
+- [ ] Workout Summary nach Session-Ende — v1.1
+- [ ] Session-Historie (Room DB, lokal) + Bottom-Navigation — v1.1
+- [ ] Onboarding für den Zero-Tap-Loop — v1.1
+- [ ] Release-Polish (allowBackup=false, Sound-Cleanup, App-Icon) — v1.1
 
 ### Out of Scope
 
-- Workout Summary / Historie (Room DB) — für v2 zurückgestellt, um das MVP schlank zu halten
+- Realgerät-Sensitivitäts-Tuning — verschoben, bis Tests auf echter Hardware möglich sind (Emulator kann nur den Accelerometer-Fallback validieren)
+- Kit-Funktionen ohne Flowtimer-Pendant: Notification-Bell (keine Push-Benachrichtigungen), Avatar/Profil (kein Account), Aufgaben-/Todo-Verwaltung (Workout-Fokus) — bewusst nicht übernommen
 - iOS — Android ist das einzige Ziel dieser Codebase
-- Cloud-Sync / Accounts — nicht Teil des MVP, lokale App
+- Cloud-Sync / Accounts — lokale App ohne INTERNET-Permission
 
 ## Context
 
@@ -35,7 +58,8 @@ Der Rest-Timer startet zuverlässig und automatisch allein durch das Aufheben de
 - Kern-Loop im Emulator verifiziert (UAT 10/10); Security-Audit: 6/6 Bedrohungen geschlossen, kein INTERNET-Permission.
 - Verbindendes Design-System: `design/BRAND-SYSTEM.md` — Premium Fitness Tech / Editorial Minimalism, Dark-Screen Primary Black #0D0D0D mit Signature Lime #DFFF2F als einziger Signalfarbe, Raleway-Typografie (ersetzt die anfängliche "rote Akzente"-Annahme aus den iOS-Screenshots; ROADMAP Phase 1 trägt noch die legacy-Formulierung).
 - Vorlage ist eine existierende iOS-App (nur Screenshots + Feature-Beschreibung in INFO.txt, kein Code verfügbar). Kreis-Progress-Anzeige wie in der Vorlage.
-- Bekanntes Tech-Debt (aus Security-Audit/UAT): `allowBackup="true"` sollte für Release auf false; importierte Sound-Dateien akkumulieren in filesDir/sounds; Hardware-Trigger-Sensoren nur auf echten Geräten testbar (Emulator testete den Accelerometer-Fallback).
+- **v1.1-Design-Referenz:** UI-Kit-Screenshot (`design/figma/kit-preview.webp`, 3 Screens: Onboarding/Dashboard/Timer) — Analyse mit gemessenen Tokens und Funktions-Mapping in `design/figma/KIT-ANALYSE.md`. Ersetzt das bisherige Brand-System (Lime bleibt als Akzent erhalten, Theme wird hell). Screen-3-Texte und Typografie sind in der Design-Phase zu verifizieren.
+- Bekanntes Tech-Debt (aus Security-Audit/UAT): `allowBackup="true"` sollte für Release auf false; importierte Sound-Dateien akkumulieren in filesDir/sounds; Hardware-Trigger-Sensoren nur auf echten Geräten testbar (Emulator testete den Accelerometer-Fallback). → v1.1 Release-Polish.
 
 ## Constraints
 
@@ -54,6 +78,7 @@ Der Rest-Timer startet zuverlässig und automatisch allein durch das Aufheben de
 | One-Shot-Trigger-Sensoren + Accelerometer-Fallback, Sensitivität einstellbar | MOTION-03: Zuverlässigkeit ohne false positives im Gym | ✓ Good — Emulator-Fallback verifiziert; Realgerät-Test der Hardware-Trigger steht aus |
 | Session-Ende via ACTION_STOP-Self-Stop | UAT deckte auf: Context.stopService() ist bei startForegroundService-Services ein stilles No-Op | ✓ Good — Fix in UAT verifiziert (Service + Wake-Lock + Notification sauber gestoppt) |
 | Kein DI-Framework im MVP | Manuelle Singletons in Application reichen für den Scope | ✓ Good — keine Abstraktionskosten, FlowtimerApp-Wiring funktioniert |
+| v1.1: Kit-Design (Screenshot-Referenz) ersetzt Lime/Black/Raleway-System komplett | Nutzer entschied sich für vollständige Design-Übernahme inkl. Light-Theme; Kit-Lime #DFFE24 ≈ bisheriges #DFFF2F, Kern-Signalfarbe bleibt also erhalten | ⏳ v1.1 — in Umsetzung (Analyse: `design/figma/KIT-ANALYSE.md`) |
 
 ## Evolution
 
@@ -73,4 +98,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-08-15 after v1.0 milestone*
+*Last updated: 2026-08-15 — Milestone v1.1 gestartet (Dashboard, Historie & Kit-Redesign)*
