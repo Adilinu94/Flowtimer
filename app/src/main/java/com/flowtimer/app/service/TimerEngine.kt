@@ -191,15 +191,40 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
 
     override fun onPickUp() = onSetFinished()
 
-    /** Starts a session (motion detection active). Full sensor wiring follows in 03-03. */
+    /**
+     * Starts a workout session (D-38): activates motion detection. The rest timer
+     * itself still starts manually or automatically on the first pick-up after a set.
+     */
     fun startSession() {
-        _state.update { it.copy(sessionActive = true) }
+        if (_state.value.sessionActive) return
+        _state.update { it.copy(sessionActive = true, setInProgress = false) }
+        motionDetector?.start()
     }
 
-    /** Ends the session (motion detection inactive). Full sensor wiring follows in 03-03. */
+    /**
+     * Ends the session (D-38): stops sensors and the foreground service, resets the
+     * set counter to 1, overtime to 0 and the timer to Idle — no idle battery drain.
+     * Idempotent: safe to call when no session is active.
+     */
     fun endSession() {
-        _state.update { it.copy(sessionActive = false, setInProgress = false) }
+        motionDetector?.stop()
+        tickJob?.cancel()
+        _state.update {
+            it.copy(
+                sessionActive = false,
+                setInProgress = false,
+                phase = TimerPhase.Idle,
+                currentSet = 1,
+                overtimeSeconds = 0,
+                remainingSeconds = it.selectedPreset,
+                targetEndElapsed = null,
+            )
+        }
+        context.stopService(Intent(context, TimerService::class.java))
     }
+
+    /** Sensor pipeline controlled by the session flow; wired from FlowtimerApp. */
+    internal var motionDetector: MotionDetector? = null
 
     fun stop() {
         tickJob?.cancel()

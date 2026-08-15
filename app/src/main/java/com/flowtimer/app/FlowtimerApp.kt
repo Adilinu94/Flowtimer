@@ -9,8 +9,18 @@ class FlowtimerApp : Application() {
     val timerPreferences: TimerPreferences by lazy { TimerPreferences(this) }
     val timerEngine: TimerEngine by lazy { TimerEngine(this) }
 
-    /** Sensor pipeline singleton; started/stopped by the session flow (03-03). */
+    /** Sensor pipeline singleton; the engine controls it via the session flow (03-03). */
     val motionDetector: MotionDetector by lazy {
-        MotionDetector(this, timerEngine).also { it.listener = timerEngine }
+        MotionDetector(this, timerEngine).also { detector ->
+            detector.listener = timerEngine
+            timerEngine.motionDetector = detector
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        // Eagerly wire the sensor pipeline so session start/end can control it
+        // regardless of UI access order.
+        motionDetector
     }
 }
