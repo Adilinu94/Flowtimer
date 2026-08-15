@@ -1,0 +1,14 @@
+Flowtimer uses your Mobile motion sensors to detect the moment you put your phone down to lift, and automatically start your rest timer when you pick it back up to rest. |
+Stop fumbling with a timer between sets. Flowtimer starts it for you:
+Every second you spend tapping a stopwatch is a second stolen from your workout. Flowtimer replaces it with something that just knows: set your phone down to lift, pick |
+it up when you're done, and your rest timer starts on its own. |
+Live on your Lock Screen and Dynamic Island:
+Your rest timer lives where you can see it, with no need to keep the app open. Watch the countdown tick down in the Dynamic Island, and pause, reset, skip, or start |
+your next set right from the Lock Screen. It keeps running even with your phone in your pocket.
+Never guess your rest again: |
+- Automatic set & rest detection: put the phone down to train, pick it up to rest
+- Overtime tracking: the timer keeps track of how much you exceed your target rest by |
+- Custom rest presets: dial in the exact rest you want and switch on the fly
+- Haptics & chime: a clear cue the instant your rest is up, no staring at the screen
+- Workout summary: review your sets and rest times after every session |
+Rest smarter. Train harder.
