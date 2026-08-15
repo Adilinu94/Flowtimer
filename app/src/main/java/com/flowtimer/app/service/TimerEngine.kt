@@ -220,7 +220,15 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
                 targetEndElapsed = null,
             )
         }
-        context.stopService(Intent(context, TimerService::class.java))
+        // D-38: stop the foreground service via its self-stop path. A direct
+        // Context.stopService() does not reliably match the running foreground
+        // service (silent no-op, UAT 03-03 test 7) — ACTION_STOP runs
+        // stopForeground + stopSelf, the same path the notification stop
+        // button uses. Plain startService is safe here: endSession is only
+        // invoked from the UI (app in foreground).
+        context.startService(
+            Intent(context, TimerService::class.java).setAction(ACTION_STOP),
+        )
     }
 
     /** Sensor pipeline controlled by the session flow; wired from FlowtimerApp. */
