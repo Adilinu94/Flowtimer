@@ -15,6 +15,18 @@ class TimerPreferences(private val context: Context) {
     companion object {
         val SELECTED_PRESET_KEY = intPreferencesKey("selected_preset")
         val SOUND_URI_KEY = stringPreferencesKey("sound_uri")
+
+        /**
+         * Motion detection sensitivity level.
+         * Value range: 0 = low (conservative, default), 1 = medium, 2 = high (aggressive).
+         */
+        val SENSITIVITY_KEY = intPreferencesKey("sensitivity")
+
+        /**
+         * Minimum set duration in seconds before a pick-up counts as a completed set.
+         * Value range: 0..600, where 0 = no minimum duration (default).
+         */
+        val MIN_SET_DURATION_KEY = intPreferencesKey("min_set_duration_sec")
     }
 
     val selectedPreset: Flow<Int> = context.dataStore.data.map { preferences ->
@@ -23,6 +35,14 @@ class TimerPreferences(private val context: Context) {
 
     val soundUri: Flow<String> = context.dataStore.data.map { preferences ->
         preferences[SOUND_URI_KEY] ?: ""
+    }
+
+    val sensitivity: Flow<Int> = context.dataStore.data.map { preferences ->
+        preferences[SENSITIVITY_KEY] ?: 0
+    }
+
+    val minSetDurationSec: Flow<Int> = context.dataStore.data.map { preferences ->
+        preferences[MIN_SET_DURATION_KEY] ?: 0
     }
 
     suspend fun saveSelectedPreset(seconds: Int) {
@@ -34,6 +54,20 @@ class TimerPreferences(private val context: Context) {
     suspend fun saveSoundUri(uri: String) {
         context.dataStore.edit { preferences ->
             preferences[SOUND_URI_KEY] = uri
+        }
+    }
+
+    /** Saves the motion sensitivity level (0 = low, 1 = medium, 2 = high). */
+    suspend fun saveSensitivity(level: Int) {
+        context.dataStore.edit { preferences ->
+            preferences[SENSITIVITY_KEY] = level.coerceIn(0, 2)
+        }
+    }
+
+    /** Saves the minimum set duration in seconds (0..600, 0 = no minimum). */
+    suspend fun saveMinSetDurationSec(seconds: Int) {
+        context.dataStore.edit { preferences ->
+            preferences[MIN_SET_DURATION_KEY] = seconds.coerceIn(0, 600)
         }
     }
 }
