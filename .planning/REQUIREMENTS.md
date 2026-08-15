@@ -10,14 +10,14 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Bewegungserkennung
 
 - [x] **MOTION-01**: Nutzer kann den Erkennungsmodus starten; die App erkennt über Accelerometer/Significant-Motion-Sensor, dass das Handy abgelegt wurde (Set beginnt)
-- [ ] **MOTION-02**: App erkennt, dass das Handy nach dem Set wieder aufgehoben wird, und startet automatisch den Rest-Timer
+- [x] **MOTION-02**: App erkennt, dass das Handy nach dem Set wieder aufgehoben wird, und startet automatisch den Rest-Timer
 - [x] **MOTION-03**: Erkennung funktioniert zuverlässig ohne false positives bei normalem Gym-Umfeld (Tasche, Bank, kurzes Verrücken)
 
 ### Timer
 
 - [x] **TIMER-01**: Nutzer kann eine Ziel-Rest-Zeit per Preset auswählen (z. B. 60/90/120 s) und während des Workouts live wechseln
 - [x] **TIMER-02**: Timer läuft im Hintergrund weiter (Foreground Service), auch bei ausgeschaltetem Screen und in der Tasche
-- [ ] **TIMER-03**: Bei Ablauf der Ziel-Zeit trackt der Timer die Überschreitung (Overtime) und zeigt sie an
+- [x] **TIMER-03**: Bei Ablauf der Ziel-Zeit trackt der Timer die Überschreitung (Overtime) und zeigt sie an
 - [x] **TIMER-04**: Nutzer kann den Timer manuell pausieren, zurücksetzen, überspringen und den nächsten Satz starten
 
 ### Benachrichtigung & Feedback
@@ -59,11 +59,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | MOTION-01 | Phase 3 | Complete |
-| MOTION-02 | Phase 3 | Pending |
+| MOTION-02 | Phase 3 | Complete |
 | MOTION-03 | Phase 3 | Complete |
 | TIMER-01 | Phase 1 | Complete |
 | TIMER-02 | Phase 2 | Complete |
-| TIMER-03 | Phase 3 | Pending |
+| TIMER-03 | Phase 3 | Complete |
 | TIMER-04 | Phase 1 | Complete |
 | NOTIF-01 | Phase 2 | Complete |
 | NOTIF-02 | Phase 2 | Complete |

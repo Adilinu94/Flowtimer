@@ -79,7 +79,7 @@ Plans:
   4. Bei Überschreitung der Ziel-Rest-Zeit zeigt die App die Overtime an (UI und Notification)
   5. Nutzer kann die Session beenden; Sensoren und Service werden sauber gestoppt (kein Akkuverbrauch im Leerlauf)
 
-**Plans:** 1/3 plans executed
+**Plans:** 2/3 plans executed
 Plans:
 **Wave 1**
 
@@ -87,7 +87,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 03-02: Automatischer Zustandsübergang Set→Rest (Auto-Start des Timers beim Aufheben) + Overtime-Tracking in UI und Notification
+- [x] 03-02: Automatischer Zustandsübergang Set→Rest (Auto-Start des Timers beim Aufheben) + Overtime-Tracking in UI und Notification
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
@@ -102,4 +102,4 @@ Phases execute in numeric order: 1 → 2 → 3
 |-------|----------------|--------|-----------|
 | 1. App-Grundgerüst & manueller Timer | 2/2 | Complete    | 2026-08-15 |
 | 2. Foreground Service & Lock-Screen-Notification | 2/2 | Complete    | 2026-08-15 |
-| 3. Motion-Erkennung & Session-Polish | 1/3 | In Progress|  |
+| 3. Motion-Erkennung & Session-Polish | 2/3 | In Progress|  |
