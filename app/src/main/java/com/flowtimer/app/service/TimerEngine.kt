@@ -34,6 +34,9 @@ class TimerEngine(private val context: Context) {
     private val _state = MutableStateFlow(TimerState())
     val state: StateFlow<TimerState> = _state.asStateFlow()
 
+    private val _soundUri = MutableStateFlow("")
+    val soundUri: StateFlow<String> = _soundUri.asStateFlow()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var tickJob: Job? = null
 
@@ -48,6 +51,9 @@ class TimerEngine(private val context: Context) {
                     }
                 }
             }
+        }
+        scope.launch {
+            preferences.soundUri.collect { uri -> _soundUri.value = uri }
         }
     }
 
@@ -125,6 +131,11 @@ class TimerEngine(private val context: Context) {
                 remainingSeconds = if (current.phase == TimerPhase.Idle) seconds else current.remainingSeconds,
             )
         }
+    }
+
+    fun selectSound(uri: String) {
+        scope.launch { preferences.saveSoundUri(uri) }
+        _soundUri.value = uri
     }
 
     fun stop() {

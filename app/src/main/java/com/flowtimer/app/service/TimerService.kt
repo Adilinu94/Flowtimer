@@ -1,8 +1,10 @@
 package com.flowtimer.app.service
 
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.NotificationManagerCompat
 import com.flowtimer.app.FlowtimerApp
 import kotlinx.coroutines.CoroutineScope
@@ -21,6 +23,7 @@ class TimerService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var idleJob: Job? = null
+    private var wakeLock: PowerManager.WakeLock? = null
 
     private val engine: TimerEngine
         get() = (application as FlowtimerApp).timerEngine
@@ -30,10 +33,18 @@ class TimerService : Service() {
     override fun onCreate() {
         super.onCreate()
         TimerNotificationBuilder.createChannel(this)
+        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Flowtimer::TimerService")
         scope.launch {
+            var previousPhase: TimerPhase? = null
             engine.state.collect { state ->
                 updateNotification(state)
                 handleIdleTimeout(state)
+                handleWakeLock(state.phase)
+                if (previousPhase == TimerPhase.Running && state.phase == TimerPhase.Overtime) {
+                    RestFeedback.play(this@TimerService, engine.soundUri.value)
+                }
+                previousPhase = state.phase
             }
         }
     }
@@ -71,6 +82,15 @@ class TimerService : Service() {
         }
     }
 
+    private fun handleWakeLock(phase: TimerPhase) {
+        val lock = wakeLock ?: return
+        if (phase == TimerPhase.Running) {
+            if (!lock.isHeld) lock.acquire()
+        } else {
+            if (lock.isHeld) lock.release()
+        }
+    }
+
     private fun handleIdleTimeout(state: TimerState) {
         if (state.phase == TimerPhase.Idle) {
             if (idleJob == null) {
@@ -88,6 +108,7 @@ class TimerService : Service() {
 
     override fun onDestroy() {
         scope.cancel()
+        wakeLock?.let { if (it.isHeld) it.release() }
         super.onDestroy()
     }
 }

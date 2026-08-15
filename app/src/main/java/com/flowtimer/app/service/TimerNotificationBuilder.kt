@@ -64,7 +64,29 @@ object TimerNotificationBuilder {
                 .setContentText(formatTime(state.remainingSeconds))
         }
 
+        addActions(context, builder, state)
+
         return builder.build()
+    }
+
+    private fun addActions(context: Context, builder: NotificationCompat.Builder, state: TimerState) {
+        if (state.phase == TimerPhase.Running) {
+            builder.addAction(R.drawable.ic_pause, context.getString(R.string.action_pause), actionIntent(context, 0, TimerEngine.ACTION_PAUSE))
+        } else {
+            builder.addAction(R.drawable.ic_play, context.getString(R.string.action_start), actionIntent(context, 0, TimerEngine.ACTION_RESUME))
+        }
+        builder.addAction(R.drawable.ic_skip, context.getString(R.string.action_skip), actionIntent(context, 1, TimerEngine.ACTION_SKIP))
+        builder.addAction(R.drawable.ic_next, context.getString(R.string.action_next_set), actionIntent(context, 2, TimerEngine.ACTION_NEXT_SET))
+    }
+
+    private fun actionIntent(context: Context, requestCode: Int, action: String): PendingIntent {
+        val intent = Intent(context, TimerService::class.java).setAction(action)
+        return PendingIntent.getService(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
     }
 
     private fun tapIntent(context: Context): PendingIntent {

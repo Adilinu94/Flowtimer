@@ -22,4 +22,6 @@ class TimerViewModel(
     fun nextSet() = engine.nextSet()
 
     fun selectPreset(seconds: Int) = engine.selectPreset(seconds)
+
+    fun selectSound(uri: String) = engine.selectSound(uri)
 }
