@@ -9,4 +9,13 @@
     <string name="sound_picker_title">Sound auswählen</string>
     <string name="sound_system">System-Sound</string>
     <string name="sound_custom">Eigene Datei</string>
+    <string name="back">Zurück</string>
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_sound">Sound</string>
+    <string name="settings_sensitivity">Sensitivität</string>
+    <string name="settings_min_duration">Mindest-Set-Dauer</string>
+    <string name="settings_min_duration_hint">0 s = ohne Mindestdauer</string>
+    <string name="sensitivity_low">Niedrig</string>
+    <string name="sensitivity_mid">Mittel</string>
+    <string name="sensitivity_high">Hoch</string>
 </resources>
