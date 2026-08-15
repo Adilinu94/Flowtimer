@@ -80,11 +80,17 @@ Plans:
   5. Nutzer kann die Session beenden; Sensoren und Service werden sauber gestoppt (kein Akkuverbrauch im Leerlauf)
 
 **Plans:** 3 plans
-
 Plans:
+**Wave 1**
 
 - [ ] 03-01: Sensor-Pipeline (Accelerometer / Significant Motion / Stationary Detection) mit Zuverlässigkeits-Tuning gegen false positives
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
 - [ ] 03-02: Automatischer Zustandsübergang Set→Rest (Auto-Start des Timers beim Aufheben) + Overtime-Tracking in UI und Notification
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
 - [ ] 03-03: Session-Start/-Ende-Flow mit sauberem Sensor- und Service-Shutdown
 
 ## Progress
