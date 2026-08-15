@@ -17,7 +17,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.ceil
 
-class TimerEngine(private val context: Context) {
+class TimerEngine(private val context: Context) : MotionDetector.Listener {
 
     companion object {
         const val ACTION_START = "com.flowtimer.app.action.START"
@@ -173,10 +173,22 @@ class TimerEngine(private val context: Context) {
         _state.update { it.copy(setInProgress = true) }
     }
 
-    /** Marks the set as finished (phone picked up). Auto-start of the rest timer follows in 03-02. */
+    /**
+     * Marks the set as finished (phone picked up). While a session is active the
+     * rest timer auto-starts: set counter +1, timer reset to the selected preset
+     * and started — equivalent to "Nächster Satz" + "Start" without a tap (D-42).
+     */
     fun onSetFinished() {
         _state.update { it.copy(setInProgress = false) }
+        if (_state.value.sessionActive) {
+            nextSet()
+            start()
+        }
     }
+
+    override fun onPutDown() = onSetStarted()
+
+    override fun onPickUp() = onSetFinished()
 
     /** Starts a session (motion detection active). Full sensor wiring follows in 03-03. */
     fun startSession() {

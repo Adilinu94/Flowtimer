@@ -10,5 +10,7 @@ class FlowtimerApp : Application() {
     val timerEngine: TimerEngine by lazy { TimerEngine(this) }
 
     /** Sensor pipeline singleton; started/stopped by the session flow (03-03). */
-    val motionDetector: MotionDetector by lazy { MotionDetector(this, timerEngine) }
+    val motionDetector: MotionDetector by lazy {
+        MotionDetector(this, timerEngine).also { it.listener = timerEngine }
+    }
 }
