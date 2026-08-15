@@ -58,13 +58,26 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| (populated during roadmap creation) | | |
+| MOTION-01 | Phase 3 | Pending |
+| MOTION-02 | Phase 3 | Pending |
+| MOTION-03 | Phase 3 | Pending |
+| TIMER-01 | Phase 1 | Pending |
+| TIMER-02 | Phase 2 | Pending |
+| TIMER-03 | Phase 3 | Pending |
+| TIMER-04 | Phase 1 | Pending |
+| NOTIF-01 | Phase 2 | Pending |
+| NOTIF-02 | Phase 2 | Pending |
+| FEEDBACK-01 | Phase 2 | Pending |
+| APP-01 | Phase 1 | Pending |
+| APP-02 | Phase 3 | Pending |
 
 **Coverage:**
-- v1 requirements: 11 total
-- Mapped to phases: 0
-- Unmapped: 11 ⚠️
+- v1 requirements: 12 total
+- Mapped to phases: 12
+- Unmapped: 0
+
+Hinweis: Ursprünglich wurde von 11 Requirements ausgegangen; die tatsächliche Anzahl der definierten v1-Requirements (MOTION-01..03, TIMER-01..04, NOTIF-01..02, FEEDBACK-01, APP-01..02) ist 12 — alle sind gemappt.
 
 ---
 *Requirements defined: 2026-08-15*
-*Last updated: 2026-08-15 after initialization*
+*Last updated: 2026-08-15 after roadmap creation*
