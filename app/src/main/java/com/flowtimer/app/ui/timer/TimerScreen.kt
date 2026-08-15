@@ -28,19 +28,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flowtimer.app.FlowtimerApp
 import com.flowtimer.app.R
 import com.flowtimer.app.service.TimerPhase
+import com.flowtimer.app.service.TimerState
 import com.flowtimer.app.ui.components.CountdownRing
 import com.flowtimer.app.ui.components.GhostButton
 import com.flowtimer.app.ui.components.PresetSelector
 import com.flowtimer.app.ui.components.PrimaryButton
-import com.flowtimer.app.ui.components.SoundPicker
+import com.flowtimer.app.ui.components.SettingsScreen
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerSpacing
 import com.flowtimer.app.ui.theme.FlowtimerTypography
@@ -56,8 +59,10 @@ fun TimerScreen(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val sensitivity by viewModel.sensitivity.collectAsStateWithLifecycle()
+    val minSetDurationSec by viewModel.minSetDurationSec.collectAsStateWithLifecycle()
 
-    var showSoundPicker by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
 
     val systemSoundLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -87,10 +92,13 @@ fun TimerScreen(
     }
 
     val isOvertime = uiState.phase == TimerPhase.Overtime
-    val progress = if (isOvertime) {
-        0f
-    } else {
-        uiState.remainingSeconds.toFloat() / maxOf(uiState.selectedPreset, 1).toFloat()
+    val setInProgress = uiState.setInProgress
+    // D-41: while a set is running the ring becomes a full lime ring instead of
+    // showing the countdown progress.
+    val progress = when {
+        setInProgress -> 1f
+        isOvertime -> 0f
+        else -> uiState.remainingSeconds.toFloat() / maxOf(uiState.selectedPreset, 1).toFloat()
     }
     val displayText = if (isOvertime) {
         "+${formatTime(uiState.overtimeSeconds)}"
@@ -106,6 +114,58 @@ fun TimerScreen(
         label = "time-color",
     )
 
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (showSettings) {
+            // D-39: the gear icon opens the settings screen (sound, sensitivity,
+            // minimum set duration) instead of the old direct sound picker dialog.
+            SettingsScreen(
+                onBack = { showSettings = false },
+                sensitivity = sensitivity,
+                onSensitivitySelected = viewModel::selectSensitivity,
+                minSetDurationSec = minSetDurationSec,
+                onMinSetDurationSelected = viewModel::selectMinSetDuration,
+                onPickSystemSound = {
+                    systemSoundLauncher.launch(
+                        Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+                            putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION)
+                            putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Flowtimer Chime")
+                        },
+                    )
+                },
+                onPickCustomSound = { customSoundLauncher.launch("audio/*") },
+            )
+        } else {
+            TimerContent(
+                uiState = uiState,
+                progress = progress,
+                displayText = displayText,
+                timeColor = timeColor,
+                onStartPauseClick = {
+                    if (uiState.phase == TimerPhase.Running) viewModel.pause() else viewModel.start()
+                },
+                onSkip = viewModel::skip,
+                onNextSet = viewModel::nextSet,
+                onReset = viewModel::reset,
+                onPresetSelected = viewModel::selectPreset,
+                onOpenSettings = { showSettings = true },
+            )
+        }
+    }
+}
+
+@Composable
+private fun TimerContent(
+    uiState: TimerState,
+    progress: Float,
+    displayText: String,
+    timeColor: Color,
+    onStartPauseClick: () -> Unit,
+    onSkip: () -> Unit,
+    onNextSet: () -> Unit,
+    onReset: () -> Unit,
+    onPresetSelected: (Int) -> Unit,
+    onOpenSettings: () -> Unit,
+) {
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
@@ -124,7 +184,7 @@ fun TimerScreen(
 
             PresetSelector(
                 selectedPreset = uiState.selectedPreset,
-                onPresetSelected = viewModel::selectPreset,
+                onPresetSelected = onPresetSelected,
             )
 
             Spacer(modifier = Modifier.height(FlowtimerSpacing.xxl))
@@ -141,13 +201,20 @@ fun TimerScreen(
                 )
             }
 
+            // D-41: reserved slot below the ring — "Set läuft" in lime while the
+            // phone is put down; keeps the layout stable when the state toggles.
+            Spacer(modifier = Modifier.height(FlowtimerSpacing.md))
+            Text(
+                text = if (uiState.setInProgress) stringResource(R.string.set_in_progress) else "",
+                style = FlowtimerTypography.h4,
+                color = FlowtimerColors.SignatureLime,
+            )
+
             Spacer(modifier = Modifier.height(FlowtimerSpacing.xxl))
 
             PrimaryButton(
                 text = if (uiState.phase == TimerPhase.Running) "Pause" else "Start",
-                onClick = {
-                    if (uiState.phase == TimerPhase.Running) viewModel.pause() else viewModel.start()
-                },
+                onClick = onStartPauseClick,
             )
 
             Spacer(modifier = Modifier.height(FlowtimerSpacing.base))
@@ -155,52 +222,33 @@ fun TimerScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(FlowtimerSpacing.base)) {
                 GhostButton(
                     text = "Skip",
-                    onClick = viewModel::skip,
+                    onClick = onSkip,
                     modifier = Modifier.weight(1f),
                 )
                 GhostButton(
                     text = "Next Set",
-                    onClick = viewModel::nextSet,
+                    onClick = onNextSet,
                     modifier = Modifier.weight(1f),
                 )
             }
 
             Spacer(modifier = Modifier.height(FlowtimerSpacing.base))
 
-            GhostButton(text = "Reset", onClick = viewModel::reset)
+            GhostButton(text = "Reset", onClick = onReset)
         }
 
         IconButton(
-            onClick = { showSoundPicker = true },
+            onClick = onOpenSettings,
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(FlowtimerSpacing.base),
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_settings),
-                contentDescription = "Sound auswählen",
+                contentDescription = stringResource(R.string.settings_title),
                 tint = FlowtimerColors.PureWhite,
             )
         }
-    }
-
-    if (showSoundPicker) {
-        SoundPicker(
-            onPickSystem = {
-                showSoundPicker = false
-                systemSoundLauncher.launch(
-                    Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
-                        putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION)
-                        putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Flowtimer Chime")
-                    },
-                )
-            },
-            onPickCustom = {
-                showSoundPicker = false
-                customSoundLauncher.launch("audio/*")
-            },
-            onDismiss = { showSoundPicker = false },
-        )
     }
 }
 

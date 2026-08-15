@@ -10,6 +10,8 @@ class TimerViewModel(
 ) : ViewModel() {
 
     val uiState: StateFlow<TimerState> = engine.state
+    val sensitivity: StateFlow<Int> = engine.sensitivity
+    val minSetDurationSec: StateFlow<Int> = engine.minSetDurationSec
 
     fun start() = engine.start()
 
@@ -24,4 +26,8 @@ class TimerViewModel(
     fun selectPreset(seconds: Int) = engine.selectPreset(seconds)
 
     fun selectSound(uri: String) = engine.selectSound(uri)
+
+    fun selectSensitivity(level: Int) = engine.selectSensitivity(level)
+
+    fun selectMinSetDuration(seconds: Int) = engine.selectMinSetDuration(seconds)
 }
