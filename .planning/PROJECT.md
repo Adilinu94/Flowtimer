@@ -12,15 +12,14 @@ Der Rest-Timer startet zuverlässig und automatisch allein durch das Aufheben de
 
 ### Validated
 
-(None yet — ship to validate)
+- [x] Dark-Theme-UI + manuelle Timer-Steuerung + Custom Rest-Presets — Validated in Phase 1
+- [x] Rest-Timer läuft im Hintergrund weiter (Foreground Service) + Sperrbildschirm-Notification (Chronometer + Aktionen) — Validated in Phase 2
+- [x] Haptik & Sound-Signal (Vibration + Chime, nur über Bluetooth) — Validated in Phase 2
 
 ### Active
 
 - [ ] Automatische Set-/Rest-Erkennung: Handy ablegen zum Trainieren, aufheben zum Resten
-- [ ] Rest-Timer läuft im Hintergrund weiter (Foreground Service) und ist auf dem Sperrbildschirm sichtbar (Notification mit Countdown + Aktionen Pause/Reset/Skip)
 - [ ] Overtime-Tracking: Überschreitung der Ziel-Restzeit wird erfasst und angezeigt
-- [ ] Custom Rest-Presets: Rest-Zeit einstellen und während des Workouts wechseln
-- [ ] Haptik & Sound-Signal, sobald die Rest-Zeit abgelaufen ist
 
 ### Out of Scope
 
@@ -67,4 +66,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-08-15 after initialization*
+*Last updated: 2026-08-15 after Phase 2 completion*
