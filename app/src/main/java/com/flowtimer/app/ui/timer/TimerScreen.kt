@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flowtimer.app.FlowtimerApp
+import com.flowtimer.app.service.TimerPhase
 import com.flowtimer.app.ui.components.CountdownRing
 import com.flowtimer.app.ui.components.GhostButton
 import com.flowtimer.app.ui.components.PresetSelector
@@ -34,7 +35,7 @@ import com.flowtimer.app.ui.theme.FlowtimerTypography
 fun TimerScreen(
     viewModel: TimerViewModel = viewModel(
         factory = TimerViewModelFactory(
-            (LocalContext.current.applicationContext as FlowtimerApp).timerPreferences,
+            (LocalContext.current.applicationContext as FlowtimerApp).timerEngine,
         ),
     ),
 ) {

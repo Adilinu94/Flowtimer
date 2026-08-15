@@ -1,3 +1,12 @@
 <resources>
     <string name="app_name">Flowtimer</string>
+    <string name="notification_channel_name">Rest-Timer</string>
+    <string name="notification_channel_desc">Countdown während des Workouts</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_start">Start</string>
+    <string name="action_skip">Skip</string>
+    <string name="action_next_set">Nächster Satz</string>
+    <string name="sound_picker_title">Sound auswählen</string>
+    <string name="sound_system">System-Sound</string>
+    <string name="sound_custom">Eigene Datei</string>
 </resources>
