@@ -88,6 +88,7 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
             it.copy(
                 phase = TimerPhase.Running,
                 overtimeSeconds = 0,
+                setInProgress = false,
                 targetEndElapsed = SystemClock.elapsedRealtime() + remainingMs,
             )
         }
