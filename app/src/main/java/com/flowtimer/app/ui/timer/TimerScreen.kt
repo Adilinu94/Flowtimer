@@ -140,6 +140,8 @@ fun TimerScreen(
                 progress = progress,
                 displayText = displayText,
                 timeColor = timeColor,
+                onStartSession = viewModel::startSession,
+                onEndSession = viewModel::endSession,
                 onStartPauseClick = {
                     if (uiState.phase == TimerPhase.Running) viewModel.pause() else viewModel.start()
                 },
@@ -159,6 +161,8 @@ private fun TimerContent(
     progress: Float,
     displayText: String,
     timeColor: Color,
+    onStartSession: () -> Unit,
+    onEndSession: () -> Unit,
     onStartPauseClick: () -> Unit,
     onSkip: () -> Unit,
     onNextSet: () -> Unit,
@@ -174,6 +178,22 @@ private fun TimerContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
+            // D-38: session control sits above the set counter, clearly
+            // separated from the timer controls below the ring.
+            if (uiState.sessionActive) {
+                GhostButton(
+                    text = stringResource(R.string.session_end),
+                    onClick = onEndSession,
+                )
+            } else {
+                PrimaryButton(
+                    text = stringResource(R.string.session_start),
+                    onClick = onStartSession,
+                )
+            }
+
+            Spacer(modifier = Modifier.height(FlowtimerSpacing.xl))
+
             Text(
                 text = "Set ${uiState.currentSet} · ${uiState.selectedPreset} s",
                 style = FlowtimerTypography.h4,

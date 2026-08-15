@@ -18,4 +18,6 @@
     <string name="sensitivity_low">Niedrig</string>
     <string name="sensitivity_mid">Mittel</string>
     <string name="sensitivity_high">Hoch</string>
+    <string name="session_start">Session starten</string>
+    <string name="session_end">Beenden</string>
 </resources>

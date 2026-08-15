@@ -30,4 +30,8 @@ class TimerViewModel(
     fun selectSensitivity(level: Int) = engine.selectSensitivity(level)
 
     fun selectMinSetDuration(seconds: Int) = engine.selectMinSetDuration(seconds)
+
+    fun startSession() = engine.startSession()
+
+    fun endSession() = engine.endSession()
 }
