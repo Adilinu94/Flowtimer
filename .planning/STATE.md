@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: phase3_executed
-stopped_at: All Phase 3 plans executed
-last_updated: "2026-08-15T16:22:00.000Z"
-last_activity: 2026-08-15 -- Phase 3 executed (3/3 plans, all summaries committed)
+status: Awaiting next milestone
+stopped_at: Phase 3 context gathered
+last_updated: "2026-08-15T17:05:47.969Z"
+last_activity: 2026-08-15 — Milestone v1.0 completed and archived
 progress:
   total_phases: 3
   completed_phases: 3
@@ -25,12 +25,10 @@ See: .planning/PROJECT.md (updated 2026-08-15)
 
 ## Current Position
 
-Phase: 3 of 3 (motion erkennung & session polish)
-Plan: 03-03 complete (3 of 3) — phase executed
-Status: Executed, ready for verification
-Last activity: 2026-08-15 -- Phase 3 executed (all plans + summaries)
-
-Progress: [██████████] 100%
+Phase: Milestone v1.0 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-08-15 — Milestone v1.0 completed and archived
 
 ## Performance Metrics
 
@@ -84,3 +82,7 @@ Items acknowledged and carried forward from previous milestone close:
 Last session: 2026-08-15T15:07:38.718Z
 Stopped at: Phase 3 context gathered
 Resume file: .planning/phases/03-motion-erkennung-session-polish/03-CONTEXT.md
+
+## Operator Next Steps
+
+- Start the next milestone with /gsd-new-milestone
