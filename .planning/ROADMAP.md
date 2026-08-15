@@ -14,7 +14,7 @@ Flowtimer entsteht in drei vertikalen Phasen: Zuerst ein lauffähiges App-Grundg
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: App-Grundgerüst & manueller Timer** - Compose-App im Dark-Theme mit Kreis-Progress-Timer, Presets und manuellen Steuerungen (completed 2026-08-15)
-- [ ] **Phase 2: Foreground Service & Lock-Screen-Notification** - Timer läuft im Hintergrund, Notification mit Chronometer, Action-Buttons, Haptik & Chime
+- [x] **Phase 2: Foreground Service & Lock-Screen-Notification** - Timer läuft im Hintergrund, Notification mit Chronometer, Action-Buttons, Haptik & Chime (completed 2026-08-15)
 - [ ] **Phase 3: Motion-Erkennung & Session-Polish** - Automatische Set-/Rest-Erkennung per Sensor, Overtime-Tracking, sauberes Session-Ende
 
 ## Phase Details
@@ -55,15 +55,15 @@ Plans:
   3. Nutzer kann Pause, Reset, Skip und "nächster Satz" direkt über Action-Buttons in der Notification auslösen
   4. Bei Ablauf der Rest-Zeit spürt/hört der Nutzer Vibration + Chime, ohne auf den Screen zu blicken
 
-**Plans:** 2 plans
+**Plans:** 2/2 plans complete
 Plans:
 **Wave 1**
 
-- [ ] 02-01: Foreground Service mit Timer-State (Countdown läuft auch bei ausgeschaltetem Screen) + Notification mit Chronometer auf dem Lock Screen
+- [x] 02-01: Foreground Service mit Timer-State (Countdown läuft auch bei ausgeschaltetem Screen) + Notification mit Chronometer auf dem Lock Screen
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 02-02: Notification-Action-Buttons (Pause/Reset/Skip/Nächster Satz) + Haptik- und Sound-Signal bei Timer-Ablauf
+- [x] 02-02: Notification-Action-Buttons (Pause/Reset/Skip/Nächster Satz) + Haptik- und Sound-Signal bei Timer-Ablauf
 
 ### Phase 3: Motion-Erkennung & Session-Polish
 
@@ -95,5 +95,5 @@ Phases execute in numeric order: 1 → 2 → 3
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. App-Grundgerüst & manueller Timer | 2/2 | Complete    | 2026-08-15 |
-| 2. Foreground Service & Lock-Screen-Notification | 0/2 | Not started | - |
+| 2. Foreground Service & Lock-Screen-Notification | 2/2 | Complete    | 2026-08-15 |
 | 3. Motion-Erkennung & Session-Polish | 0/3 | Not started | - |
