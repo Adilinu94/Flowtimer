@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: „Dashboard, Historie & Kit-Redesign"
-status: planning
-stopped_at: Phase 4 context gathered
-last_updated: "2026-08-15T20:03:28.117Z"
-last_activity: 2026-08-15 — v1.1-Roadmap erstellt (Phasen 4–9, 19/19 Requirements gemappt)
+status: executing
+stopped_at: Phase 4 UI-SPEC approved
+last_updated: "2026-08-16T06:44:34.186Z"
+last_activity: 2026-08-16 -- Phase 4 planning complete
 progress:
   total_phases: 6
   completed_phases: 0
-  total_plans: 0
+  total_plans: 7
   completed_plans: 0
   percent: 0
 ---
@@ -27,8 +27,8 @@ See: .planning/PROJECT.md (updated 2026-08-15)
 
 Phase: 4 of 6 (Design-System & App-Skeleton)
 Plan: —
-Status: Ready to plan
-Last activity: 2026-08-15 — v1.1-Roadmap erstellt (Phasen 4–9, 19/19 Requirements gemappt)
+Status: Ready to execute
+Last activity: 2026-08-16 -- Phase 4 planning complete
 
 ## Performance Metrics
 
@@ -80,9 +80,9 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-08-15T20:03:28.101Z
-Stopped at: Phase 4 context gathered
-Resume file: .planning/phases/04-design-system-app-skeleton/04-CONTEXT.md
+Last session: 2026-08-15T20:19:35.990Z
+Stopped at: Phase 4 UI-SPEC approved
+Resume file: .planning/phases/04-design-system-app-skeleton/04-UI-SPEC.md
 
 ## Operator Next Steps
 

@@ -31,82 +31,122 @@ Voller Phasen-Verlauf (Goals, Success Criteria, Decisions): siehe
 ## Phase Details
 
 ### Phase 4: Design-System & App-Skeleton
+
 **Goal**: Die App erscheint vollständig im neuen Kit-Design (Light-Theme), und alle Folge-Phasen bauen auf einer verbindlichen Token-Quelle und fertigen Gradle-/Navigations-Fundament auf
 **Mode**: mvp-style execution
 **Depends on**: Nothing (erste Phase des Meilensteins — baut auf geliefertem v1.0 auf)
 **Requirements**: DESIGN-01, DESIGN-03
 **Success Criteria** (what must be TRUE):
+
   1. Nutzer sieht alle bestehenden v1.0-Screens (Timer, Settings) im hellen Kit-Design — Light-Theme, Lime-Akzent #DFFE24, Blau-Weiß-Flächen, Near-Black-Kontrastkarten; kein Rest des alten Dark-Themes
   2. System-Bars, Edge-to-Edge-Hintergrund und Notification-Farben passen zum neuen hellen Theme
   3. Der Zero-Tap-Loop funktioniert nach dem Theme-Austausch unverändert (ablegen = Set, aufheben = Rest) — Core-Value-Regressionstest bleibt grün
   4. `design/BRAND-SYSTEM.md` ist als verbindliche Token-Quelle neu gefasst: Kit-Typografie und Screen-3-Texte verifiziert, offene Punkte aus `design/figma/KIT-ANALYSE.md` geschlossen
   5. Nutzer sieht die Bottom-Navigation mit den Tabs „Timer" und „Verlauf" (Verlauf als Platzhalter; funktionaler Ausbau in Phase 7)
-**Plans**: TBD
+
+**Plans**: 7 plansPlans:
+**Wave 1**
+
+- [ ] 04-01-PLAN.md — Kit-Token-Layer: Satoshi-Fonts, FlowtimerColors/Typography-Neubau, M3-Theme-Bridge, helles Window-Theme (Welle 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 04-02-PLAN.md — Komponenten-Restyle: CountdownRing-Kit-Geometrie (D-57/D-58), Buttons/Pills auf Kit-Tokens (Welle 2)
+- [ ] 04-03-PLAN.md — Screen-Restyle (Timer/Settings), String-Ressourcen, Edge-to-Edge Light, Notification-Lime-Konstante (Welle 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 04-04-PLAN.md — Bottom-Nav-Skeleton, Verlauf-Empty-State, Tab-Icons + planübergreifendes Compile-Gate (Welle 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+
+- [ ] 04-05-PLAN.md — Room-Gradle-Fundament (Room 3.0.1/KSP 2.3.11) + Smoke-Test mit Schema-Export (Welle 4)
+- [ ] 04-06-PLAN.md — BRAND-SYSTEM.md-Neubau, F-3 Screen-3-Textverifikation, F-4 Maßverifikation (Welle 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+
+- [ ] 04-07-PLAN.md — End-Audit „kein Dark-Rest", Permission-Diff, Zero-Tap-UAT-Checkpoint (Welle 5)
+
 **UI hint**: yes
 
 ### Phase 5: Daten-Schicht & Session-Recording
+
 **Goal**: Jede gestartete Trainingssession wird vollständig, duplikatfrei und über App-/Prozess-Neustarts hinweg lokal aufgezeichnet — die Datenbasis für Summary, Historie und Dashboard existiert
 **Mode**: mvp-style execution
 **Depends on**: Phase 4 (Room-Gradle-Setup inkl. Smoke-Test)
 **Requirements**: REC-01, REC-02, REC-03
 **Success Criteria** (what must be TRUE):
+
   1. Nach einer beendeten Session existiert genau ein vollständiger Session-Datensatz in der lokalen Room-DB (Start/Ende, Dauer, Sets) — per Debug-Seed/DB-Inspektion prüfbar
   2. Pro gesetztem Set sind Ziel-Rest, Ist-Rest, Overtime und Trigger-Quelle (automatisch per Sensor vs. manuell) im Datensatz enthalten
   3. Stirbt der Prozess mitten im Workout (z. B. Swipe-away), ist die Session beim nächsten App-Start per Recovery vollständig erhalten — kein Session-Verlust
   4. Rotation, Re-Subscribe oder Doppel-Tipp erzeugen keine doppelten oder halben Session-Einträge
   5. Aufgezeichnete Sessions überstehen App-Neustarts vollständig (Write-Ahead-Recording: INSERT bei Session-Start, Updates pro Set, FINALIZE vor dem State-Reset)
+
 **Plans**: TBD
 
 ### Phase 6: Timer-Redesign & Workout-Summary
+
 **Goal**: Nutzer trainiert auf dem neu designten Timer-Screen im Kit-Layout und erhält direkt nach „Beenden" eine vollständige Session-Zusammenfassung mit per-Set-Log
 **Mode**: mvp-style execution
 **Depends on**: Phase 4 (Kit-Tokens), Phase 5 (Session-Daten aus dem Recording-Layer)
 **Requirements**: DESIGN-02, SUM-01, SUM-02
 **Success Criteria** (what must be TRUE):
+
   1. Nutzer sieht den Timer-Screen im Kit-Layout: Kreis-Timer auf hellblauem Grund mit Lime-Ziffern, schwarze Detail-Karte mit Set-/Session-Infos, Lime-CTA
   2. Der Zero-Tap-Loop funktioniert auf dem neu designten Screen unverändert (UAT-Re-Run inkl. Accelerometer-Fallback im Emulator)
   3. Nach „Beenden" sieht der Nutzer die Session-Zusammenfassung: Dauer, Sätze, Ø-Rest und Overtime-Bilanz
   4. In der Summary ist Ziel-vs-Ist-Rest pro Set nachvollziehbar (per-Set-Log)
+
 **Plans**: TBD
 **UI hint**: yes
 
 ### Phase 7: Dashboard & Verlauf
+
 **Goal**: Nutzer behält seine Trainingsdisziplin im Blick — Wochenziel-Ring, Stat-Cards mit Streaks und die komplette Session-Historie sind über die Bottom-Navigation erreichbar
 **Mode**: mvp-style execution
 **Depends on**: Phase 4 (Kit-Tokens), Phase 5 (Session-Daten), Phase 6 (Summary-Komponente wird als History-Detail wiederverwendet)
 **Requirements**: HIST-01, HIST-02, HIST-03, DASH-01, DASH-02, DASH-03
 **Success Criteria** (what must be TRUE):
+
   1. Nutzer wechselt über die Bottom-Navigation zwischen Timer und Verlauf; der aktive Tab ist klar kenntlich
   2. Nutzer sieht vergangene Sessions als Liste (Datum, Dauer, Sätze, Ø-Rest) und öffnet per Tap die Detail-Ansicht — die Summary-Komponente aus Phase 6 wird wiederverwendet
   3. Nutzer kann eine ganze Session aus der Historie löschen; sie verschwindet aus Liste und Statistiken
   4. Nutzer sieht sein Wochenziel als Kreis-Ring (Sessions diese Woche / Ziel; ISO-Kalenderwoche ab Montag, lokale Zeitzone) und kann es per Tap auf den Ring anpassen (Default 3, Bereich 1–7)
   5. Nutzer sieht Stat-Cards — Sessions gesamt, Ø-Rest, Overtime-Bilanz, Streak aktuell/beste (gültige Session ≥ 2 Sätze, lokaler Kalendertag, keine Grace Days) — mit Empty States bei leerer Historie
+
 **Plans**: TBD
 **UI hint**: yes
 
 ### Phase 8: Onboarding & Permissions
+
 **Goal**: Neue (und einmalig Bestands-)Nutzer verstehen den Zero-Tap-Loop ab dem ersten Start und geben die Notification-Permission informiert und genau einmal
 **Mode**: mvp-style execution
 **Depends on**: Phase 4 (Kit-Tokens), Phase 5 (DataStore-Keys: Onboarding-Flag)
 **Requirements**: ONB-01, ONB-02
 **Success Criteria** (what must be TRUE):
+
   1. Beim ersten Start sieht der Nutzer ein 3-seitiges Onboarding mit Page-Dots, das den Zero-Tap-Loop erklärt (ablegen = Set, aufheben = Rest) und per „Get started" oder Skip verlassen werden kann
   2. Nach „Get started" oder Skip landet der Nutzer direkt in der App und sieht das Onboarding bei künftigen Starts nie wieder (kein Flash-of-Wrong-Screen beim Start)
   3. Auf Android 13+ wird die Notification-Permission genau einmal nach dem Onboarding mit Nutzwert-Erklärung abgefragt — kein Ask davor, kein zweites Ask
   4. v1.0-Bestandsnutzer sehen das Onboarding nach dem Update genau einmal
+
 **Plans**: TBD
 **UI hint**: yes
 
 ### Phase 9: Release-Polish
+
 **Goal**: Die App ist release-fertig — Privacy-Versprechen eingehalten, Speicher sauber, App-Icon im Kit-Design
 **Mode**: mvp-style execution
 **Depends on**: Phase 8 (alle funktionalen Phasen abgeschlossen — Polish zuletzt, damit nichts re-brochen wird)
 **Requirements**: POL-01, POL-02, POL-03
 **Success Criteria** (what must be TRUE):
+
   1. Die Trainings-Historie landet in keinem Cloud-Backup (`allowBackup=false` im Manifest — im selben Release wie die DB-Einführung)
   2. Importierte Sound-Dateien akkumulieren nicht mehr in `filesDir/sounds` — Bestand wird aufgeräumt, künftige Sound-Wechsel hinterlassen keinen Müll
   3. Nutzer sieht das App-Icon im Kit-Design — adaptiv inkl. Monochrome-Layer für Themed Icons (Android 13+)
   4. End-QA grün: keine neuen Permissions gegenüber v1.0 (Permission-Diff leer) und der komplette UAT inkl. Zero-Tap-Loop besteht auf dem finalen Build
+
 **Plans**: TBD
 
 ## Progress
@@ -116,7 +156,7 @@ Voller Phasen-Verlauf (Goals, Success Criteria, Decisions): siehe
 | 1. App-Grundgerüst & manueller Timer | v1.0 | 2/2 | Complete | 2026-08-15 |
 | 2. Foreground Service & Lock-Screen-Notification | v1.0 | 2/2 | Complete | 2026-08-15 |
 | 3. Motion-Erkennung & Session-Polish | v1.0 | 3/3 | Complete | 2026-08-15 |
-| 4. Design-System & App-Skeleton | v1.1 | 0/? | Not started | - |
+| 4. Design-System & App-Skeleton | v1.1 | 0/7 | In planning | - |
 | 5. Daten-Schicht & Session-Recording | v1.1 | 0/? | Not started | - |
 | 6. Timer-Redesign & Workout-Summary | v1.1 | 0/? | Not started | - |
 | 7. Dashboard & Verlauf | v1.1 | 0/? | Not started | - |
