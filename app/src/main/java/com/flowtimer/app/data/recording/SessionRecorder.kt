@@ -46,6 +46,22 @@ class SessionRecorder(
         events.trySend(event)
     }
 
+    /**
+     * Production recovery (05-03): finalize sessions left open (endedAt IS
+     * NULL) by a killed process. Called once at app start, BEFORE the event
+     * collector subscribes, so a freshly started session can never be
+     * mistaken for an orphan. Idempotent: a second run finds no open rows.
+     */
+    suspend fun recoverOpenSessions() {
+        for (session in dao.openSessions()) {
+            // Best available end estimate: completion of the last recorded
+            // set, or the start timestamp when no set was ever recorded.
+            val lastSetEnd = dao.lastCompletedAt(session.id)
+            val endedAt = maxOf(lastSetEnd ?: 0L, session.startedAt)
+            dao.finalizeSession(session.id, endedAt, STATUS_RECOVERED)
+        }
+    }
+
     private suspend fun handle(event: SessionEvent) {
         when (event) {
             is SessionStarted -> {
@@ -94,5 +110,6 @@ class SessionRecorder(
         const val TAG = "SessionRecorder"
         const val STATUS_ACTIVE = "ACTIVE"
         const val STATUS_COMPLETED = "COMPLETED"
+        const val STATUS_RECOVERED = "RECOVERED"
     }
 }

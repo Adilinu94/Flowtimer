@@ -45,23 +45,28 @@ class FlowtimerApp : Application() {
         // regardless of UI access order.
         motionDetector
 
-        // 05-02: exactly one session-events collector per process — the
-        // recorder is the single writer, UI never subscribes directly.
+        // 05-02/05-03: recovery first (production behavior — NOT debug
+        // only), then the debug dump, then exactly one session-events
+        // collector per process. Sequenced in a single coroutine so a
+        // freshly started session can never be finalized as RECOVERED and
+        // the dump deterministically reflects the post-recovery state.
         appScope.launch {
-            timerEngine.sessionEvents.collect { sessionRecorder.onEvent(it) }
-        }
-
-        // Debug boot check: proves Room codegen on device and dumps the
-        // session store so phase verifications can read it from logcat.
-        // Release instances skip this completely — no DB access, no log.
-        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
-            appScope.launch {
+            try {
+                sessionRecorder.recoverOpenSessions()
+            } catch (t: Throwable) {
+                Log.w("FlowtimerApp", "session recovery failed", t)
+            }
+            // Debug boot check: proves Room codegen on device and dumps the
+            // session store so phase verifications can read it from logcat.
+            // Release instances skip this completely — no DB access, no log.
+            if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
                 try {
                     DebugDump.dump(database.sessionDao())
                 } catch (t: Throwable) {
                     Log.d("SessionDb", "debug boot check FAILED", t)
                 }
             }
+            timerEngine.sessionEvents.collect { sessionRecorder.onEvent(it) }
         }
     }
 }
