@@ -1,6 +1,7 @@
 package com.flowtimer.app.data
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -33,6 +34,12 @@ class TimerPreferences(private val context: Context) {
          * Value range: 1..7, default 3.
          */
         val WEEKLY_GOAL_KEY = intPreferencesKey("weekly_goal")
+
+        /**
+         * Whether the user finished or skipped the first-run onboarding (Phase 8).
+         * False until the user completes the intro once; never reset afterwards.
+         */
+        val ONBOARDING_DONE_KEY = booleanPreferencesKey("onboarding_done")
     }
 
     val selectedPreset: Flow<Int> = context.dataStore.data.map { preferences ->
@@ -53,6 +60,10 @@ class TimerPreferences(private val context: Context) {
 
     val weeklyGoal: Flow<Int> = context.dataStore.data.map { preferences ->
         (preferences[WEEKLY_GOAL_KEY] ?: 3).coerceIn(1, 7)
+    }
+
+    val onboardingDone: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[ONBOARDING_DONE_KEY] ?: false
     }
 
     suspend fun saveSelectedPreset(seconds: Int) {
@@ -85,6 +96,13 @@ class TimerPreferences(private val context: Context) {
     suspend fun saveWeeklyGoal(goal: Int) {
         context.dataStore.edit { preferences ->
             preferences[WEEKLY_GOAL_KEY] = goal.coerceIn(1, 7)
+        }
+    }
+
+    /** Persists that onboarding is done — the intro never shows again. */
+    suspend fun saveOnboardingDone() {
+        context.dataStore.edit { preferences ->
+            preferences[ONBOARDING_DONE_KEY] = true
         }
     }
 }

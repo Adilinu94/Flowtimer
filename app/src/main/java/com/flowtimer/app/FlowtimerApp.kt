@@ -44,6 +44,13 @@ class FlowtimerApp : Application() {
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    /** Phase 8: persists the onboarding-done flag off the UI thread. */
+    fun completeOnboarding() {
+        appScope.launch {
+            timerPreferences.saveOnboardingDone()
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         // Eagerly wire the sensor pipeline so session start/end can control it

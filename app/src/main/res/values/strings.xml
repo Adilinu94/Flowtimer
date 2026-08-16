@@ -49,4 +49,14 @@
     <string name="history_delete_body">Die Session mit allen zugehörigen Sätzen wird dauerhaft entfernt.</string>
     <string name="history_delete_confirm">Löschen</string>
     <string name="history_delete_cancel">Abbrechen</string>
+    <!-- Phase 8: Onboarding -->
+    <string name="onboarding_skip">Überspringen</string>
+    <string name="onboarding_welcome_title">Willkommen bei Flowtimer</string>
+    <string name="onboarding_welcome_body">Dein Ruhe-Timer fürs Training – komplett ohne Tippen. Lege das Handy während des Satzes einfach neben dir ab.</string>
+    <string name="onboarding_set_title">Ablegen = Set</string>
+    <string name="onboarding_set_body">Liegt das Handy ruhig, erkennt Flowtimer dein Set und zählt still mit. Du musst nichts starten.</string>
+    <string name="onboarding_rest_title">Aufheben = Rest</string>
+    <string name="onboarding_rest_body">Hebst du das Handy wieder hoch, startet der Rest-Countdown automatisch – mit Sound und Vibration. Erlaube Benachrichtigungen, damit er auch bei gesperrtem Display durchkommt.</string>
+    <string name="onboarding_next">Weiter</string>
+    <string name="onboarding_start">Los geht\'s</string>
 </resources>
