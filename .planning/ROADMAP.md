@@ -51,21 +51,21 @@ Voller Phasen-Verlauf (Goals, Success Criteria, Decisions): siehe
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 04-02-PLAN.md — Komponenten-Restyle: CountdownRing-Kit-Geometrie (D-57/D-58), Buttons/Pills auf Kit-Tokens (Welle 2)
-- [ ] 04-03-PLAN.md — Screen-Restyle (Timer/Settings), String-Ressourcen, Edge-to-Edge Light, Notification-Lime-Konstante (Welle 2)
+- [x] 04-02-PLAN.md — Komponenten-Restyle: CountdownRing-Kit-Geometrie (D-57/D-58), Buttons/Pills auf Kit-Tokens (Welle 2)
+- [x] 04-03-PLAN.md — Screen-Restyle (Timer/Settings), String-Ressourcen, Edge-to-Edge Light, Notification-Lime-Konstante (Welle 2)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 04-04-PLAN.md — Bottom-Nav-Skeleton, Verlauf-Empty-State, Tab-Icons + planübergreifendes Compile-Gate (Welle 3)
+- [x] 04-04-PLAN.md — Bottom-Nav-Skeleton, Verlauf-Empty-State, Tab-Icons + planübergreifendes Compile-Gate (Welle 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
-- [ ] 04-05-PLAN.md — Room-Gradle-Fundament (Room 3.0.1/KSP 2.3.11) + Smoke-Test mit Schema-Export (Welle 4)
-- [ ] 04-06-PLAN.md — BRAND-SYSTEM.md-Neubau, F-3 Screen-3-Textverifikation, F-4 Maßverifikation (Welle 4)
+- [x] 04-05-PLAN.md — Room-Gradle-Fundament (Room 3.0.1/KSP 2.3.11) + Smoke-Test mit Schema-Export (Welle 4)
+- [x] 04-06-PLAN.md — BRAND-SYSTEM.md-Neubau, F-3 Screen-3-Textverifikation, F-4 Maßverifikation (Welle 4)
 
 **Wave 5** *(blocked on Wave 4 completion)*
 
-- [ ] 04-07-PLAN.md — End-Audit „kein Dark-Rest", Permission-Diff, Zero-Tap-UAT-Checkpoint (Welle 5)
+- [x] 04-07-PLAN.md — End-Audit „kein Dark-Rest", Permission-Diff, Zero-Tap-UAT-Checkpoint (Welle 5) — Audit CLEAN; UAT-Checkpoint brachte 4 Change Requests (2 sofort umgesetzt: Presets 60/120/180/280 + Tap/Long-Press auf Countdown; 3 strukturelle an Phase 6 delegiert, siehe unten), erneute Nutzer-Verifikation ausstehend
 
 **UI hint**: yes
 
@@ -90,6 +90,12 @@ Voller Phasen-Verlauf (Goals, Success Criteria, Decisions): siehe
 **Goal**: Nutzer trainiert auf dem neu designten Timer-Screen im Kit-Layout und erhält direkt nach „Beenden" eine vollständige Session-Zusammenfassung mit per-Set-Log
 **Mode**: mvp-style execution
 **Depends on**: Phase 4 (Kit-Tokens), Phase 5 (Session-Daten aus dem Recording-Layer)
+
+**Change Requests aus Phase-4-UAT (2026-08-16, Nutzer) — in der Phase-6-Planung berücksichtigen:**
+
+1. **Notification nur im Hintergrund:** Keine Notification bei Start/Preset-Wechsel während die App im Vordergrund ist; Notification erscheint erst bei App-Wechsel/Hintergrund. Achtung: berührt TimerService/Notification-Posting (Phase-4-Blacklist) → braucht eigenen Plan mit Foreground-Detection (z. B. ProcessLifecycleOwner) und vollem Notification-UAT inkl. Overtime-Alarm.
+2. **Settings als dritter Tab:** Einstellungen-Icon unten in der Leiste (Timer, Verlauf, Einstellungen) statt/zusätzlich zum Gear oben.
+3. **Einklappbare Bottom-Leiste:** Timer/Verlauf/Einstellungen-Leiste standardmäßig versteckt (mehr UI-Platz oben), Einblenden per Swipe vom unteren Rand nach oben, Slide-In/Out-Animation.
 **Requirements**: DESIGN-02, SUM-01, SUM-02
 **Success Criteria** (what must be TRUE):
 
@@ -156,7 +162,7 @@ Voller Phasen-Verlauf (Goals, Success Criteria, Decisions): siehe
 | 1. App-Grundgerüst & manueller Timer | v1.0 | 2/2 | Complete | 2026-08-15 |
 | 2. Foreground Service & Lock-Screen-Notification | v1.0 | 2/2 | Complete | 2026-08-15 |
 | 3. Motion-Erkennung & Session-Polish | v1.0 | 3/3 | Complete | 2026-08-15 |
-| 4. Design-System & App-Skeleton | v1.1 | 1/7 | In Progress|  |
+| 4. Design-System & App-Skeleton | v1.1 | 7/7 | UAT pending (CRs umgesetzt, Nutzer-Verifikation ausstehend) |  |
 | 5. Daten-Schicht & Session-Recording | v1.1 | 0/? | Not started | - |
 | 6. Timer-Redesign & Workout-Summary | v1.1 | 0/? | Not started | - |
 | 7. Dashboard & Verlauf | v1.1 | 0/? | Not started | - |
