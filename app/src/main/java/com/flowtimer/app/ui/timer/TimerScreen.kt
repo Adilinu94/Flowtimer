@@ -6,15 +6,11 @@ import android.media.RingtoneManager
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -31,7 +27,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -109,14 +104,6 @@ fun TimerScreen(
     } else {
         formatTime(uiState.remainingSeconds)
     }
-    val timeColor by animateColorAsState(
-        targetValue = if (isOvertime) FlowtimerColors.Ink else FlowtimerColors.LimeSoft,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMediumLow,
-        ),
-        label = "time-color",
-    )
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (showSettings) {
@@ -143,14 +130,11 @@ fun TimerScreen(
                 uiState = uiState,
                 progress = progress,
                 displayText = displayText,
-                timeColor = timeColor,
                 onStartSession = viewModel::startSession,
                 onEndSession = viewModel::endSession,
                 onStartPauseClick = {
                     if (uiState.phase == TimerPhase.Running) viewModel.pause() else viewModel.start()
                 },
-                onSkip = viewModel::skip,
-                onNextSet = viewModel::nextSet,
                 onReset = viewModel::reset,
                 onPresetSelected = viewModel::selectPreset,
                 onOpenSettings = { showSettings = true },
@@ -165,12 +149,9 @@ private fun TimerContent(
     uiState: TimerState,
     progress: Float,
     displayText: String,
-    timeColor: Color,
     onStartSession: () -> Unit,
     onEndSession: () -> Unit,
     onStartPauseClick: () -> Unit,
-    onSkip: () -> Unit,
-    onNextSet: () -> Unit,
     onReset: () -> Unit,
     onPresetSelected: (Int) -> Unit,
     onOpenSettings: () -> Unit,
@@ -228,7 +209,9 @@ private fun TimerContent(
                 Text(
                     text = displayText,
                     style = FlowtimerTypography.hero,
-                    color = timeColor,
+                    // Ink on the ambient gradient's white middle; the old
+                    // LimeSoft only worked on the flat LightBlue surface.
+                    color = FlowtimerColors.Ink,
                     modifier = Modifier.combinedClickable(
                         onClick = onStartPauseClick,
                         onLongClick = onReset,
@@ -251,25 +234,6 @@ private fun TimerContent(
                 text = if (uiState.phase == TimerPhase.Running) stringResource(R.string.action_pause) else stringResource(R.string.action_start),
                 onClick = onStartPauseClick,
             )
-
-            Spacer(modifier = Modifier.height(FlowtimerSpacing.base))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(FlowtimerSpacing.base)) {
-                GhostButton(
-                    text = stringResource(R.string.action_skip),
-                    onClick = onSkip,
-                    modifier = Modifier.weight(1f),
-                )
-                GhostButton(
-                    text = stringResource(R.string.action_next_set),
-                    onClick = onNextSet,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            Spacer(modifier = Modifier.height(FlowtimerSpacing.base))
-
-            GhostButton(text = stringResource(R.string.action_reset), onClick = onReset)
         }
 
         IconButton(

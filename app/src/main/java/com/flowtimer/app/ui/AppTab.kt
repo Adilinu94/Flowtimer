@@ -1,7 +1,6 @@
 package com.flowtimer.app.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -16,11 +15,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.flowtimer.app.R
 import com.flowtimer.app.ui.components.HistoryPlaceholder
-import com.flowtimer.app.ui.theme.FlowtimerColors
+import com.flowtimer.app.ui.theme.AmbientBackground
 import com.flowtimer.app.ui.theme.FlowtimerTypography
 import com.flowtimer.app.ui.timer.TimerScreen
 
@@ -42,9 +42,15 @@ fun AppRoot() {
         tab = AppTab.Timer
     }
 
-    Scaffold(
-        bottomBar = {
-            NavigationBar {
+    Box(modifier = Modifier.fillMaxSize()) {
+        // v1.1 ambient gradient behind the whole app — Scaffold and nav bar
+        // draw transparent so the lime → white → blue field shows through.
+        AmbientBackground(modifier = Modifier.matchParentSize())
+
+        Scaffold(
+            containerColor = Color.Transparent,
+            bottomBar = {
+                NavigationBar(containerColor = Color.Transparent) {
                 NavigationBarItem(
                     selected = tab == AppTab.Timer,
                     onClick = { tab = AppTab.Timer },
@@ -79,21 +85,16 @@ fun AppRoot() {
                 )
             }
         },
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        ) {
-            when (tab) {
-                AppTab.Timer -> Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(FlowtimerColors.Background),
-                ) {
-                    TimerScreen()
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+            ) {
+                when (tab) {
+                    AppTab.Timer -> TimerScreen()
+                    AppTab.History -> HistoryPlaceholder()
                 }
-                AppTab.History -> HistoryPlaceholder()
             }
         }
     }
