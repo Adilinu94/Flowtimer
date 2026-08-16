@@ -52,7 +52,7 @@ patterns-established:
   - "Pattern Token-Bridge: FlowtimerTheme = MaterialTheme(colorScheme) > CompositionLocalProvider > content"
   - "Pattern Quellen-Assertion statt Build als Verifikation in Migrationswellen (Token-Layer first)"
 
-requirements-completed: []  # absichtlici leer — DESIGN-01/DESIGN-03 bleiben offen bis 04-07 (Beiträge-Marker, siehe Deviations)
+requirements-completed: []  # absichtlich leer — DESIGN-01/DESIGN-03 bleiben offen bis 04-07 (Beiträge-Marker, siehe Deviations)
 
 # Metrics
 duration: 4 min
@@ -128,7 +128,7 @@ None - alle Acceptance-Kriterien der 3 Tasks liefen beim ersten Durchlauf grün 
 ## Verification Results (plan-level `<verification>`)
 
 - Task 1: `ls app/src/main/res/font/` = exakt 5 Dateien (4× satoshi_*.otf + satoshi_family.xml); `grep -ri raleway res/font/` leer; Gewichte 400/500/700/900 in satoshi_family.xml — PASS
-- Task 2: `val Satoshi = FontFamily(`, sathi-Regular/Black-Font-Refs, hero `fontFeatureSettings = "tnum"` + 72.sp + Black; keine Raleway/h3/h4-Referenz; 15 Color-Tokens (Spot-Checks InkMuted 0xFF5C6B87, BlueGrey 0xFFA4B4CE); Alt-Tokens im theme-Verzeichnis leer — PASS
+- Task 2: `val Satoshi = FontFamily(`, Satoshi-Regular/Black-Font-Refs, hero `fontFeatureSettings = "tnum"` + 72.sp + Black; keine Raleway/h3/h4-Referenz; 15 Color-Tokens (Spot-Checks InkMuted 0xFF5C6B87, BlueGrey 0xFFA4B4CE); Alt-Tokens im theme-Verzeichnis leer — PASS
 - Task 3: KitLightColors mit exakt 21 Rollen-Zuweisungen, Body-Form `MaterialTheme(colorScheme = KitLightColors) { CompositionLocalProvider(...) { content() } }`; keine huge/massive/ultra; floating 32.dp; themes.xml-Parent unverändert + 3× kit_light_blue + windowLightStatusBar true; values-v29 forceDarkAllowed false; colors.xml ohne primary_black/signature_lime, mit ic_launcher_background #0D0D0D — PASS
 - Vollständiger Compile-Beweis folgt planübergreifend in 04-04 Task 3 (assembleDebug), da 04-02/04-03 die Komponenten-Referenzen migrieren — wie im Plan vorgesehen
 - Blacklist-Diff: keine Änderung an TimerEngine.kt / TimerService.kt / MotionDetector.kt — PASS

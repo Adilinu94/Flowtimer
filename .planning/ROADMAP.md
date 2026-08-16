@@ -47,7 +47,7 @@ Voller Phasen-Verlauf (Goals, Success Criteria, Decisions): siehe
 **Plans**: 7 plansPlans:
 **Wave 1**
 
-- [ ] 04-01-PLAN.md — Kit-Token-Layer: Satoshi-Fonts, FlowtimerColors/Typography-Neubau, M3-Theme-Bridge, helles Window-Theme (Welle 1)
+- [x] 04-01-PLAN.md — Kit-Token-Layer: Satoshi-Fonts, FlowtimerColors/Typography-Neubau, M3-Theme-Bridge, helles Window-Theme (Welle 1)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
@@ -156,7 +156,7 @@ Voller Phasen-Verlauf (Goals, Success Criteria, Decisions): siehe
 | 1. App-Grundgerüst & manueller Timer | v1.0 | 2/2 | Complete | 2026-08-15 |
 | 2. Foreground Service & Lock-Screen-Notification | v1.0 | 2/2 | Complete | 2026-08-15 |
 | 3. Motion-Erkennung & Session-Polish | v1.0 | 3/3 | Complete | 2026-08-15 |
-| 4. Design-System & App-Skeleton | v1.1 | 0/7 | In planning | - |
+| 4. Design-System & App-Skeleton | v1.1 | 1/7 | In Progress|  |
 | 5. Daten-Schicht & Session-Recording | v1.1 | 0/? | Not started | - |
 | 6. Timer-Redesign & Workout-Summary | v1.1 | 0/? | Not started | - |
 | 7. Dashboard & Verlauf | v1.1 | 0/? | Not started | - |
