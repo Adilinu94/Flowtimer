@@ -48,6 +48,7 @@ import com.flowtimer.app.ui.components.GlassSurface
 import com.flowtimer.app.ui.components.PresetSelector
 import com.flowtimer.app.ui.components.PrimaryButton
 import com.flowtimer.app.ui.components.SettingsScreen
+import com.flowtimer.app.ui.summary.SummaryScreen
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
 import com.flowtimer.app.ui.theme.FlowtimerSpacing
@@ -112,39 +113,58 @@ fun TimerScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        if (showSettings) {
-            // D-39: the gear icon opens the settings screen (sound, sensitivity,
-            // minimum set duration) instead of the old direct sound picker dialog.
-            SettingsScreen(
-                onBack = { showSettings = false },
-                sensitivity = sensitivity,
-                onSensitivitySelected = viewModel::selectSensitivity,
-                minSetDurationSec = minSetDurationSec,
-                onMinSetDurationSelected = viewModel::selectMinSetDuration,
-                onPickSystemSound = {
-                    systemSoundLauncher.launch(
-                        Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
-                            putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION)
-                            putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Flowtimer Chime")
-                        },
-                    )
-                },
-                onPickCustomSound = { customSoundLauncher.launch("audio/*") },
-            )
-        } else {
-            TimerContent(
-                uiState = uiState,
-                progress = progress,
-                displayText = displayText,
-                onStartSession = viewModel::startSession,
-                onEndSession = viewModel::endSession,
-                onStartPauseClick = {
-                    if (uiState.phase == TimerPhase.Running) viewModel.pause() else viewModel.start()
-                },
-                onReset = viewModel::reset,
-                onPresetSelected = viewModel::selectPreset,
-                onOpenSettings = { showSettings = true },
-            )
+        val app = context.applicationContext as FlowtimerApp
+        // 06-01: the recorder publishes the finalized row id; the summary only
+        // renders once the async FINALIZE has landed (no empty screen).
+        val endedSessionId by app.sessionRecorder.lastEndedSessionId.collectAsStateWithLifecycle()
+        var showSummary by rememberSaveable { mutableStateOf(false) }
+        when {
+            showSettings -> {
+                // D-39: the gear icon opens the settings screen (sound, sensitivity,
+                // minimum set duration) instead of the old direct sound picker dialog.
+                SettingsScreen(
+                    onBack = { showSettings = false },
+                    sensitivity = sensitivity,
+                    onSensitivitySelected = viewModel::selectSensitivity,
+                    minSetDurationSec = minSetDurationSec,
+                    onMinSetDurationSelected = viewModel::selectMinSetDuration,
+                    onPickSystemSound = {
+                        systemSoundLauncher.launch(
+                            Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+                                putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION)
+                                putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Flowtimer Chime")
+                            },
+                        )
+                    },
+                    onPickCustomSound = { customSoundLauncher.launch("audio/*") },
+                )
+            }
+
+            showSummary && endedSessionId != null -> endedSessionId?.let { id ->
+                SummaryScreen(
+                    sessionId = id,
+                    onDone = { showSummary = false },
+                )
+            }
+
+            else -> {
+                TimerContent(
+                    uiState = uiState,
+                    progress = progress,
+                    displayText = displayText,
+                    onStartSession = viewModel::startSession,
+                    onEndSession = {
+                        viewModel.endSession()
+                        showSummary = true
+                    },
+                    onStartPauseClick = {
+                        if (uiState.phase == TimerPhase.Running) viewModel.pause() else viewModel.start()
+                    },
+                    onReset = viewModel::reset,
+                    onPresetSelected = viewModel::selectPreset,
+                    onOpenSettings = { showSettings = true },
+                )
+            }
         }
     }
 }

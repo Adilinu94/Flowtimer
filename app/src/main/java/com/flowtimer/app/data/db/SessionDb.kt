@@ -3,14 +3,17 @@ package com.flowtimer.app.data.db
 import android.content.Context
 import androidx.room3.Dao
 import androidx.room3.Database
+import androidx.room3.Embedded
 import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.Insert
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
+import androidx.room3.Relation
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
+import androidx.room3.Transaction
 import androidx.room3.Upsert
 
 /**
@@ -82,7 +85,18 @@ interface SessionDao {
 
     @Query("SELECT * FROM sets WHERE sessionId = :sessionId ORDER BY setIndex")
     suspend fun setsFor(sessionId: Long): List<SetEntity>
+
+    /** Summary read path (06-01): a session with all its completed sets. */
+    @Transaction
+    @Query("SELECT * FROM sessions WHERE id = :id")
+    suspend fun sessionWithSets(id: Long): SessionWithSets?
 }
+
+data class SessionWithSets(
+    @Embedded val session: SessionEntity,
+    @Relation(parentColumns = ["id"], entityColumns = ["sessionId"])
+    val sets: List<SetEntity>,
+)
 
 @Database(entities = [SessionEntity::class, SetEntity::class], version = 1, exportSchema = true)
 abstract class FlowtimerDatabase : RoomDatabase() {

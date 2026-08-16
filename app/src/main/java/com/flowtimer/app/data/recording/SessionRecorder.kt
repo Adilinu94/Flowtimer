@@ -9,6 +9,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -29,6 +32,12 @@ class SessionRecorder(
     private val events = Channel<SessionEvent>(Channel.UNLIMITED)
 
     private var currentSessionId: Long? = null
+
+    // Read-side hook for the post-session summary (06-01): the row id of the
+    // most recently finalized session. Read-only for consumers — only the
+    // single consumer loop writes it after FINALIZE, so no races.
+    private val _lastEndedSessionId = MutableStateFlow<Long?>(null)
+    val lastEndedSessionId: StateFlow<Long?> = _lastEndedSessionId.asStateFlow()
 
     init {
         scope.launch {
@@ -98,6 +107,7 @@ class SessionRecorder(
                 currentSessionId = null
                 if (sessionId != null) {
                     dao.finalizeSession(sessionId, event.timestamp, STATUS_COMPLETED)
+                    _lastEndedSessionId.value = sessionId
                     if (isDebugBuild) {
                         DebugDump.dump(dao)
                     }

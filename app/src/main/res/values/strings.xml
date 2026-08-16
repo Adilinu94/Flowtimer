@@ -26,4 +26,16 @@
     <string name="tab_history">Verlauf</string>
     <string name="history_empty_title">Noch keine Sessions</string>
     <string name="history_empty_body">Starte auf dem Timer-Tab deine erste Session — nach dem Beenden erscheint sie hier in deiner Übersicht.</string>
+    <string name="summary_title">Session abgeschlossen</string>
+    <string name="summary_duration">Dauer</string>
+    <string name="summary_sets">Sätze</string>
+    <string name="summary_avg_rest">Ø-Rest</string>
+    <string name="summary_overtime">Overtime</string>
+    <string name="summary_set_log">Set-Verlauf</string>
+    <string name="summary_done">Fertig</string>
+    <string name="summary_trigger_sensor">Sensor</string>
+    <string name="summary_trigger_manual">Manuell</string>
+    <string name="summary_set_row">Set %1$d · Ziel %2$d s · Ist %3$d s</string>
+    <string name="summary_overtime_badge">+%1$d s</string>
+    <string name="summary_seconds_short">%1$d s</string>
 </resources>
