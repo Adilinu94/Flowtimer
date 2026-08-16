@@ -83,7 +83,20 @@ Voller Phasen-Verlauf (Goals, Success Criteria, Decisions): siehe
   4. Rotation, Re-Subscribe oder Doppel-Tipp erzeugen keine doppelten oder halben Session-Einträge
   5. Aufgezeichnete Sessions überstehen App-Neustarts vollständig (Write-Ahead-Recording: INSERT bei Session-Start, Updates pro Set, FINALIZE vor dem State-Reset)
 
-**Plans**: TBD
+**Plans**: 3 plans (vertikale Slices, mvp-style):
+**Wave 1**
+
+- [ ] 05-01-PLAN.md — Room-Schema sessions/sets (UNIQUE(sessionId, setIndex), FK CASCADE), FlowtimerDatabase v1 mit Schema-Export, Debug-Dump-Werkzeug, kompletter Smoke-Test-Verschnitt (Welle 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 05-02-PLAN.md — Emit-only Engine-Hooks (SessionEvents mit Trigger-Attribution am Verzweigungspunkt), SessionRecorder als Single-Writer (INSERT/UPSERT/FINALIZE, IO-Scope), Wiring in FlowtimerApp + Live-Verifikation (Welle 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 05-03-PLAN.md — Recovery offener Sessions beim App-Start (RECOVERED), Robustheits-Szenarien (Prozess-Tod/Doppel-Tapp/Rotation/Neustart) + Zero-Tap-UAT-Re-Run als menschlicher Checkpoint (Welle 3)
+
+**UI hint**: no (reine Daten-Schicht; Verlauf-Tab bleibt Empty-State bis Phase 7)
 
 ### Phase 6: Timer-Redesign & Workout-Summary
 

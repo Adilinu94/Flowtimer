@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: „Dashboard, Historie & Kit-Redesign"
-status: "Phase 4 abgeschlossen; nächste Aktion: /gsd-plan-phase 5"
-stopped_at: Completed 04-02-PLAN.md
-last_updated: "2026-08-16T11:10:15.138Z"
+status: "Phase 5 geplant (3 Pläne); nächste Aktion: /gsd-execute-phase 5"
+stopped_at: Phase 5 research + planning abgeschlossen (05-RESEARCH.md, 05-01..05-03-PLAN.md)
+last_updated: "2026-08-16T14:45:00.000Z"
 last_activity: 2026-08-16
 progress:
   total_phases: 6
   completed_phases: 1
-  total_plans: 7
+  total_plans: 10
   completed_plans: 7
   percent: 17
 ---
@@ -21,13 +21,13 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-15)
 
 **Core value:** Der Rest-Timer startet zuverlässig und automatisch allein durch das Aufheben des Handys — ohne einen einzigen Fingertipp.
-**Current focus:** Phase 5 — Daten-Schicht & Session-Recording (als nächstes zu planen)
+**Current focus:** Phase 5 — Daten-Schicht & Session-Recording (geplant, bereit für /gsd-execute-phase 5)
 
 ## Current Position
 
 Phase: 5
-Plan: Not started
-Status: Phase 4 abgeschlossen; nächste Aktion: /gsd-plan-phase 5
+Plan: 0 of 3 (05-01/05-02/05-03 geplant)
+Status: Phase 5 erforscht + geplant; nächste Aktion: /gsd-execute-phase 5
 Last activity: 2026-08-16
 
 ## Performance Metrics
@@ -68,8 +68,8 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
-- Phase 5 planen (/gsd-plan-phase 5 — Daten-Schicht & Session-Recording; Room 3 als androidx.room3 importieren, 04-05-SUMMARY beachten)
-- Phase 6 Planung muss die 3 UAT-Change-Requests aufnehmen: Notification nur im Hintergrund (TimerService-Blacklist! eigener Plan), Settings als 3. Tab, einklappbare Bottom-Leiste mit Swipe + Slide-Animation (in ROADMAP.md Phase-6-Sektion dokumentiert)
+- Phase 5 ausführen (/gsd-execute-phase 5 — Starts bei 05-01: Room-Schema; Room 3 als androidx.room3 importieren, 04-05-SUMMARY beachten)
+- Phase 6 Planung muss die 3 UAT-Change-Requests aufnehmen: Notification nur im Hintergrund (TimerService! eigener Plan), Settings als 3. Tab, einklappbare Bottom-Leiste mit Swipe + Slide-Animation (in ROADMAP.md Phase-6-Sektion dokumentiert)
 
 ### Blockers/Concerns
 
@@ -91,4 +91,4 @@ Resume file: None
 
 ## Operator Next Steps
 
-- Plan the first v1.1 phase with /gsd-plan-phase 4
+- Execute phase 5 with /gsd-execute-phase 5 (starts with 05-01: Room-Schema sessions/sets)
