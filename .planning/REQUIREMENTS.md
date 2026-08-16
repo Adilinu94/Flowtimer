@@ -26,15 +26,15 @@ Requirements für Meilenstein v1.1 „Dashboard, Historie & Kit-Redesign". Jede 
 
 ### Historie
 
-- [ ] **HIST-01**: Nutzer wechselt über die Bottom-Navigation zwischen Timer und Verlauf
-- [ ] **HIST-02**: Nutzer sieht vergangene Sessions als Liste (Datum, Dauer, Sätze, Ø-Rest) und öffnet eine Detail-Ansicht (Summary-Komponente wiederverwendet)
-- [ ] **HIST-03**: Nutzer kann eine ganze Session aus der Historie löschen
+- [x] **HIST-01**: Nutzer wechselt über die Bottom-Navigation zwischen Timer und Verlauf
+- [x] **HIST-02**: Nutzer sieht vergangene Sessions als Liste (Datum, Dauer, Sätze, Ø-Rest) und öffnet eine Detail-Ansicht (Summary-Komponente wiederverwendet)
+- [x] **HIST-03**: Nutzer kann eine ganze Session aus der Historie löschen
 
 ### Dashboard
 
-- [ ] **DASH-01**: Nutzer sieht sein Wochenziel als Kreis-Ring (Sessions diese Woche / Ziel; ISO-Kalenderwoche ab Montag, lokale Zeitzone)
-- [ ] **DASH-02**: Nutzer kann das Wochenziel per Tap auf den Ring anpassen (Default 3, Bereich 1–7)
-- [ ] **DASH-03**: Nutzer sieht Stat-Cards — Sessions gesamt, Ø-Rest, Overtime-Bilanz, Streak aktuell/beste (gültige Session ≥ 2 Sätze, lokaler Kalendertag, keine Grace Days) — mit Empty States bei leerer Historie
+- [x] **DASH-01**: Nutzer sieht sein Wochenziel als Kreis-Ring (Sessions diese Woche / Ziel; ISO-Kalenderwoche ab Montag, lokale Zeitzone)
+- [x] **DASH-02**: Nutzer kann das Wochenziel per Tap auf den Ring anpassen (Default 3, Bereich 1–7)
+- [x] **DASH-03**: Nutzer sieht Stat-Cards — Sessions gesamt, Ø-Rest, Overtime-Bilanz, Streak aktuell/beste (gültige Session ≥ 2 Sätze, lokaler Kalendertag, keine Grace Days) — mit Empty States bei leerer Historie
 
 ### Onboarding
 
@@ -84,12 +84,12 @@ Zurückgestellt für spätere Meilensteine (nicht in aktueller Roadmap):
 | REC-03 | Phase 5 — Daten-Schicht & Session-Recording | Complete |
 | SUM-01 | Phase 6 — Timer-Redesign & Workout-Summary | Complete |
 | SUM-02 | Phase 6 — Timer-Redesign & Workout-Summary | Complete |
-| HIST-01 | Phase 7 — Dashboard & Verlauf | Pending |
-| HIST-02 | Phase 7 — Dashboard & Verlauf | Pending |
-| HIST-03 | Phase 7 — Dashboard & Verlauf | Pending |
-| DASH-01 | Phase 7 — Dashboard & Verlauf | Pending |
-| DASH-02 | Phase 7 — Dashboard & Verlauf | Pending |
-| DASH-03 | Phase 7 — Dashboard & Verlauf | Pending |
+| HIST-01 | Phase 7 — Dashboard & Verlauf | Complete |
+| HIST-02 | Phase 7 — Dashboard & Verlauf | Complete |
+| HIST-03 | Phase 7 — Dashboard & Verlauf | Complete |
+| DASH-01 | Phase 7 — Dashboard & Verlauf | Complete |
+| DASH-02 | Phase 7 — Dashboard & Verlauf | Complete |
+| DASH-03 | Phase 7 — Dashboard & Verlauf | Complete |
 | ONB-01 | Phase 8 — Onboarding & Permissions | Pending |
 | ONB-02 | Phase 8 — Onboarding & Permissions | Pending |
 | POL-01 | Phase 9 — Release-Polish | Pending |
