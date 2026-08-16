@@ -17,7 +17,7 @@ object TimerNotificationBuilder {
     const val CHANNEL_ID = "timer_channel"
     const val NOTIFICATION_ID = 1
 
-    private const val LIME = 0xFFDFFF2F.toInt()
+    private const val LIME = 0xFFDFFE24.toInt()
 
     fun createChannel(context: Context) {
         val channel = NotificationChannel(
