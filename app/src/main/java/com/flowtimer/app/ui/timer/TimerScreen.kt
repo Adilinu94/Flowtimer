@@ -203,10 +203,12 @@ private fun TimerContent(
                     val timePressed by timeInteraction.collectIsPressedAsState()
                     Text(
                         text = displayText,
-                        // v1.1: Satoshi Medium numerals, 00:00 format.
+                        // v1.1: Satoshi Medium numerals, 00:00 format. Overtime
+                        // shows "+MM:SS" — one char wider, so it drops to 62sp
+                        // to keep the same visual width inside the ring.
                         style = FlowtimerTypography.hero.copy(
                             fontWeight = FontWeight.Medium,
-                            fontSize = 76.sp,
+                            fontSize = if (uiState.phase == TimerPhase.Overtime) 62.sp else 76.sp,
                             letterSpacing = (-1.5).sp,
                         ),
                         color = if (timePressed) FlowtimerColors.AccentLime else FlowtimerColors.Ink,
