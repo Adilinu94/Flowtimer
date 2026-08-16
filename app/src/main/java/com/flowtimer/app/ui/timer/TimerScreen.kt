@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,6 +46,7 @@ import com.flowtimer.app.ui.components.PresetSelector
 import com.flowtimer.app.ui.components.PrimaryButton
 import com.flowtimer.app.ui.components.SettingsScreen
 import com.flowtimer.app.ui.theme.FlowtimerColors
+import com.flowtimer.app.ui.theme.FlowtimerRadius
 import com.flowtimer.app.ui.theme.FlowtimerSpacing
 import com.flowtimer.app.ui.theme.FlowtimerTypography
 import java.io.File
@@ -106,7 +108,7 @@ fun TimerScreen(
         formatTime(uiState.remainingSeconds)
     }
     val timeColor by animateColorAsState(
-        targetValue = if (isOvertime) FlowtimerColors.SignatureLime else FlowtimerColors.PureWhite,
+        targetValue = if (isOvertime) FlowtimerColors.Ink else FlowtimerColors.LimeSoft,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMediumLow,
@@ -194,11 +196,17 @@ private fun TimerContent(
 
             Spacer(modifier = Modifier.height(FlowtimerSpacing.xl))
 
-            Text(
-                text = "Set ${uiState.currentSet} · ${uiState.selectedPreset} s",
-                style = FlowtimerTypography.h4,
-                color = FlowtimerColors.PureWhite,
-            )
+            Surface(
+                shape = FlowtimerRadius.pill,
+                color = FlowtimerColors.Ink,
+            ) {
+                Text(
+                    text = stringResource(R.string.set_counter, uiState.currentSet, uiState.selectedPreset),
+                    style = FlowtimerTypography.caption,
+                    color = FlowtimerColors.PureWhite,
+                    modifier = Modifier.padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.xs),
+                )
+            }
 
             Spacer(modifier = Modifier.height(FlowtimerSpacing.md))
 
@@ -226,14 +234,14 @@ private fun TimerContent(
             Spacer(modifier = Modifier.height(FlowtimerSpacing.md))
             Text(
                 text = if (uiState.setInProgress) stringResource(R.string.set_in_progress) else "",
-                style = FlowtimerTypography.h4,
-                color = FlowtimerColors.SignatureLime,
+                style = FlowtimerTypography.h2,
+                color = FlowtimerColors.Ink,
             )
 
             Spacer(modifier = Modifier.height(FlowtimerSpacing.xxl))
 
             PrimaryButton(
-                text = if (uiState.phase == TimerPhase.Running) "Pause" else "Start",
+                text = if (uiState.phase == TimerPhase.Running) stringResource(R.string.action_pause) else stringResource(R.string.action_start),
                 onClick = onStartPauseClick,
             )
 
@@ -241,12 +249,12 @@ private fun TimerContent(
 
             Row(horizontalArrangement = Arrangement.spacedBy(FlowtimerSpacing.base)) {
                 GhostButton(
-                    text = "Skip",
+                    text = stringResource(R.string.action_skip),
                     onClick = onSkip,
                     modifier = Modifier.weight(1f),
                 )
                 GhostButton(
-                    text = "Next Set",
+                    text = stringResource(R.string.action_next_set),
                     onClick = onNextSet,
                     modifier = Modifier.weight(1f),
                 )
@@ -254,7 +262,7 @@ private fun TimerContent(
 
             Spacer(modifier = Modifier.height(FlowtimerSpacing.base))
 
-            GhostButton(text = "Reset", onClick = onReset)
+            GhostButton(text = stringResource(R.string.action_reset), onClick = onReset)
         }
 
         IconButton(
@@ -266,7 +274,7 @@ private fun TimerContent(
             Icon(
                 painter = painterResource(R.drawable.ic_settings),
                 contentDescription = stringResource(R.string.settings_title),
-                tint = FlowtimerColors.PureWhite,
+                tint = FlowtimerColors.Ink,
             )
         }
     }

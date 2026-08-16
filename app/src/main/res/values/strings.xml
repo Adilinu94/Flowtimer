@@ -20,4 +20,6 @@
     <string name="sensitivity_high">Hoch</string>
     <string name="session_start">Session starten</string>
     <string name="session_end">Beenden</string>
+    <string name="action_reset">Zurücksetzen</string>
+    <string name="set_counter">Set %1$d · %2$d s</string>
 </resources>
