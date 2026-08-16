@@ -9,6 +9,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -157,6 +159,7 @@ fun TimerScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TimerContent(
     uiState: TimerState,
@@ -226,6 +229,10 @@ private fun TimerContent(
                     text = displayText,
                     style = FlowtimerTypography.hero,
                     color = timeColor,
+                    modifier = Modifier.combinedClickable(
+                        onClick = onStartPauseClick,
+                        onLongClick = onReset,
+                    ),
                 )
             }
 

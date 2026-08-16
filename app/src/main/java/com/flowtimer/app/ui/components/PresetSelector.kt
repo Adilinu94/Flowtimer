@@ -21,7 +21,7 @@ import com.flowtimer.app.ui.theme.FlowtimerRadius
 import com.flowtimer.app.ui.theme.FlowtimerSpacing
 import com.flowtimer.app.ui.theme.FlowtimerTypography
 
-private val FIXED_PRESETS = listOf(60, 90, 120)
+private val FIXED_PRESETS = listOf(60, 120, 180, 280)
 private const val MIN_CUSTOM = 10
 private const val MAX_CUSTOM = 300
 private const val CUSTOM_STEP = 5
