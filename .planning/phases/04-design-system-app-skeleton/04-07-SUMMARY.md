@@ -46,7 +46,7 @@ completed: 2026-08-16
 
 # Phase 4: End-Audit + Zero-Tap-UAT Summary
 
-**Quellen-Audit AUDIT_CLEAN (kein Dark-Rest, v1.0-Permissions, Build grün) — UAT-Checkpoint ergab 4 Change Requests: Presets + Countdown-Steuerung sofort umgesetzt, Notification-Verhalten/Settings-Tab/einklappbare Leiste an Phase 6 delegiert**
+**Quellen-Audit AUDIT_CLEAN (kein Dark-Rest, v1.0-Permissions, Build grün) — UAT-Checkpoint ergab zunächst 4 Change Requests (Presets + Countdown-Steuerung sofort umgesetzt, Notification-Verhalten/Settings-Tab/einklappbare Leiste an Phase 6 delegiert); erneute Verifikation vom Nutzer mit „approved" bestätigt am 2026-08-16 — Phase 4 abgeschlossen**
 
 ## Task 1: Quellen-Audit — AUDIT_CLEAN
 
@@ -61,9 +61,9 @@ completed: 2026-08-16
 | Final-Build | `./gradlew :app:assembleDebug` exit 0 (AUDIT_CLEAN) |
 | Struktur | `res/font` nur satoshi_*; `values-v29/themes.xml` mit `forceDarkAllowed=false`; `app/schemas/…SmokeDatabase/1.json` vorhanden |
 
-## Task 2: UAT-Checkpoint — 4 Change Requests statt „approved"
+## Task 2: UAT-Checkpoint — 4 Change Requests, anschließend „approved"
 
-Der Nutzer hat statt der 7-Punkte-Freigabe vier Änderungswünsche geäußert (2026-08-16). Keine Fehlerberichte zu den 7 Verifikationspunkten.
+Der Nutzer hat statt der 7-Punkte-Freigabe vier Änderungswünsche geäußert (2026-08-16). Keine Fehlerberichte zu den 7 Verifikationspunkten. Nach Umsetzung der beiden UI-lokalen CRs hat der Nutzer die erneute Verifikation mit **„approved" bestätigt (2026-08-16)** — Phase-Akzeptanz gemäß resume-signal erteilt.
 
 ### Sofort umgesetzt (Phase-4-Nachtrag, `06ab529`)
 
@@ -82,7 +82,7 @@ Build grün, auf emulator-5554 installiert und gestartet.
 
 - **Duration:** 15 min
 - **Completed:** 2026-08-16
-- **Tasks:** 2 (Task 1 abgeschlossen; Task 2 Checkpoint durchgeführt, erneute Nutzer-Verifikation nach CR-Umsetzung ausstehend)
+- **Tasks:** 2 (Task 1 abgeschlossen; Task 2 Checkpoint durchgeführt, erneute Nutzer-Verifikation nach CR-Umsetzung mit „approved" bestätigt)
 
 ## Task Commits
 
@@ -107,9 +107,9 @@ None.
 None.
 
 ## Next Phase Readiness
-- Phase 4 wartet auf die erneute Nutzer-Verifikation (7 Punkte + neue Presets/Countdown-Steuerung); danach phase.complete
+- Phase 4 abgeschlossen: UAT vom Nutzer mit „approved" bestätigt (2026-08-16)
 - Phase 6 findet die drei strukturellen Change Requests in der ROADMAP-Sektion vorbereitet
 
 ---
 *Phase: 04-design-system-app-skeleton*
-*Completed: 2026-08-16 (UAT-Verifikation ausstehend)*
+*Completed: 2026-08-16 (UAT approved)*

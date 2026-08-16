@@ -65,7 +65,7 @@ Voller Phasen-Verlauf (Goals, Success Criteria, Decisions): siehe
 
 **Wave 5** *(blocked on Wave 4 completion)*
 
-- [x] 04-07-PLAN.md — End-Audit „kein Dark-Rest", Permission-Diff, Zero-Tap-UAT-Checkpoint (Welle 5) — Audit CLEAN; UAT-Checkpoint brachte 4 Change Requests (2 sofort umgesetzt: Presets 60/120/180/280 + Tap/Long-Press auf Countdown; 3 strukturelle an Phase 6 delegiert, siehe unten), erneute Nutzer-Verifikation ausstehend
+- [x] 04-07-PLAN.md — End-Audit „kein Dark-Rest", Permission-Diff, Zero-Tap-UAT-Checkpoint (Welle 5) — Audit CLEAN; UAT-Checkpoint brachte 4 Change Requests (2 sofort umgesetzt: Presets 60/120/180/280 + Tap/Long-Press auf Countdown; 3 strukturelle an Phase 6 delegiert, siehe unten); Nutzer bestätigte am 2026-08-16 mit „approved"
 
 **UI hint**: yes
 
@@ -162,7 +162,7 @@ Voller Phasen-Verlauf (Goals, Success Criteria, Decisions): siehe
 | 1. App-Grundgerüst & manueller Timer | v1.0 | 2/2 | Complete | 2026-08-15 |
 | 2. Foreground Service & Lock-Screen-Notification | v1.0 | 2/2 | Complete | 2026-08-15 |
 | 3. Motion-Erkennung & Session-Polish | v1.0 | 3/3 | Complete | 2026-08-15 |
-| 4. Design-System & App-Skeleton | v1.1 | 7/7 | UAT pending (CRs umgesetzt, Nutzer-Verifikation ausstehend) |  |
+| 4. Design-System & App-Skeleton | v1.1 | 7/7 | Complete | 2026-08-16 |
 | 5. Daten-Schicht & Session-Recording | v1.1 | 0/? | Not started | - |
 | 6. Timer-Redesign & Workout-Summary | v1.1 | 0/? | Not started | - |
 | 7. Dashboard & Verlauf | v1.1 | 0/? | Not started | - |
