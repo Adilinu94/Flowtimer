@@ -37,16 +37,13 @@ private const val MIN_DURATION_STEP_SEC = 5
 private const val MIN_DURATION_MAX_SEC = 600
 
 /**
- * Settings screen opened via the gear icon (D-39). Replaces the direct
- * sound picker path and bundles three blocks: sound selection, motion
- * sensitivity (D-44) and the minimum set duration (D-40).
- *
- * Kit-Light styling: BlueWhite scaffold background, white flat cards
- * with Kit-Radius, Ink text, PureWhite pill buttons.
+ * Settings content (D-39). Rendered as the third tab since 06-02 — pass
+ * onBack = null for the tab variant (no back arrow); a non-null callback
+ * restores the old overlay header. Bundles three blocks: sound selection,
+ * motion sensitivity (D-44) and the minimum set duration (D-40).
  */
 @Composable
 fun SettingsScreen(
-    onBack: () -> Unit,
     sensitivity: Int,
     onSensitivitySelected: (Int) -> Unit,
     minSetDurationSec: Int,
@@ -54,23 +51,25 @@ fun SettingsScreen(
     onPickSystemSound: () -> Unit,
     onPickCustomSound: () -> Unit,
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
 ) {
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(FlowtimerColors.ScaffoldBackground)
             .verticalScroll(rememberScrollState())
             .padding(FlowtimerSpacing.lg),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_back),
-                    contentDescription = stringResource(R.string.back),
-                    tint = FlowtimerColors.Ink,
-                )
+            if (onBack != null) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_back),
+                        contentDescription = stringResource(R.string.back),
+                        tint = FlowtimerColors.Ink,
+                    )
+                }
+                Spacer(modifier = Modifier.width(FlowtimerSpacing.sm))
             }
-            Spacer(modifier = Modifier.width(FlowtimerSpacing.sm))
             Text(
                 text = stringResource(R.string.settings_title),
                 style = FlowtimerTypography.h2,

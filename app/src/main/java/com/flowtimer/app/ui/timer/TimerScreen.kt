@@ -1,13 +1,6 @@
 package com.flowtimer.app.ui.timer
 
-import android.app.Activity
-import android.content.Intent
-import android.media.RingtoneManager
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -19,8 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -44,16 +34,13 @@ import com.flowtimer.app.R
 import com.flowtimer.app.service.TimerPhase
 import com.flowtimer.app.service.TimerState
 import com.flowtimer.app.ui.components.CountdownRing
-import com.flowtimer.app.ui.components.GlassSurface
 import com.flowtimer.app.ui.components.PresetSelector
 import com.flowtimer.app.ui.components.PrimaryButton
-import com.flowtimer.app.ui.components.SettingsScreen
 import com.flowtimer.app.ui.summary.SummaryScreen
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
 import com.flowtimer.app.ui.theme.FlowtimerSpacing
 import com.flowtimer.app.ui.theme.FlowtimerTypography
-import java.io.File
 
 @Composable
 fun TimerScreen(
@@ -65,37 +52,6 @@ fun TimerScreen(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val sensitivity by viewModel.sensitivity.collectAsStateWithLifecycle()
-    val minSetDurationSec by viewModel.minSetDurationSec.collectAsStateWithLifecycle()
-
-    var showSettings by rememberSaveable { mutableStateOf(false) }
-
-    val systemSoundLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult(),
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            result.data?.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)?.let { uri ->
-                viewModel.selectSound(uri.toString())
-            }
-        }
-    }
-
-    val customSoundLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent(),
-    ) { uri ->
-        uri?.let { src ->
-            try {
-                val dir = File(context.filesDir, "sounds").apply { mkdirs() }
-                val dest = File(dir, "custom_chime_${System.currentTimeMillis()}")
-                context.contentResolver.openInputStream(src)?.use { input ->
-                    dest.outputStream().use { output -> input.copyTo(output) }
-                }
-                viewModel.selectSound(Uri.fromFile(dest).toString())
-            } catch (_: Exception) {
-                // Import-Fehler still ignorieren (Best-Effort, D-28)
-            }
-        }
-    }
 
     val isOvertime = uiState.phase == TimerPhase.Overtime
     val setInProgress = uiState.setInProgress
@@ -119,27 +75,6 @@ fun TimerScreen(
         val endedSessionId by app.sessionRecorder.lastEndedSessionId.collectAsStateWithLifecycle()
         var showSummary by rememberSaveable { mutableStateOf(false) }
         when {
-            showSettings -> {
-                // D-39: the gear icon opens the settings screen (sound, sensitivity,
-                // minimum set duration) instead of the old direct sound picker dialog.
-                SettingsScreen(
-                    onBack = { showSettings = false },
-                    sensitivity = sensitivity,
-                    onSensitivitySelected = viewModel::selectSensitivity,
-                    minSetDurationSec = minSetDurationSec,
-                    onMinSetDurationSelected = viewModel::selectMinSetDuration,
-                    onPickSystemSound = {
-                        systemSoundLauncher.launch(
-                            Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
-                                putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION)
-                                putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Flowtimer Chime")
-                            },
-                        )
-                    },
-                    onPickCustomSound = { customSoundLauncher.launch("audio/*") },
-                )
-            }
-
             showSummary && endedSessionId != null -> endedSessionId?.let { id ->
                 SummaryScreen(
                     sessionId = id,
@@ -162,7 +97,6 @@ fun TimerScreen(
                     },
                     onReset = viewModel::reset,
                     onPresetSelected = viewModel::selectPreset,
-                    onOpenSettings = { showSettings = true },
                 )
             }
         }
@@ -180,7 +114,6 @@ private fun TimerContent(
     onStartPauseClick: () -> Unit,
     onReset: () -> Unit,
     onPresetSelected: (Int) -> Unit,
-    onOpenSettings: () -> Unit,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -270,24 +203,6 @@ private fun TimerContent(
                 },
                 onClick = if (uiState.sessionActive) onEndSession else onStartSession,
             )
-        }
-
-        GlassSurface(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(FlowtimerSpacing.base)
-                .size(48.dp)
-                .clickable(onClick = onOpenSettings),
-            shape = CircleShape,
-            surfaceAlpha = 0.6f,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_settings),
-                    contentDescription = stringResource(R.string.settings_title),
-                    tint = FlowtimerColors.Ink,
-                )
-            }
         }
     }
 }
