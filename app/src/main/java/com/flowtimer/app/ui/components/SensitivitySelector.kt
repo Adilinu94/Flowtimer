@@ -1,32 +1,28 @@
 package com.flowtimer.app.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.flowtimer.app.R
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
 import com.flowtimer.app.ui.theme.FlowtimerSpacing
-import com.flowtimer.app.ui.theme.Raleway
+import com.flowtimer.app.ui.theme.FlowtimerTypography
 
 /**
  * Three-level sensitivity picker for motion detection (D-44).
  *
  * Levels: 0 = low (conservative default, fewest false positives),
  * 1 = medium, 2 = high (aggressive). The selected level gets the
- * Signature Lime pill treatment per the brand system.
+ * Kit Accent Lime CTA pill treatment per the brand system.
  */
 @Composable
 fun SensitivitySelector(
@@ -60,25 +56,19 @@ private fun SensitivityPill(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    OutlinedButton(
+    Button(
         onClick = onClick,
         shape = FlowtimerRadius.pill,
-        border = BorderStroke(
-            1.dp,
-            if (selected) FlowtimerColors.SignatureLime else FlowtimerColors.PureWhite.copy(alpha = 0.3f),
-        ),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = if (selected) FlowtimerColors.SignatureLime else Color.Transparent,
-            contentColor = if (selected) FlowtimerColors.PrimaryBlack else FlowtimerColors.PureWhite.copy(alpha = 0.5f),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (selected) FlowtimerColors.AccentLime else FlowtimerColors.PureWhite,
+            contentColor = if (selected) FlowtimerColors.Ink else FlowtimerColors.InkMuted,
         ),
         contentPadding = PaddingValues(horizontal = FlowtimerSpacing.lg, vertical = FlowtimerSpacing.sm),
         modifier = Modifier.height(40.dp),
     ) {
         Text(
             text = label,
-            fontFamily = Raleway,
-            fontWeight = FontWeight.Bold,
-            fontSize = 14.sp,
+            style = FlowtimerTypography.caption,
         )
     }
 }

@@ -1,10 +1,9 @@
 package com.flowtimer.app.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -13,21 +12,26 @@ import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
 import com.flowtimer.app.ui.theme.FlowtimerTypography
 
+/**
+ * Kit white pill (v1.1 Kit redesign): filled PureWhite pill without border
+ * with an Ink label. Replaces the v1.0 outlined ghost button; the class name
+ * stays so call sites are unaffected.
+ */
 @Composable
 fun GhostButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    OutlinedButton(
+    Button(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
             .height(56.dp),
         shape = FlowtimerRadius.pill,
-        border = BorderStroke(1.5.dp, FlowtimerColors.PureWhite),
-        colors = ButtonDefaults.outlinedButtonColors(
-            contentColor = FlowtimerColors.PureWhite,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = FlowtimerColors.PureWhite,
+            contentColor = FlowtimerColors.Ink,
         ),
     ) {
         Text(text = text, style = FlowtimerTypography.caption)

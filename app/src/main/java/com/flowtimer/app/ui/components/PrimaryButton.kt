@@ -10,10 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
-import com.flowtimer.app.ui.theme.Raleway
+import com.flowtimer.app.ui.theme.FlowtimerTypography
 
 @Composable
 fun PrimaryButton(
@@ -28,16 +27,14 @@ fun PrimaryButton(
             .height(56.dp),
         shape = FlowtimerRadius.pill,
         colors = ButtonDefaults.buttonColors(
-            containerColor = FlowtimerColors.SignatureLime,
-            contentColor = FlowtimerColors.PrimaryBlack,
+            containerColor = FlowtimerColors.AccentLime,
+            contentColor = FlowtimerColors.Ink,
         ),
         contentPadding = PaddingValues(horizontal = 32.dp),
     ) {
         Text(
             text = text,
-            fontFamily = Raleway,
-            fontWeight = FontWeight.Bold,
-            fontSize = 16.sp,
+            style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
         )
     }
 }
