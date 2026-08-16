@@ -45,7 +45,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flowtimer.app.FlowtimerApp
 import com.flowtimer.app.R
 import com.flowtimer.app.ui.components.GlassSurface
-import com.flowtimer.app.ui.components.HistoryPlaceholder
+import com.flowtimer.app.ui.history.HistoryScreen
 import com.flowtimer.app.ui.components.LocalGlassBackdrop
 import com.flowtimer.app.ui.components.SettingsScreen
 import com.flowtimer.app.ui.theme.AmbientBackground
@@ -109,7 +109,7 @@ fun AppRoot() {
             ) {
                 when (tab) {
                     AppTab.Timer -> TimerScreen()
-                    AppTab.History -> HistoryPlaceholder()
+                    AppTab.History -> HistoryScreen()
                     AppTab.Settings -> SettingsTab()
                 }
             }

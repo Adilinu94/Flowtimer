@@ -90,6 +90,15 @@ interface SessionDao {
     @Transaction
     @Query("SELECT * FROM sessions WHERE id = :id")
     suspend fun sessionWithSets(id: Long): SessionWithSets?
+
+    /** History read path (07-01): all sessions, newest first. */
+    @Transaction
+    @Query("SELECT * FROM sessions ORDER BY startedAt DESC")
+    suspend fun sessionsWithSets(): List<SessionWithSets>
+
+    /** HIST-03: deleting a session cascades to its sets (FK). */
+    @Query("DELETE FROM sessions WHERE id = :id")
+    suspend fun deleteSession(id: Long)
 }
 
 data class SessionWithSets(

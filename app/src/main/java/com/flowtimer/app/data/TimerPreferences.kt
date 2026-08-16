@@ -27,6 +27,12 @@ class TimerPreferences(private val context: Context) {
          * Value range: 0..600, where 0 = no minimum duration (default).
          */
         val MIN_SET_DURATION_KEY = intPreferencesKey("min_set_duration_sec")
+
+        /**
+         * Weekly session goal for the dashboard ring (DASH-02).
+         * Value range: 1..7, default 3.
+         */
+        val WEEKLY_GOAL_KEY = intPreferencesKey("weekly_goal")
     }
 
     val selectedPreset: Flow<Int> = context.dataStore.data.map { preferences ->
@@ -43,6 +49,10 @@ class TimerPreferences(private val context: Context) {
 
     val minSetDurationSec: Flow<Int> = context.dataStore.data.map { preferences ->
         preferences[MIN_SET_DURATION_KEY] ?: 0
+    }
+
+    val weeklyGoal: Flow<Int> = context.dataStore.data.map { preferences ->
+        (preferences[WEEKLY_GOAL_KEY] ?: 3).coerceIn(1, 7)
     }
 
     suspend fun saveSelectedPreset(seconds: Int) {
@@ -68,6 +78,13 @@ class TimerPreferences(private val context: Context) {
     suspend fun saveMinSetDurationSec(seconds: Int) {
         context.dataStore.edit { preferences ->
             preferences[MIN_SET_DURATION_KEY] = seconds.coerceIn(0, 600)
+        }
+    }
+
+    /** Saves the weekly session goal (1..7, DASH-02). */
+    suspend fun saveWeeklyGoal(goal: Int) {
+        context.dataStore.edit { preferences ->
+            preferences[WEEKLY_GOAL_KEY] = goal.coerceIn(1, 7)
         }
     }
 }

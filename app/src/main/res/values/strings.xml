@@ -38,4 +38,15 @@
     <string name="summary_set_row">Set %1$d · Ziel %2$d s · Ist %3$d s</string>
     <string name="summary_overtime_badge">+%1$d s</string>
     <string name="summary_seconds_short">%1$d s</string>
+    <string name="dashboard_week_goal">Wochenziel</string>
+    <string name="dashboard_total_sessions">Sessions</string>
+    <string name="dashboard_streak">Streak</string>
+    <string name="dashboard_empty_stats">Starte eine Session — deine Statistiken erscheinen nach dem ersten Workout.</string>
+    <string name="history_list_header">Sessions</string>
+    <string name="history_card_line">%1$d Sätze · %2$s · Ø %3$d s</string>
+    <string name="history_delete">Session löschen</string>
+    <string name="history_delete_title">Session löschen?</string>
+    <string name="history_delete_body">Die Session mit allen zugehörigen Sätzen wird dauerhaft entfernt.</string>
+    <string name="history_delete_confirm">Löschen</string>
+    <string name="history_delete_cancel">Abbrechen</string>
 </resources>
