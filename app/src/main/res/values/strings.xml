@@ -22,4 +22,8 @@
     <string name="session_end">Beenden</string>
     <string name="action_reset">Zurücksetzen</string>
     <string name="set_counter">Set %1$d · %2$d s</string>
+    <string name="tab_timer">Timer</string>
+    <string name="tab_history">Verlauf</string>
+    <string name="history_empty_title">Noch keine Sessions</string>
+    <string name="history_empty_body">Starte auf dem Timer-Tab deine erste Session — nach dem Beenden erscheint sie hier in deiner Übersicht.</string>
 </resources>
