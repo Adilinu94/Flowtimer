@@ -7,17 +7,19 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,7 +32,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flowtimer.app.FlowtimerApp
@@ -38,7 +42,7 @@ import com.flowtimer.app.R
 import com.flowtimer.app.service.TimerPhase
 import com.flowtimer.app.service.TimerState
 import com.flowtimer.app.ui.components.CountdownRing
-import com.flowtimer.app.ui.components.GhostButton
+import com.flowtimer.app.ui.components.GlassSurface
 import com.flowtimer.app.ui.components.PresetSelector
 import com.flowtimer.app.ui.components.PrimaryButton
 import com.flowtimer.app.ui.components.SettingsScreen
@@ -164,21 +168,33 @@ private fun TimerContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            // D-38: session control sits above the set counter, clearly
-            // separated from the timer controls below the ring.
-            if (uiState.sessionActive) {
-                GhostButton(
-                    text = stringResource(R.string.session_end),
-                    onClick = onEndSession,
-                )
-            } else {
-                PrimaryButton(
-                    text = stringResource(R.string.session_start),
-                    onClick = onStartSession,
-                )
+            // D-38 (v1.1 glass): session control is a full-width glass pill.
+            GlassSurface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = if (uiState.sessionActive) {
+                            stringResource(R.string.session_end)
+                        } else {
+                            stringResource(R.string.session_start)
+                        },
+                        style = FlowtimerTypography.h2.copy(fontWeight = FontWeight.Medium),
+                        color = FlowtimerColors.Ink,
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(FlowtimerSpacing.xl))
+
+            PresetSelector(
+                selectedPreset = uiState.selectedPreset,
+                onPresetSelected = onPresetSelected,
+            )
+
+            Spacer(modifier = Modifier.height(FlowtimerSpacing.md))
 
             Surface(
                 shape = FlowtimerRadius.pill,
@@ -192,31 +208,35 @@ private fun TimerContent(
                 )
             }
 
-            Spacer(modifier = Modifier.height(FlowtimerSpacing.md))
-
-            PresetSelector(
-                selectedPreset = uiState.selectedPreset,
-                onPresetSelected = onPresetSelected,
-            )
-
             Spacer(modifier = Modifier.height(FlowtimerSpacing.xxl))
 
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(260.dp),
+                modifier = Modifier.size(280.dp),
             ) {
                 CountdownRing(progress = progress, modifier = Modifier.fillMaxSize())
-                Text(
-                    text = displayText,
-                    style = FlowtimerTypography.hero,
-                    // Ink on the ambient gradient's white middle; the old
-                    // LimeSoft only worked on the flat LightBlue surface.
-                    color = FlowtimerColors.Ink,
-                    modifier = Modifier.combinedClickable(
-                        onClick = onStartPauseClick,
-                        onLongClick = onReset,
-                    ),
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = displayText,
+                        // v1.1: thin numerals (Satoshi Regular), 00:00 format.
+                        style = FlowtimerTypography.hero.copy(
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 76.sp,
+                            letterSpacing = (-1.5).sp,
+                        ),
+                        color = FlowtimerColors.Ink,
+                        modifier = Modifier.combinedClickable(
+                            onClick = onStartPauseClick,
+                            onLongClick = onReset,
+                        ),
+                    )
+                    Text(
+                        // Total configured rest duration below the countdown.
+                        text = "${uiState.selectedPreset} s",
+                        style = FlowtimerTypography.caption,
+                        color = FlowtimerColors.InkMuted,
+                    )
+                }
             }
 
             // D-41: reserved slot below the ring — "Set läuft" in lime while the
@@ -236,17 +256,22 @@ private fun TimerContent(
             )
         }
 
-        IconButton(
-            onClick = onOpenSettings,
+        GlassSurface(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(FlowtimerSpacing.base),
+                .padding(FlowtimerSpacing.base)
+                .size(48.dp)
+                .clickable(onClick = onOpenSettings),
+            shape = CircleShape,
+            surfaceAlpha = 0.38f,
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_settings),
-                contentDescription = stringResource(R.string.settings_title),
-                tint = FlowtimerColors.Ink,
-            )
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_settings),
+                    contentDescription = stringResource(R.string.settings_title),
+                    tint = FlowtimerColors.Ink,
+                )
+            }
         }
     }
 }
@@ -254,5 +279,5 @@ private fun TimerContent(
 private fun formatTime(seconds: Int): String {
     val minutes = seconds / 60
     val secs = seconds % 60
-    return "%d:%02d".format(minutes, secs)
+    return "%02d:%02d".format(minutes, secs)
 }

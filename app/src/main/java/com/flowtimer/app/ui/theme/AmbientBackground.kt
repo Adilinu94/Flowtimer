@@ -21,16 +21,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ShaderBrush
 
 /**
- * Ambient app background (v1.1): a very slow, mathematically seamless
- * lime → soft-lime → white → pastel-blue gradient. On API 33+ it is
- * rendered by an AGSL RuntimeShader whose color fields drift by only a
- * few percent over a 180 s loop (no visible blobs, no direction change —
- * the state at phase 0 and phase 1 is identical because every motion is
- * an integer multiple of one sin/cos cycle). Below API 33 the same
- * gradient is drawn statically.
+ * Ambient app background (v1.1): a slow, mathematically seamless
+ * soft-lime → white → pastel-blue gradient. On API 33+ it is rendered by
+ * an AGSL RuntimeShader whose color fields drift visibly but calmly over
+ * a 36 s loop (no direction change — the state at phase 0 and phase 1 is
+ * identical because every motion is an integer multiple of one sin/cos
+ * cycle). Below API 33 the same gradient is drawn statically.
  *
- * Colors mirror the Kit tokens: AccentLime, LimeSofter, PureWhite,
- * BlueWhiteDeep (FlowtimerColors).
+ * Colors mirror the Kit tokens: LimeSoft (softened top per UAT feedback),
+ * LimeSofter, PureWhite, BlueWhiteDeep (FlowtimerColors).
  */
 @Composable
 fun AmbientBackground(modifier: Modifier = Modifier) {
@@ -41,7 +40,7 @@ fun AmbientBackground(modifier: Modifier = Modifier) {
             modifier = modifier.fillMaxSize().background(
                 Brush.verticalGradient(
                     *arrayOf(
-                        0.00f to FlowtimerColors.AccentLime,
+                        0.00f to FlowtimerColors.LimeSoft,
                         0.38f to FlowtimerColors.LimeSofter,
                         0.60f to FlowtimerColors.PureWhite,
                         1.00f to FlowtimerColors.BlueWhiteDeep,
@@ -63,7 +62,7 @@ private fun AnimatedAmbientBackground(modifier: Modifier = Modifier) {
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 180_000, easing = LinearEasing),
+            animation = tween(durationMillis = 36_000, easing = LinearEasing),
             repeatMode = RepeatMode.Restart,
         ),
         label = "gradientPhase",
@@ -79,7 +78,7 @@ private fun AnimatedAmbientBackground(modifier: Modifier = Modifier) {
 /**
  * Uniform `time` runs 0..1. Every movement term is sin/cos of an integer
  * multiple of the phase angle, so the loop closes exactly — frame 0 and
- * the frame after 180 s are identical.
+ * the frame after 36 s are identical.
  */
 private const val AMBIENT_GRADIENT_SHADER = """
 uniform float2 resolution;
@@ -96,16 +95,15 @@ half4 main(float2 fragCoord) {
     float TWO_PI = 6.28318530718;
     float phase = time * TWO_PI;
 
-    // Kit tokens: AccentLime, LimeSofter, PureWhite, BlueWhiteDeep.
-    half3 lime      = half3(0.875, 0.996, 0.141);
-    half3 softLime  = half3(0.886, 0.965, 0.545);
+    // Kit tokens (softened top): LimeSoft, LimeSofter, PureWhite, BlueWhiteDeep.
+    half3 lime      = half3(0.902, 0.980, 0.369);
+    half3 softLime  = half3(0.910, 0.966, 0.620);
     half3 white     = half3(0.992, 0.992, 0.992);
     half3 blue      = half3(0.859, 0.914, 1.0);
 
-    // Vertical base gradient; the boundaries breathe by ~1% of the height.
-    // White band sits in the middle where the timer ring lives.
-    float b1 = 0.38 + sin(phase) * 0.012;
-    float b2 = 0.60 + cos(phase) * 0.010;
+    // Vertical base gradient; the boundaries breathe visibly but smoothly.
+    float b1 = 0.38 + sin(phase) * 0.028;
+    float b2 = 0.60 + cos(phase) * 0.022;
 
     half3 col;
     if (y < b1) {
@@ -116,29 +114,30 @@ half4 main(float2 fragCoord) {
         col = mix(white, blue, smoothstep(b2, 1.0, y));
     }
 
-    // Very soft moving color fields (Gaussian falloff, subtle amplitude):
-    // lime glow near the top, white glow in the middle, blue glow near the
-    // bottom drifting slightly against the lime field.
+    // Soft moving color fields (Gaussian falloff): lime glow near the top,
+    // white glow in the middle, blue glow near the bottom drifting against
+    // the lime field. Amplitudes tuned so the drift is noticeable within a
+    // few seconds of watching, without visible blobs or jumps.
     float2 limeCenter = float2(
-        aspect * (0.50 + sin(phase) * 0.030 + sin(phase * 2.0) * 0.008),
-        0.20 + cos(phase) * 0.040 + sin(phase * 3.0) * 0.006
+        aspect * (0.50 + sin(phase) * 0.065 + sin(phase * 2.0) * 0.015),
+        0.20 + cos(phase) * 0.085 + sin(phase * 3.0) * 0.012
     );
     float limeD = length(p - limeCenter);
-    col = mix(col, softLime * 1.03, exp(-limeD * limeD * 7.0) * 0.45);
+    col = mix(col, softLime * 1.03, exp(-limeD * limeD * 7.0) * 0.5);
 
     float2 whiteCenter = float2(
-        aspect * (0.48 + cos(phase) * 0.025),
-        0.55 + sin(phase * 2.0) * 0.030
+        aspect * (0.48 + cos(phase) * 0.055),
+        0.55 + sin(phase * 2.0) * 0.06
     );
     float whiteD = length(p - whiteCenter);
-    col = mix(col, white * 1.005, exp(-whiteD * whiteD * 6.0) * 0.35);
+    col = mix(col, white * 1.005, exp(-whiteD * whiteD * 6.0) * 0.38);
 
     float2 blueCenter = float2(
-        aspect * (0.52 + sin(phase + 3.14159265) * 0.025),
-        0.86 + cos(phase * 2.0) * 0.025
+        aspect * (0.52 + sin(phase + 3.14159265) * 0.05),
+        0.86 + cos(phase * 2.0) * 0.05
     );
     float blueD = length(p - blueCenter);
-    col = mix(col, blue, exp(-blueD * blueD * 5.0) * 0.40);
+    col = mix(col, blue, exp(-blueD * blueD * 5.0) * 0.42);
 
     return half4(col, 1.0);
 }
