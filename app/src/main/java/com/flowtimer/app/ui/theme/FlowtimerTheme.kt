@@ -1,15 +1,18 @@
 package com.flowtimer.app.ui.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 object FlowtimerRadius {
     val pill = RoundedCornerShape(999.dp)
     val card = RoundedCornerShape(24.dp)
-    val floating = RoundedCornerShape(40.dp)
+    val floating = RoundedCornerShape(32.dp)
 }
 
 object FlowtimerSpacing {
@@ -21,16 +24,45 @@ object FlowtimerSpacing {
     val xl = 32.dp
     val xxl = 48.dp
     val xxxl = 64.dp
-    val huge = 80.dp
-    val massive = 96.dp
-    val ultra = 120.dp
 }
 
 val LocalFlowtimerColors = staticCompositionLocalOf { FlowtimerColors }
 
+/**
+ * M3 bridge derived from the Kit tokens (04-UI-SPEC, verbatim mapping).
+ * M3 components (e.g. NavigationBar) read MaterialTheme.colorScheme and get
+ * correct Kit colors without per-use overrides. Own composables keep reading
+ * the CompositionLocals / token objects.
+ */
+private val KitLightColors = lightColorScheme(
+    primary = AccentLime,
+    onPrimary = Ink,
+    primaryContainer = LimeSoft,
+    onPrimaryContainer = Ink,
+    secondary = BlueGrey,
+    onSecondary = Ink,
+    secondaryContainer = AccentLime,
+    onSecondaryContainer = Ink,
+    tertiary = LimeSoft,
+    onTertiary = Ink,
+    background = BlueWhite,
+    onBackground = Ink,
+    surface = PureWhite,
+    onSurface = Ink,
+    surfaceVariant = BlueWhite,
+    onSurfaceVariant = InkMuted,
+    surfaceContainer = PureWhite,
+    surfaceContainerHigh = PureWhite,
+    outline = BlueGrey,
+    outlineVariant = BlueGrey.copy(alpha = 0.4f),
+    error = Color(0xFFB3261E), // placeholder until the Phase 7 destructive color decision
+)
+
 @Composable
 fun FlowtimerTheme(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalFlowtimerColors provides FlowtimerColors) {
-        content()
+    MaterialTheme(colorScheme = KitLightColors) {
+        CompositionLocalProvider(LocalFlowtimerColors provides FlowtimerColors) {
+            content()
+        }
     }
 }

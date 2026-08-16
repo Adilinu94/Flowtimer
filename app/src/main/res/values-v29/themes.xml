@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.Flowtimer" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/kit_light_blue</item>
+        <item name="android:statusBarColor">@color/kit_light_blue</item>
+        <item name="android:navigationBarColor">@color/kit_light_blue</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <!-- D-51: Light-only protection — documented location is this theme item in values-v29 -->
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>
