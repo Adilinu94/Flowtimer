@@ -21,7 +21,7 @@ Voller Phasen-Verlauf (Goals, Success Criteria, Decisions): siehe
 
 ### v1.1 „Dashboard, Historie & Kit-Redesign" (Phases 4-9)
 
-- [ ] **Phase 4: Design-System & App-Skeleton** — Kit-Tokens als verbindliche Quelle, kompletter Theme-Austausch auf Light, Bottom-Navigation-Skeleton und Room-Gradle-Setup inkl. Smoke-Test
+- [x] **Phase 4: Design-System & App-Skeleton** — Kit-Tokens als verbindliche Quelle, kompletter Theme-Austausch auf Light, Bottom-Navigation-Skeleton und Room-Gradle-Setup inkl. Smoke-Test (completed 2026-08-16)
 - [ ] **Phase 5: Daten-Schicht & Session-Recording** — Room-DB und robustes Recording im TimerEngine (Write-Ahead, Recovery, duplikatfrei): die Datenbasis für Summary, Historie und Dashboard
 - [ ] **Phase 6: Timer-Redesign & Workout-Summary** — Timer-Screen im Kit-Layout (Kreis-Timer mit Lime-Ziffern, schwarze Detail-Karte, Lime-CTA) plus Session-Zusammenfassung direkt nach „Beenden"
 - [ ] **Phase 7: Dashboard & Verlauf** — Wochenziel-Ring (editierbar), Stat-Cards mit Streaks und komplette Session-Historie (Liste, Detail, Löschen) über die Bottom-Navigation
@@ -96,6 +96,7 @@ Voller Phasen-Verlauf (Goals, Success Criteria, Decisions): siehe
 1. **Notification nur im Hintergrund:** Keine Notification bei Start/Preset-Wechsel während die App im Vordergrund ist; Notification erscheint erst bei App-Wechsel/Hintergrund. Achtung: berührt TimerService/Notification-Posting (Phase-4-Blacklist) → braucht eigenen Plan mit Foreground-Detection (z. B. ProcessLifecycleOwner) und vollem Notification-UAT inkl. Overtime-Alarm.
 2. **Settings als dritter Tab:** Einstellungen-Icon unten in der Leiste (Timer, Verlauf, Einstellungen) statt/zusätzlich zum Gear oben.
 3. **Einklappbare Bottom-Leiste:** Timer/Verlauf/Einstellungen-Leiste standardmäßig versteckt (mehr UI-Platz oben), Einblenden per Swipe vom unteren Rand nach oben, Slide-In/Out-Animation.
+
 **Requirements**: DESIGN-02, SUM-01, SUM-02
 **Success Criteria** (what must be TRUE):
 
@@ -162,7 +163,7 @@ Voller Phasen-Verlauf (Goals, Success Criteria, Decisions): siehe
 | 1. App-Grundgerüst & manueller Timer | v1.0 | 2/2 | Complete | 2026-08-15 |
 | 2. Foreground Service & Lock-Screen-Notification | v1.0 | 2/2 | Complete | 2026-08-15 |
 | 3. Motion-Erkennung & Session-Polish | v1.0 | 3/3 | Complete | 2026-08-15 |
-| 4. Design-System & App-Skeleton | v1.1 | 7/7 | Complete | 2026-08-16 |
+| 4. Design-System & App-Skeleton | v1.1 | 7/7 | Complete    | 2026-08-16 |
 | 5. Daten-Schicht & Session-Recording | v1.1 | 0/? | Not started | - |
 | 6. Timer-Redesign & Workout-Summary | v1.1 | 0/? | Not started | - |
 | 7. Dashboard & Verlauf | v1.1 | 0/? | Not started | - |

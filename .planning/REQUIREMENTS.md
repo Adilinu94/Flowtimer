@@ -9,9 +9,9 @@ Requirements für Meilenstein v1.1 „Dashboard, Historie & Kit-Redesign". Jede 
 
 ### Design
 
-- [ ] **DESIGN-01**: Nutzer sieht alle Screens im neuen Kit-Design (Light-Theme, Lime-Akzent #DFFE24, Blau-Weiß-Flächen, Near-Black-Kontrastkarten) — kompletter Theme-Austausch inkl. System-Bars und Notification-Farben
+- [x] **DESIGN-01**: Nutzer sieht alle Screens im neuen Kit-Design (Light-Theme, Lime-Akzent #DFFE24, Blau-Weiß-Flächen, Near-Black-Kontrastkarten) — kompletter Theme-Austausch inkl. System-Bars und Notification-Farben
 - [ ] **DESIGN-02**: Nutzer sieht den Timer-Screen im Kit-Layout: Kreis-Timer auf hellblauem Grund mit Lime-Ziffern, schwarze Detail-Karte mit Set-/Session-Infos, Lime-CTA
-- [ ] **DESIGN-03**: `design/BRAND-SYSTEM.md` ist die verbindliche Token-Quelle für alle v1.1-Screens — inkl. verifizierter Kit-Typografie und Screen-3-Texte (offene Punkte aus `design/figma/KIT-ANALYSE.md`)
+- [x] **DESIGN-03**: `design/BRAND-SYSTEM.md` ist die verbindliche Token-Quelle für alle v1.1-Screens — inkl. verifizierter Kit-Typografie und Screen-3-Texte (offene Punkte aus `design/figma/KIT-ANALYSE.md`)
 
 ### Session-Aufzeichnung
 
@@ -76,9 +76,9 @@ Zurückgestellt für spätere Meilensteine (nicht in aktueller Roadmap):
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| DESIGN-01 | Phase 4 — Design-System & App-Skeleton | Pending |
+| DESIGN-01 | Phase 4 — Design-System & App-Skeleton | Complete |
 | DESIGN-02 | Phase 6 — Timer-Redesign & Workout-Summary | Pending |
-| DESIGN-03 | Phase 4 — Design-System & App-Skeleton | Pending |
+| DESIGN-03 | Phase 4 — Design-System & App-Skeleton | Complete |
 | REC-01 | Phase 5 — Daten-Schicht & Session-Recording | Pending |
 | REC-02 | Phase 5 — Daten-Schicht & Session-Recording | Pending |
 | REC-03 | Phase 5 — Daten-Schicht & Session-Recording | Pending |
@@ -95,8 +95,14 @@ Zurückgestellt für spätere Meilensteine (nicht in aktueller Roadmap):
 | POL-01 | Phase 9 — Release-Polish | Pending |
 | POL-02 | Phase 9 — Release-Polish | Pending |
 | POL-03 | Phase 9 — Release-Polish | Pending |
+| STAT-01 | v2 — zurückgestellt | Deferred |
+| STAT-02 | v2 — zurückgestellt | Deferred |
+| STAT-03 | v2 — zurückgestellt | Deferred |
+| DATA-01 | v2 — zurückgestellt | Deferred |
+| DATA-02 | v2 — zurückgestellt | Deferred |
 
 **Coverage:**
+
 - v1.1 requirements: 19 total (Korrektur: zuvor als 18 gezählt — Nachzählen ergab 19: 3 DESIGN + 3 REC + 2 SUM + 3 HIST + 3 DASH + 2 ONB + 3 POL)
 - Mapped to phases: 19
 - Unmapped: 0
