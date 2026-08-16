@@ -4,14 +4,13 @@ import android.app.Application
 import android.content.pm.ApplicationInfo
 import android.util.Log
 import com.flowtimer.app.data.TimerPreferences
-import com.flowtimer.app.data.db.SmokeDatabase
-import com.flowtimer.app.data.db.SmokeTestEntity
+import com.flowtimer.app.data.db.DebugDump
+import com.flowtimer.app.data.db.FlowtimerDatabase
 import com.flowtimer.app.service.MotionDetector
 import com.flowtimer.app.service.TimerEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class FlowtimerApp : Application() {
@@ -32,19 +31,16 @@ class FlowtimerApp : Application() {
         // regardless of UI access order.
         motionDetector
 
-        // Room codegen smoke test (04-05): debug-only insert/read roundtrip.
+        // Debug boot check (05-01): proves Room codegen on device and dumps
+        // the session store so phase verifications can read it from logcat.
         // Release instances skip this completely — no DB access, no log.
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
             CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
                 try {
-                    val db = SmokeDatabase.build(this@FlowtimerApp)
-                    db.smokeTestDao().insert(
-                        SmokeTestEntity(label = "smoke", createdAt = System.currentTimeMillis()),
-                    )
-                    val rows = db.smokeTestDao().observeAll().first()
-                    Log.d("SmokeTest", "Room smoke test OK: ${rows.size} row(s)")
+                    val db = FlowtimerDatabase.build(this@FlowtimerApp)
+                    DebugDump.dump(db.sessionDao())
                 } catch (t: Throwable) {
-                    Log.d("SmokeTest", "Room smoke test FAILED", t)
+                    Log.d("SessionDb", "debug boot check FAILED", t)
                 }
             }
         }
