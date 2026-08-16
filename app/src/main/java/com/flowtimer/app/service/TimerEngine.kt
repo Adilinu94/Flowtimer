@@ -4,18 +4,28 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import com.flowtimer.app.data.TimerPreferences
+import com.flowtimer.app.data.recording.SessionEnded
+import com.flowtimer.app.data.recording.SessionEvent
+import com.flowtimer.app.data.recording.SessionStarted
+import com.flowtimer.app.data.recording.SetCompleted
+import com.flowtimer.app.data.recording.TriggerSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.ceil
+import kotlin.math.max
 
 class TimerEngine(private val context: Context) : MotionDetector.Listener {
 
@@ -47,6 +57,30 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var tickJob: Job? = null
+
+    // --- Session recording (05-02) -----------------------------------------
+    // Emit-only event channel: the hooks below add NO behavior, they only
+    // observe branch points and fire events. The single consumer is the
+    // SessionRecorder wired in FlowtimerApp. DROP_OLDEST keeps tryEmit
+    // non-blocking — a dropped event is preferable to a stalled core loop.
+    private val _sessionEvents = MutableSharedFlow<SessionEvent>(
+        replay = 0,
+        extraBufferCapacity = 16,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    val sessionEvents: SharedFlow<SessionEvent> = _sessionEvents.asSharedFlow()
+
+    // Timestamps feeding SetCompleted fields. Wall clock (epoch ms) because
+    // they cross the persistence boundary (P-5-5); elapsedRealtime stays
+    // engine-internal.
+    private var lastSetStartedAt: Long? = null
+    private var lastRestStartedAt: Long? = null
+    private var lastRestTarget: Int = 0
+    private var suppressNextSetEmit = false
+
+    private fun emit(event: SessionEvent) {
+        _sessionEvents.tryEmit(event)
+    }
 
     init {
         scope.launch {
@@ -129,6 +163,11 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
     fun nextSet() {
         tickJob?.cancel()
         val current = _state.value
+        // Recording: manual set completion (rest skipped / no put-down for
+        // this set index). Suppressed when invoked from the sensor path.
+        if (current.sessionActive && !suppressNextSetEmit) {
+            emitSetCompleted(TriggerSource.MANUAL)
+        }
         _state.update {
             it.copy(
                 currentSet = current.currentSet + 1,
@@ -137,6 +176,11 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
                 overtimeSeconds = 0,
                 targetEndElapsed = null,
             )
+        }
+        // Recording: with the incremented set a new rest begins.
+        if (current.sessionActive) {
+            lastRestStartedAt = System.currentTimeMillis()
+            lastRestTarget = current.selectedPreset
         }
     }
 
@@ -171,6 +215,8 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
 
     /** Marks the set as running (phone put down). See D-41. */
     fun onSetStarted() {
+        // Recording: the set start timestamp feeds SetCompleted.
+        lastSetStartedAt = System.currentTimeMillis()
         _state.update { it.copy(setInProgress = true) }
     }
 
@@ -182,7 +228,13 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
     fun onSetFinished() {
         _state.update { it.copy(setInProgress = false) }
         if (_state.value.sessionActive) {
+            // Recording: sensor-completed set fires before nextSet() resets
+            // anything; the suppress flag stops nextSet() from double-firing
+            // the same completion as MANUAL.
+            emitSetCompleted(TriggerSource.SENSOR)
+            suppressNextSetEmit = true
             nextSet()
+            suppressNextSetEmit = false
             start()
         }
     }
@@ -197,6 +249,17 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
      */
     fun startSession() {
         if (_state.value.sessionActive) return
+        // Recording: write-ahead session start fires after the guard and
+        // before motion detection begins; trackers reset for the new session.
+        emit(
+            SessionStarted(
+                timestamp = System.currentTimeMillis(),
+                presetSeconds = _state.value.selectedPreset,
+            ),
+        )
+        lastSetStartedAt = null
+        lastRestStartedAt = null
+        lastRestTarget = 0
         _state.update { it.copy(sessionActive = true, setInProgress = false) }
         motionDetector?.start()
     }
@@ -207,6 +270,12 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
      * Idempotent: safe to call when no session is active.
      */
     fun endSession() {
+        // Recording: FINALIZE before any state reset (P-5-3). endSession is
+        // idempotent — the guard keeps a stray second call from finalizing
+        // nothing; the recorder drops events without an open session anyway.
+        if (_state.value.sessionActive) {
+            emit(SessionEnded(timestamp = System.currentTimeMillis()))
+        }
         motionDetector?.stop()
         tickJob?.cancel()
         _state.update {
@@ -237,6 +306,51 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
     fun stop() {
         tickJob?.cancel()
         _state.update { it.copy(phase = TimerPhase.Idle, overtimeSeconds = 0, targetEndElapsed = null) }
+    }
+
+    /**
+     * Recording helper (05-02): builds and fires the SetCompleted event.
+     * Field convention — the rest fields describe the rest that PRECEDED
+     * the completed set: sensor path actual = put-down minus rest start;
+     * manual path (no put-down for this set index) actual = now minus
+     * rest start. Overtime is derived as actual minus target because the
+     * engine's state.overtimeSeconds is a transition snapshot (the v1.0
+     * tick exits at the Overtime phase change and never grows it).
+     */
+    private fun emitSetCompleted(trigger: TriggerSource) {
+        val state = _state.value
+        val setStartedAt = lastSetStartedAt
+        val restStartedAt = lastRestStartedAt
+        val restActualSeconds = when (trigger) {
+            TriggerSource.SENSOR ->
+                if (setStartedAt != null && restStartedAt != null) {
+                    ((setStartedAt - restStartedAt) / 1000L).toInt()
+                } else {
+                    0
+                }
+
+            TriggerSource.MANUAL ->
+                if (restStartedAt != null) {
+                    ((System.currentTimeMillis() - restStartedAt) / 1000L).toInt()
+                } else {
+                    0
+                }
+        }
+        _sessionEvents.tryEmit(
+            SetCompleted(
+                timestamp = System.currentTimeMillis(),
+                setIndex = state.currentSet,
+                setStartedAt = when {
+                    trigger == TriggerSource.SENSOR && setStartedAt != null -> setStartedAt
+                    restStartedAt != null -> restStartedAt
+                    else -> System.currentTimeMillis()
+                },
+                restTargetSeconds = lastRestTarget,
+                restActualSeconds = restActualSeconds,
+                overtimeSeconds = max(0, restActualSeconds - lastRestTarget),
+                trigger = trigger,
+            ),
+        )
     }
 
     private fun startTick() {

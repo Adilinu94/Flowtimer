@@ -6,6 +6,7 @@ import android.util.Log
 import com.flowtimer.app.data.TimerPreferences
 import com.flowtimer.app.data.db.DebugDump
 import com.flowtimer.app.data.db.FlowtimerDatabase
+import com.flowtimer.app.data.recording.SessionRecorder
 import com.flowtimer.app.service.MotionDetector
 import com.flowtimer.app.service.TimerEngine
 import kotlinx.coroutines.CoroutineScope
@@ -17,6 +18,17 @@ class FlowtimerApp : Application() {
     val timerPreferences: TimerPreferences by lazy { TimerPreferences(this) }
     val timerEngine: TimerEngine by lazy { TimerEngine(this) }
 
+    /** Single Room instance for the whole process (05-02). */
+    val database: FlowtimerDatabase by lazy { FlowtimerDatabase.build(this) }
+
+    /** Single-writer session recorder (05-02) — the only sessionEvents consumer. */
+    val sessionRecorder: SessionRecorder by lazy {
+        SessionRecorder(
+            dao = database.sessionDao(),
+            isDebugBuild = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0,
+        )
+    }
+
     /** Sensor pipeline singleton; the engine controls it via the session flow (03-03). */
     val motionDetector: MotionDetector by lazy {
         MotionDetector(this, timerEngine).also { detector ->
@@ -25,20 +37,27 @@ class FlowtimerApp : Application() {
         }
     }
 
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     override fun onCreate() {
         super.onCreate()
         // Eagerly wire the sensor pipeline so session start/end can control it
         // regardless of UI access order.
         motionDetector
 
-        // Debug boot check (05-01): proves Room codegen on device and dumps
-        // the session store so phase verifications can read it from logcat.
+        // 05-02: exactly one session-events collector per process — the
+        // recorder is the single writer, UI never subscribes directly.
+        appScope.launch {
+            timerEngine.sessionEvents.collect { sessionRecorder.onEvent(it) }
+        }
+
+        // Debug boot check: proves Room codegen on device and dumps the
+        // session store so phase verifications can read it from logcat.
         // Release instances skip this completely — no DB access, no log.
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            appScope.launch {
                 try {
-                    val db = FlowtimerDatabase.build(this@FlowtimerApp)
-                    DebugDump.dump(db.sessionDao())
+                    DebugDump.dump(database.sessionDao())
                 } catch (t: Throwable) {
                     Log.d("SessionDb", "debug boot check FAILED", t)
                 }
