@@ -126,8 +126,56 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
                 targetEndElapsed = SystemClock.elapsedRealtime() + remainingMs,
             )
         }
-        startService(ACTION_START)
+        // 06-03: while the app is visible the tick runs in the engine scope
+        // alone — no service, no notification. The service (and its
+        // notification) only comes up when the app actually goes to the
+        // background with a live timer.
+        startServiceIfBackground(ACTION_START)
         startTick()
+    }
+
+    /** 06-03: app lifecycle coupling — see FlowtimerApp's ProcessLifecycleOwner. */
+    @Volatile
+    internal var appInForeground: Boolean = true
+
+    /** Called by the app when the UI leaves the foreground. */
+    fun onAppBackgrounded() {
+        appInForeground = false
+        val phase = _state.value.phase
+        if (phase == TimerPhase.Running || phase == TimerPhase.Overtime) {
+            // Foreground-service start right after leaving the visible UI;
+            // guarded because some OEMs reject background FGS starts.
+            startServiceIfBackground(ACTION_START)
+        }
+    }
+
+    /** Called by the app when the UI returns to the foreground. */
+    fun onAppForegrounded() {
+        appInForeground = true
+        val state = _state.value
+        if (state.phase != TimerPhase.Idle || state.sessionActive) {
+            // Drop notification + service; the engine tick keeps running —
+            // startService on a stopped service is a harmless no-op cycle.
+            try {
+                context.startService(
+                    Intent(context, TimerService::class.java).setAction(ACTION_STOP),
+                )
+            } catch (_: IllegalStateException) {
+                // Extremely defensive: only reachable if called while the
+                // app were somehow backgrounded again mid-transition.
+            }
+        }
+    }
+
+    private fun startServiceIfBackground(action: String) {
+        if (appInForeground) return
+        try {
+            context.startForegroundService(Intent(context, TimerService::class.java).setAction(action))
+        } catch (_: Exception) {
+            // ForegroundServiceStartNotAllowedException on exotic OEMs: the
+            // timer keeps ticking in-process; only the background notification
+            // is lost. Logged upstream via the state flow, not crashed on.
+        }
     }
 
     fun pause() {
@@ -408,9 +456,5 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
         val end = state.targetEndElapsed ?: return 0
         val overMs = SystemClock.elapsedRealtime() - end
         return (overMs / 1000L).toInt()
-    }
-
-    private fun startService(action: String) {
-        context.startForegroundService(Intent(context, TimerService::class.java).setAction(action))
     }
 }

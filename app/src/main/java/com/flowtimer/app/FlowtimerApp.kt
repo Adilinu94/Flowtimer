@@ -3,12 +3,17 @@ package com.flowtimer.app
 import android.app.Application
 import android.content.pm.ApplicationInfo
 import android.util.Log
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
 import com.flowtimer.app.data.TimerPreferences
 import com.flowtimer.app.data.db.DebugDump
 import com.flowtimer.app.data.db.FlowtimerDatabase
 import com.flowtimer.app.data.recording.SessionRecorder
 import com.flowtimer.app.service.MotionDetector
+import com.flowtimer.app.service.RestFeedback
 import com.flowtimer.app.service.TimerEngine
+import com.flowtimer.app.service.TimerPhase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -44,6 +49,32 @@ class FlowtimerApp : Application() {
         // Eagerly wire the sensor pipeline so session start/end can control it
         // regardless of UI access order.
         motionDetector
+
+        // 06-03: notification only in the background. The process-wide
+        // lifecycle observer flips the engine's foreground flag; the engine
+        // then decides when the TimerService (and its notification) runs.
+        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStop(owner: LifecycleOwner) {
+                timerEngine.onAppBackgrounded()
+            }
+
+            override fun onStart(owner: LifecycleOwner) {
+                timerEngine.onAppForegrounded()
+            }
+        })
+
+        // 06-03: the rest-end feedback must fire even without a running
+        // TimerService (foreground runs have none) — so the app-scope
+        // collector owns it, and the service sticks to notification duty.
+        appScope.launch {
+            var previousPhase: TimerPhase? = null
+            timerEngine.state.collect { state ->
+                if (previousPhase == TimerPhase.Running && state.phase == TimerPhase.Overtime) {
+                    RestFeedback.play(this@FlowtimerApp, timerEngine.soundUri.value)
+                }
+                previousPhase = state.phase
+            }
+        }
 
         // 05-02/05-03: recovery first (production behavior — NOT debug
         // only), then the debug dump, then exactly one session-events

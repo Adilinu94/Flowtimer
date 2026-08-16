@@ -36,15 +36,13 @@ class TimerService : Service() {
         val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
         wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Flowtimer::TimerService")
         scope.launch {
-            var previousPhase: TimerPhase? = null
             engine.state.collect { state ->
                 updateNotification(state)
                 handleIdleTimeout(state)
                 handleWakeLock(state.phase)
-                if (previousPhase == TimerPhase.Running && state.phase == TimerPhase.Overtime) {
-                    RestFeedback.play(this@TimerService, engine.soundUri.value)
-                }
-                previousPhase = state.phase
+                // 06-03: the overtime feedback moved to the app-scope
+                // collector (FlowtimerApp) — it must also fire while the
+                // app is foreground and no service exists.
             }
         }
     }
