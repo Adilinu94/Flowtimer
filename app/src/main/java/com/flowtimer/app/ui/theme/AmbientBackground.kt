@@ -95,11 +95,28 @@ half4 main(float2 fragCoord) {
     float TWO_PI = 6.28318530718;
     float phase = time * TWO_PI;
 
-    // Kit tokens (softened top): LimeSoft, LimeSofter, PureWhite, BlueWhiteDeep.
-    half3 lime      = half3(0.902, 0.980, 0.369);
-    half3 softLime  = half3(0.910, 0.966, 0.620);
-    half3 white     = half3(0.992, 0.992, 0.992);
-    half3 blue      = half3(0.859, 0.914, 1.0);
+    // Breathing colors (v1.1 UAT): the blue deepens and pales, the lime
+    // tones flow into each other. Every breath is an integer sin/cos
+    // multiple of the phase, so the 36 s loop stays perfectly seamless.
+    float blueBreath = 0.5 + 0.5 * sin(phase);
+    float limeBreath = 0.5 + 0.5 * cos(phase);
+
+    half3 lime = mix(
+        half3(0.912, 0.980, 0.500),
+        half3(0.874, 0.962, 0.322),
+        limeBreath * 0.55
+    );
+    half3 softLime = mix(
+        half3(0.928, 0.974, 0.663),
+        half3(0.902, 0.958, 0.520),
+        limeBreath * 0.45
+    );
+    half3 white = half3(0.992, 0.992, 0.992);
+    half3 blue = mix(
+        half3(0.875, 0.925, 1.0),
+        half3(0.655, 0.765, 0.988),
+        blueBreath * 0.65
+    );
 
     // Vertical base gradient; the boundaries breathe visibly but smoothly.
     float b1 = 0.38 + sin(phase) * 0.028;

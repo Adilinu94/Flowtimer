@@ -44,7 +44,7 @@ fun PresetSelector(
     val customLabel = if (isCustom) selectedPreset else DEFAULT_CUSTOM
 
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        GlassSurface {
+        GlassSurface(surfaceAlpha = 0.6f) {
             Row(
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),

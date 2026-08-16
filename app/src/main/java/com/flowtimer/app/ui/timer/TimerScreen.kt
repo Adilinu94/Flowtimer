@@ -9,12 +9,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -168,27 +170,6 @@ private fun TimerContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            // D-38 (v1.1 glass): session control is a full-width glass pill.
-            GlassSurface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(64.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = if (uiState.sessionActive) {
-                            stringResource(R.string.session_end)
-                        } else {
-                            stringResource(R.string.session_start)
-                        },
-                        style = FlowtimerTypography.h2.copy(fontWeight = FontWeight.Medium),
-                        color = FlowtimerColors.Ink,
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(FlowtimerSpacing.xl))
-
             PresetSelector(
                 selectedPreset = uiState.selectedPreset,
                 onPresetSelected = onPresetSelected,
@@ -216,16 +197,22 @@ private fun TimerContent(
             ) {
                 CountdownRing(progress = progress, modifier = Modifier.fillMaxSize())
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    // v1.1 UAT: tap feedback without ripple — the numerals flash
+                    // in the accent color while pressed, no focus frame.
+                    val timeInteraction = remember { MutableInteractionSource() }
+                    val timePressed by timeInteraction.collectIsPressedAsState()
                     Text(
                         text = displayText,
-                        // v1.1: thin numerals (Satoshi Regular), 00:00 format.
+                        // v1.1: Satoshi Medium numerals, 00:00 format.
                         style = FlowtimerTypography.hero.copy(
-                            fontWeight = FontWeight.Normal,
+                            fontWeight = FontWeight.Medium,
                             fontSize = 76.sp,
                             letterSpacing = (-1.5).sp,
                         ),
-                        color = FlowtimerColors.Ink,
+                        color = if (timePressed) FlowtimerColors.AccentLime else FlowtimerColors.Ink,
                         modifier = Modifier.combinedClickable(
+                            interactionSource = timeInteraction,
+                            indication = null,
                             onClick = onStartPauseClick,
                             onLongClick = onReset,
                         ),
@@ -250,9 +237,16 @@ private fun TimerContent(
 
             Spacer(modifier = Modifier.height(FlowtimerSpacing.xxl))
 
+            // v1.1 minimal: the single primary button owns the session
+            // lifecycle; the rest countdown is started/paused by tapping the
+            // numerals (zero-tap flow starts it automatically after a set).
             PrimaryButton(
-                text = if (uiState.phase == TimerPhase.Running) stringResource(R.string.action_pause) else stringResource(R.string.action_start),
-                onClick = onStartPauseClick,
+                text = if (uiState.sessionActive) {
+                    stringResource(R.string.session_end)
+                } else {
+                    stringResource(R.string.session_start)
+                },
+                onClick = if (uiState.sessionActive) onEndSession else onStartSession,
             )
         }
 
@@ -263,7 +257,7 @@ private fun TimerContent(
                 .size(48.dp)
                 .clickable(onClick = onOpenSettings),
             shape = CircleShape,
-            surfaceAlpha = 0.38f,
+            surfaceAlpha = 0.6f,
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
