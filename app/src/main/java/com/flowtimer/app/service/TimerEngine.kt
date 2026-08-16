@@ -187,10 +187,21 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
     fun selectPreset(seconds: Int) {
         scope.launch { preferences.saveSelectedPreset(seconds) }
         _state.update { current ->
-            current.copy(
-                selectedPreset = seconds,
-                remainingSeconds = if (current.phase == TimerPhase.Idle) seconds else current.remainingSeconds,
-            )
+            val updated = current.copy(selectedPreset = seconds)
+            when (current.phase) {
+                TimerPhase.Idle -> updated.copy(remainingSeconds = seconds)
+                TimerPhase.Running -> {
+                    // Recompute target end so the countdown reflects the new
+                    // preset mid-run. Any time already elapsed is lost.
+                    val now = SystemClock.elapsedRealtime()
+                    updated.copy(
+                        remainingSeconds = seconds,
+                        targetEndElapsed = now + seconds * 1000L,
+                    )
+                }
+                TimerPhase.Paused -> updated.copy(remainingSeconds = seconds)
+                TimerPhase.Overtime -> updated
+            }
         }
     }
 
@@ -359,18 +370,28 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
             while (isActive) {
                 delay(200L)
                 val current = _state.value
-                if (current.phase != TimerPhase.Running || current.targetEndElapsed == null) return@launch
-                val remaining = computeRemaining(current)
-                if (remaining > 0) {
-                    _state.update { it.copy(remainingSeconds = remaining) }
+                // Keep ticking during Overtime to count up. Only exit when
+                // no target (paused/reset) or idle.
+                if (current.phase == TimerPhase.Idle
+                    || current.phase == TimerPhase.Paused
+                    || current.targetEndElapsed == null
+                ) return@launch
+                if (current.phase == TimerPhase.Overtime) {
+                    _state.update { it.copy(overtimeSeconds = computeOvertime(it)) }
                 } else {
-                    _state.update {
-                        it.copy(
-                            phase = TimerPhase.Overtime,
-                            remainingSeconds = 0,
-                            overtimeSeconds = computeOvertime(it),
-                            targetEndElapsed = null,
-                        )
+                    val remaining = computeRemaining(current)
+                    if (remaining > 0) {
+                        _state.update { it.copy(remainingSeconds = remaining) }
+                    } else {
+                        _state.update {
+                            it.copy(
+                                phase = TimerPhase.Overtime,
+                                remainingSeconds = 0,
+                                overtimeSeconds = 0,
+                                // Keep targetEndElapsed so the overtime tick
+                                // can compute growing overtimeSeconds.
+                            )
+                        }
                     }
                 }
             }
