@@ -15,9 +15,9 @@ Requirements für Meilenstein v1.1 „Dashboard, Historie & Kit-Redesign". Jede 
 
 ### Session-Aufzeichnung
 
-- [ ] **REC-01**: Jede gestartete Session wird lokal aufgezeichnet (Room DB) — auch wenn der Prozess mitten im Workout stirbt (Write-Ahead-Recording + Recovery beim App-Start)
-- [ ] **REC-02**: Pro Set werden Ziel-Rest, Ist-Rest, Overtime und Trigger-Quelle (automatisch per Sensor vs. manuell) aufgezeichnet
-- [ ] **REC-03**: Keine Doppel-Einträge bei Rotation/Re-Subscribe; aufgezeichnete Sessions überstehen App-Neustarts vollständig
+- [x] **REC-01**: Jede gestartete Session wird lokal aufgezeichnet (Room DB) — auch wenn der Prozess mitten im Workout stirbt (Write-Ahead-Recording + Recovery beim App-Start)
+- [x] **REC-02**: Pro Set werden Ziel-Rest, Ist-Rest, Overtime und Trigger-Quelle (automatisch per Sensor vs. manuell) aufgezeichnet
+- [x] **REC-03**: Keine Doppel-Einträge bei Rotation/Re-Subscribe; aufgezeichnete Sessions überstehen App-Neustarts vollständig
 
 ### Workout Summary
 
@@ -79,9 +79,9 @@ Zurückgestellt für spätere Meilensteine (nicht in aktueller Roadmap):
 | DESIGN-01 | Phase 4 — Design-System & App-Skeleton | Complete |
 | DESIGN-02 | Phase 6 — Timer-Redesign & Workout-Summary | Pending |
 | DESIGN-03 | Phase 4 — Design-System & App-Skeleton | Complete |
-| REC-01 | Phase 5 — Daten-Schicht & Session-Recording | Pending |
-| REC-02 | Phase 5 — Daten-Schicht & Session-Recording | Pending |
-| REC-03 | Phase 5 — Daten-Schicht & Session-Recording | Pending |
+| REC-01 | Phase 5 — Daten-Schicht & Session-Recording | Complete |
+| REC-02 | Phase 5 — Daten-Schicht & Session-Recording | Complete |
+| REC-03 | Phase 5 — Daten-Schicht & Session-Recording | Complete |
 | SUM-01 | Phase 6 — Timer-Redesign & Workout-Summary | Pending |
 | SUM-02 | Phase 6 — Timer-Redesign & Workout-Summary | Pending |
 | HIST-01 | Phase 7 — Dashboard & Verlauf | Pending |

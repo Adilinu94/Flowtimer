@@ -22,7 +22,7 @@ Voller Phasen-Verlauf (Goals, Success Criteria, Decisions): siehe
 ### v1.1 „Dashboard, Historie & Kit-Redesign" (Phases 4-9)
 
 - [x] **Phase 4: Design-System & App-Skeleton** — Kit-Tokens als verbindliche Quelle, kompletter Theme-Austausch auf Light, Bottom-Navigation-Skeleton und Room-Gradle-Setup inkl. Smoke-Test (completed 2026-08-16)
-- [ ] **Phase 5: Daten-Schicht & Session-Recording** — Room-DB und robustes Recording im TimerEngine (Write-Ahead, Recovery, duplikatfrei): die Datenbasis für Summary, Historie und Dashboard
+- [x] **Phase 5: Daten-Schicht & Session-Recording** — Room-DB und robustes Recording im TimerEngine (Write-Ahead, Recovery, duplikatfrei): die Datenbasis für Summary, Historie und Dashboard (completed 2026-08-16)
 - [ ] **Phase 6: Timer-Redesign & Workout-Summary** — Timer-Screen im Kit-Layout (Kreis-Timer mit Lime-Ziffern, schwarze Detail-Karte, Lime-CTA) plus Session-Zusammenfassung direkt nach „Beenden"
 - [ ] **Phase 7: Dashboard & Verlauf** — Wochenziel-Ring (editierbar), Stat-Cards mit Streaks und komplette Session-Historie (Liste, Detail, Löschen) über die Bottom-Navigation
 - [ ] **Phase 8: Onboarding & Permissions** — 3-seitiges, überspringbares Onboarding für den Zero-Tap-Loop inkl. einmaliger Notification-Permission-Abfrage nach dem Onboarding
@@ -86,15 +86,15 @@ Voller Phasen-Verlauf (Goals, Success Criteria, Decisions): siehe
 **Plans**: 3 plans (vertikale Slices, mvp-style):
 **Wave 1**
 
-- [ ] 05-01-PLAN.md — Room-Schema sessions/sets (UNIQUE(sessionId, setIndex), FK CASCADE), FlowtimerDatabase v1 mit Schema-Export, Debug-Dump-Werkzeug, kompletter Smoke-Test-Verschnitt (Welle 1)
+- [x] 05-01-PLAN.md — Room-Schema sessions/sets (UNIQUE(sessionId, setIndex), FK CASCADE), FlowtimerDatabase v1 mit Schema-Export, Debug-Dump-Werkzeug, kompletter Smoke-Test-Verschnitt (Welle 1)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 05-02-PLAN.md — Emit-only Engine-Hooks (SessionEvents mit Trigger-Attribution am Verzweigungspunkt), SessionRecorder als Single-Writer (INSERT/UPSERT/FINALIZE, IO-Scope), Wiring in FlowtimerApp + Live-Verifikation (Welle 2)
+- [x] 05-02-PLAN.md — Emit-only Engine-Hooks (SessionEvents mit Trigger-Attribution am Verzweigungspunkt), SessionRecorder als Single-Writer (INSERT/UPSERT/FINALIZE, IO-Scope), Wiring in FlowtimerApp + Live-Verifikation (Welle 2)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 05-03-PLAN.md — Recovery offener Sessions beim App-Start (RECOVERED), Robustheits-Szenarien (Prozess-Tod/Doppel-Tapp/Rotation/Neustart) + Zero-Tap-UAT-Re-Run als menschlicher Checkpoint (Welle 3)
+- [x] 05-03-PLAN.md — Recovery offener Sessions beim App-Start (RECOVERED), Robustheits-Szenarien (Prozess-Tod/Doppel-Tapp/Rotation/Neustart) + Zero-Tap-UAT-Re-Run als menschlicher Checkpoint (Welle 3)
 
 **UI hint**: no (reine Daten-Schicht; Verlauf-Tab bleibt Empty-State bis Phase 7)
 
@@ -177,7 +177,7 @@ Voller Phasen-Verlauf (Goals, Success Criteria, Decisions): siehe
 | 2. Foreground Service & Lock-Screen-Notification | v1.0 | 2/2 | Complete | 2026-08-15 |
 | 3. Motion-Erkennung & Session-Polish | v1.0 | 3/3 | Complete | 2026-08-15 |
 | 4. Design-System & App-Skeleton | v1.1 | 7/7 | Complete    | 2026-08-16 |
-| 5. Daten-Schicht & Session-Recording | v1.1 | 0/? | Not started | - |
+| 5. Daten-Schicht & Session-Recording | v1.1 | 3/3 | Complete    | 2026-08-16 |
 | 6. Timer-Redesign & Workout-Summary | v1.1 | 0/? | Not started | - |
 | 7. Dashboard & Verlauf | v1.1 | 0/? | Not started | - |
 | 8. Onboarding & Permissions | v1.1 | 0/? | Not started | - |
