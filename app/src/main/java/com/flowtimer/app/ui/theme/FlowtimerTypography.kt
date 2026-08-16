@@ -8,40 +8,61 @@ import androidx.compose.ui.unit.sp
 import com.flowtimer.app.R
 
 /**
- * Raleway is the single typeface for the whole system (design/BRAND-SYSTEM.md).
- * Weights 400 / 600 / 700 / 800.
+ * Satoshi is the single typeface for the whole system (design/BRAND-SYSTEM.md).
+ * Weights 400 / 500 / 700 / 900 (D-47: Medium covers the former SemiBold role,
+ * Black covers the former ExtraBold/hero role).
  */
-val Raleway = FontFamily(
-    Font(R.font.raleway_regular, FontWeight.Normal),
-    Font(R.font.raleway_semibold, FontWeight.SemiBold),
-    Font(R.font.raleway_bold, FontWeight.Bold),
-    Font(R.font.raleway_extrabold, FontWeight.ExtraBold),
+val Satoshi = FontFamily(
+    Font(R.font.satoshi_regular, FontWeight.Normal),
+    Font(R.font.satoshi_medium, FontWeight.Medium),
+    Font(R.font.satoshi_bold, FontWeight.Bold),
+    Font(R.font.satoshi_black, FontWeight.Black),
 )
 
 object FlowtimerTypography {
     val hero = TextStyle(
-        fontFamily = Raleway,
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = 80.sp,
-        lineHeight = 80.sp,
-        letterSpacing = (-2).sp,
+        fontFamily = Satoshi,
+        fontWeight = FontWeight.Black,
+        fontSize = 72.sp,
+        lineHeight = 72.sp,
+        letterSpacing = (-0.72).sp,
+        fontFeatureSettings = "tnum", // D-49: tabular digits verified in all bundled cuts
     )
-    val h1 = TextStyle(fontFamily = Raleway, fontWeight = FontWeight.Bold, fontSize = 56.sp)
-    val h2 = TextStyle(fontFamily = Raleway, fontWeight = FontWeight.Bold, fontSize = 40.sp)
-    val h3 = TextStyle(fontFamily = Raleway, fontWeight = FontWeight.SemiBold, fontSize = 32.sp)
-    val h4 = TextStyle(fontFamily = Raleway, fontWeight = FontWeight.SemiBold, fontSize = 24.sp)
-    val bodyLarge = TextStyle(
-        fontFamily = Raleway,
-        fontWeight = FontWeight.Medium,
-        fontSize = 18.sp,
-        lineHeight = 26.sp,
+    val h1 = TextStyle(
+        fontFamily = Satoshi,
+        fontWeight = FontWeight.Bold,
+        fontSize = 40.sp,
+        lineHeight = 42.sp,
+    )
+    val h2 = TextStyle(
+        fontFamily = Satoshi,
+        fontWeight = FontWeight.Bold,
+        fontSize = 24.sp,
+        lineHeight = 29.sp,
     )
     val body = TextStyle(
-        fontFamily = Raleway,
+        fontFamily = Satoshi,
         fontWeight = FontWeight.Normal,
         fontSize = 16.sp,
         lineHeight = 24.sp,
     )
-    val caption = TextStyle(fontFamily = Raleway, fontWeight = FontWeight.Medium, fontSize = 14.sp)
-    val smallLabel = TextStyle(fontFamily = Raleway, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+    val bodyLarge = TextStyle(
+        fontFamily = Satoshi,
+        fontWeight = FontWeight.Medium,
+        fontSize = 16.sp,
+        lineHeight = 24.sp,
+    )
+    val caption = TextStyle(
+        fontFamily = Satoshi,
+        fontWeight = FontWeight.Medium,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+    )
+    val smallLabel = TextStyle(
+        fontFamily = Satoshi,
+        fontWeight = FontWeight.Medium,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.24.sp, // UPPERCASE handling stays caller-side
+    )
 }
