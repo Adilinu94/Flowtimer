@@ -23,7 +23,7 @@ Voller Phasen-Verlauf (Goals, Success Criteria, Decisions): siehe
 
 - [x] **Phase 4: Design-System & App-Skeleton** — Kit-Tokens als verbindliche Quelle, kompletter Theme-Austausch auf Light, Bottom-Navigation-Skeleton und Room-Gradle-Setup inkl. Smoke-Test (completed 2026-08-16)
 - [x] **Phase 5: Daten-Schicht & Session-Recording** — Room-DB und robustes Recording im TimerEngine (Write-Ahead, Recovery, duplikatfrei): die Datenbasis für Summary, Historie und Dashboard (completed 2026-08-16)
-- [ ] **Phase 6: Timer-Redesign & Workout-Summary** — Timer-Screen im Kit-Layout (Kreis-Timer mit Lime-Ziffern, schwarze Detail-Karte, Lime-CTA) plus Session-Zusammenfassung direkt nach „Beenden"
+- [x] **Phase 6: Timer-Redesign & Workout-Summary** — Timer-Screen im Kit-Layout (Kreis-Timer mit Lime-Ziffern, schwarze Detail-Karte, Lime-CTA) plus Session-Zusammenfassung direkt nach „Beenden" (completed 2026-08-16)
 - [ ] **Phase 7: Dashboard & Verlauf** — Wochenziel-Ring (editierbar), Stat-Cards mit Streaks und komplette Session-Historie (Liste, Detail, Löschen) über die Bottom-Navigation
 - [ ] **Phase 8: Onboarding & Permissions** — 3-seitiges, überspringbares Onboarding für den Zero-Tap-Loop inkl. einmaliger Notification-Permission-Abfrage nach dem Onboarding
 - [ ] **Phase 9: Release-Polish** — allowBackup=false, Sound-Datei-Cleanup, Kit-App-Icon mit Monochrome-Layer und End-QA
@@ -178,7 +178,7 @@ Voller Phasen-Verlauf (Goals, Success Criteria, Decisions): siehe
 | 3. Motion-Erkennung & Session-Polish | v1.0 | 3/3 | Complete | 2026-08-15 |
 | 4. Design-System & App-Skeleton | v1.1 | 7/7 | Complete    | 2026-08-16 |
 | 5. Daten-Schicht & Session-Recording | v1.1 | 3/3 | Complete    | 2026-08-16 |
-| 6. Timer-Redesign & Workout-Summary | v1.1 | 0/? | Not started | - |
+| 6. Timer-Redesign & Workout-Summary | v1.1 | 3/3 | Complete    | 2026-08-16 |
 | 7. Dashboard & Verlauf | v1.1 | 0/? | Not started | - |
 | 8. Onboarding & Permissions | v1.1 | 0/? | Not started | - |
 | 9. Release-Polish | v1.1 | 0/? | Not started | - |

@@ -10,7 +10,7 @@ Requirements für Meilenstein v1.1 „Dashboard, Historie & Kit-Redesign". Jede 
 ### Design
 
 - [x] **DESIGN-01**: Nutzer sieht alle Screens im neuen Kit-Design (Light-Theme, Lime-Akzent #DFFE24, Blau-Weiß-Flächen, Near-Black-Kontrastkarten) — kompletter Theme-Austausch inkl. System-Bars und Notification-Farben
-- [ ] **DESIGN-02**: Nutzer sieht den Timer-Screen im Kit-Layout: Kreis-Timer auf hellblauem Grund mit Lime-Ziffern, schwarze Detail-Karte mit Set-/Session-Infos, Lime-CTA
+- [x] **DESIGN-02**: Nutzer sieht den Timer-Screen im Kit-Layout: Kreis-Timer auf hellblauem Grund mit Lime-Ziffern, schwarze Detail-Karte mit Set-/Session-Infos, Lime-CTA
 - [x] **DESIGN-03**: `design/BRAND-SYSTEM.md` ist die verbindliche Token-Quelle für alle v1.1-Screens — inkl. verifizierter Kit-Typografie und Screen-3-Texte (offene Punkte aus `design/figma/KIT-ANALYSE.md`)
 
 ### Session-Aufzeichnung
@@ -21,8 +21,8 @@ Requirements für Meilenstein v1.1 „Dashboard, Historie & Kit-Redesign". Jede 
 
 ### Workout Summary
 
-- [ ] **SUM-01**: Nach „Beenden" sieht der Nutzer die Session-Zusammenfassung: Dauer, Sätze, Ø-Rest, Overtime-Bilanz
-- [ ] **SUM-02**: In der Summary ist Ziel-vs-Ist-Rest pro Set sichtbar (per-Set-Log)
+- [x] **SUM-01**: Nach „Beenden" sieht der Nutzer die Session-Zusammenfassung: Dauer, Sätze, Ø-Rest, Overtime-Bilanz
+- [x] **SUM-02**: In der Summary ist Ziel-vs-Ist-Rest pro Set sichtbar (per-Set-Log)
 
 ### Historie
 
@@ -77,13 +77,13 @@ Zurückgestellt für spätere Meilensteine (nicht in aktueller Roadmap):
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | DESIGN-01 | Phase 4 — Design-System & App-Skeleton | Complete |
-| DESIGN-02 | Phase 6 — Timer-Redesign & Workout-Summary | Pending |
+| DESIGN-02 | Phase 6 — Timer-Redesign & Workout-Summary | Complete |
 | DESIGN-03 | Phase 4 — Design-System & App-Skeleton | Complete |
 | REC-01 | Phase 5 — Daten-Schicht & Session-Recording | Complete |
 | REC-02 | Phase 5 — Daten-Schicht & Session-Recording | Complete |
 | REC-03 | Phase 5 — Daten-Schicht & Session-Recording | Complete |
-| SUM-01 | Phase 6 — Timer-Redesign & Workout-Summary | Pending |
-| SUM-02 | Phase 6 — Timer-Redesign & Workout-Summary | Pending |
+| SUM-01 | Phase 6 — Timer-Redesign & Workout-Summary | Complete |
+| SUM-02 | Phase 6 — Timer-Redesign & Workout-Summary | Complete |
 | HIST-01 | Phase 7 — Dashboard & Verlauf | Pending |
 | HIST-02 | Phase 7 — Dashboard & Verlauf | Pending |
 | HIST-03 | Phase 7 — Dashboard & Verlauf | Pending |
