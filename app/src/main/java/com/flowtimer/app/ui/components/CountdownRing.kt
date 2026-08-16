@@ -20,9 +20,9 @@ import com.flowtimer.app.ui.theme.FlowtimerColors
 fun CountdownRing(
     progress: Float,
     modifier: Modifier = Modifier,
-    strokeWidth: Dp = 12.dp,
-    backgroundColor: Color = Color(0x1AFFFFFF),
-    foregroundColor: Color = FlowtimerColors.SignatureLime,
+    strokeWidth: Dp = 20.dp, // D-57: thick Lime arc, ~8% of the 260dp ring box (Kit reference design_screen_2.png)
+    backgroundColor: Color = FlowtimerColors.BlueGrey, // D-58: opaque BlueGrey track circle, stays visible at low progress
+    foregroundColor: Color = FlowtimerColors.AccentLime,
 ) {
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
