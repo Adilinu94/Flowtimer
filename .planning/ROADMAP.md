@@ -25,7 +25,7 @@ Voller Phasen-Verlauf (Goals, Success Criteria, Decisions): siehe
 - [x] **Phase 5: Daten-Schicht & Session-Recording** — Room-DB und robustes Recording im TimerEngine (Write-Ahead, Recovery, duplikatfrei): die Datenbasis für Summary, Historie und Dashboard (completed 2026-08-16)
 - [x] **Phase 6: Timer-Redesign & Workout-Summary** — Timer-Screen im Kit-Layout (Kreis-Timer mit Lime-Ziffern, schwarze Detail-Karte, Lime-CTA) plus Session-Zusammenfassung direkt nach „Beenden" (completed 2026-08-16)
 - [x] **Phase 7: Dashboard & Verlauf** — Wochenziel-Ring (editierbar), Stat-Cards mit Streaks und komplette Session-Historie (Liste, Detail, Löschen) über die Bottom-Navigation (completed 2026-08-16)
-- [ ] **Phase 8: Onboarding & Permissions** — 3-seitiges, überspringbares Onboarding für den Zero-Tap-Loop inkl. einmaliger Notification-Permission-Abfrage nach dem Onboarding
+- [x] **Phase 8: Onboarding & Permissions** — 3-seitiges, überspringbares Onboarding für den Zero-Tap-Loop inkl. einmaliger Notification-Permission-Abfrage nach dem Onboarding (completed 2026-08-16)
 - [ ] **Phase 9: Release-Polish** — allowBackup=false, Sound-Datei-Cleanup, Kit-App-Icon mit Monochrome-Layer und End-QA
 
 ## Phase Details
@@ -180,5 +180,5 @@ Voller Phasen-Verlauf (Goals, Success Criteria, Decisions): siehe
 | 5. Daten-Schicht & Session-Recording | v1.1 | 3/3 | Complete    | 2026-08-16 |
 | 6. Timer-Redesign & Workout-Summary | v1.1 | 3/3 | Complete    | 2026-08-16 |
 | 7. Dashboard & Verlauf | v1.1 | 2/2 | Complete    | 2026-08-16 |
-| 8. Onboarding & Permissions | v1.1 | 0/? | Not started | - |
+| 8. Onboarding & Permissions | v1.1 | 1/1 | Complete    | 2026-08-16 |
 | 9. Release-Polish | v1.1 | 0/? | Not started | - |

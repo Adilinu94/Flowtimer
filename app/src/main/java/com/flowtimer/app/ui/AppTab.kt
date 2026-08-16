@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flowtimer.app.FlowtimerApp
 import com.flowtimer.app.R
+import com.flowtimer.app.data.SoundStore
 import com.flowtimer.app.ui.components.GlassSurface
 import com.flowtimer.app.ui.history.HistoryScreen
 import com.flowtimer.app.ui.components.LocalGlassBackdrop
@@ -57,7 +58,6 @@ import com.flowtimer.app.ui.timer.TimerViewModel
 import com.flowtimer.app.ui.timer.TimerViewModelFactory
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import java.io.File
 
 enum class AppTab { Timer, History, Settings }
 
@@ -176,16 +176,11 @@ private fun SettingsTab() {
     val customSoundLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent(),
     ) { uri ->
+        // POL-02: SoundStore replaces the previously imported chime instead
+        // of accumulating copies in filesDir/sounds.
         uri?.let { src ->
-            try {
-                val dir = File(context.filesDir, "sounds").apply { mkdirs() }
-                val dest = File(dir, "custom_chime_${System.currentTimeMillis()}")
-                context.contentResolver.openInputStream(src)?.use { input ->
-                    dest.outputStream().use { output -> input.copyTo(output) }
-                }
-                viewModel.selectSound(Uri.fromFile(dest).toString())
-            } catch (_: Exception) {
-                // Import-Fehler still ignorieren (Best-Effort, D-28)
+            SoundStore.import(context, src)?.let { imported ->
+                viewModel.selectSound(imported.toString())
             }
         }
     }

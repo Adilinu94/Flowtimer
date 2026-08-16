@@ -38,8 +38,8 @@ Requirements für Meilenstein v1.1 „Dashboard, Historie & Kit-Redesign". Jede 
 
 ### Onboarding
 
-- [ ] **ONB-01**: Beim ersten Start sieht der Nutzer ein 3-seitiges, überspringbares Onboarding, das den Zero-Tap-Loop erklärt (ablegen = Set, aufheben = Rest)
-- [ ] **ONB-02**: Die Notification-Permission (Android 13+) wird genau einmal nach dem Onboarding mit Nutzwert-Erklärung abgefragt; v1.0-Bestandsnutzer sehen das Onboarding einmalig
+- [x] **ONB-01**: Beim ersten Start sieht der Nutzer ein 3-seitiges, überspringbares Onboarding, das den Zero-Tap-Loop erklärt (ablegen = Set, aufheben = Rest)
+- [x] **ONB-02**: Die Notification-Permission (Android 13+) wird genau einmal nach dem Onboarding mit Nutzwert-Erklärung abgefragt; v1.0-Bestandsnutzer sehen das Onboarding einmalig
 
 ### Release-Polish
 
@@ -90,8 +90,8 @@ Zurückgestellt für spätere Meilensteine (nicht in aktueller Roadmap):
 | DASH-01 | Phase 7 — Dashboard & Verlauf | Complete |
 | DASH-02 | Phase 7 — Dashboard & Verlauf | Complete |
 | DASH-03 | Phase 7 — Dashboard & Verlauf | Complete |
-| ONB-01 | Phase 8 — Onboarding & Permissions | Pending |
-| ONB-02 | Phase 8 — Onboarding & Permissions | Pending |
+| ONB-01 | Phase 8 — Onboarding & Permissions | Complete |
+| ONB-02 | Phase 8 — Onboarding & Permissions | Complete |
 | POL-01 | Phase 9 — Release-Polish | Pending |
 | POL-02 | Phase 9 — Release-Polish | Pending |
 | POL-03 | Phase 9 — Release-Polish | Pending |

@@ -3,14 +3,14 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Signature Lime progress ring -->
+    <!-- Kit-light mark (POL-03): ink progress ring with the signature lime
+         core on the LightBlue launcher background. -->
     <path
         android:pathData="M54,54 m-24,0 a24,24 0 1,1 48,0 a24,24 0 1,1 -48,0"
-        android:strokeColor="#DFFF2F"
+        android:strokeColor="#0D0E10"
         android:strokeWidth="7"
         android:fillColor="#00000000" />
-    <!-- Center dot -->
     <path
         android:pathData="M54,54 m-5,0 a5,5 0 1,1 10,0 a5,5 0 1,1 -10,0"
-        android:fillColor="#DFFF2F" />
+        android:fillColor="#DFFE24" />
 </vector>

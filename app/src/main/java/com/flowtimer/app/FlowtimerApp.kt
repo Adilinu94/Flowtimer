@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import com.flowtimer.app.data.SoundStore
 import com.flowtimer.app.data.TimerPreferences
 import com.flowtimer.app.data.db.DebugDump
 import com.flowtimer.app.data.db.FlowtimerDatabase
@@ -17,6 +18,7 @@ import com.flowtimer.app.service.TimerPhase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class FlowtimerApp : Application() {
@@ -80,6 +82,16 @@ class FlowtimerApp : Application() {
                     RestFeedback.play(this@FlowtimerApp, timerEngine.soundUri.value)
                 }
                 previousPhase = state.phase
+            }
+        }
+
+        // POL-02: every start removes orphaned custom chimes — only the
+        // file the active preference points at survives.
+        appScope.launch {
+            try {
+                SoundStore.cleanup(this@FlowtimerApp, timerPreferences.soundUri.first())
+            } catch (_: Throwable) {
+                // Best-effort; a cleanup failure must never block the app.
             }
         }
 
