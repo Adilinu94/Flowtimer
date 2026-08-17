@@ -55,6 +55,15 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
     private val _minSetDurationSec = MutableStateFlow(0)
     val minSetDurationSec: StateFlow<Int> = _minSetDurationSec.asStateFlow()
 
+    // Which motion event starts the rest countdown (UAT): false = pick-up
+    // (zero-tap default), true = put-down.
+    private val _restStartsOnPutDown = MutableStateFlow(false)
+    val restStartsOnPutDown: StateFlow<Boolean> = _restStartsOnPutDown.asStateFlow()
+
+    // Chime volume 0..1 (UAT).
+    private val _soundVolume = MutableStateFlow(1f)
+    val soundVolume: StateFlow<Float> = _soundVolume.asStateFlow()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var tickJob: Job? = null
 
@@ -104,6 +113,12 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
             preferences.minSetDurationSec.collect { seconds ->
                 _minSetDurationSec.value = seconds.coerceIn(0, 600)
             }
+        }
+        scope.launch {
+            preferences.restStartsOnPutDown.collect { _restStartsOnPutDown.value = it }
+        }
+        scope.launch {
+            preferences.soundVolume.collect { _soundVolume.value = it.coerceIn(0f, 1f) }
         }
     }
 
@@ -272,6 +287,19 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
         _minSetDurationSec.value = clamped
     }
 
+    /** Selects which motion event starts the rest countdown (UAT) and persists it. */
+    fun selectRestStartsOnPutDown(value: Boolean) {
+        scope.launch { preferences.saveRestStartsOnPutDown(value) }
+        _restStartsOnPutDown.value = value
+    }
+
+    /** Selects the chime volume 0..1 (UAT) and persists it. */
+    fun selectSoundVolume(volume: Float) {
+        val clamped = volume.coerceIn(0f, 1f)
+        scope.launch { preferences.saveSoundVolume(clamped) }
+        _soundVolume.value = clamped
+    }
+
     /** Marks the set as running (phone put down). See D-41. */
     fun onSetStarted() {
         // Recording: the set start timestamp feeds SetCompleted.
@@ -298,9 +326,24 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
         }
     }
 
-    override fun onPutDown() = onSetStarted()
+    override fun onPutDown() {
+        // UAT: the roles of the two motion events simply swap when the rest
+        // should start on put-down — symmetric to the zero-tap default, the
+        // recording hooks keep firing at the same branch points.
+        if (_restStartsOnPutDown.value) {
+            onSetFinished()
+        } else {
+            onSetStarted()
+        }
+    }
 
-    override fun onPickUp() = onSetFinished()
+    override fun onPickUp() {
+        if (_restStartsOnPutDown.value) {
+            onSetStarted()
+        } else {
+            onSetFinished()
+        }
+    }
 
     /**
      * Starts a workout session (D-38): activates motion detection. The rest timer

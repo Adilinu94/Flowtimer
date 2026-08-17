@@ -22,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -144,15 +145,35 @@ private fun TimerContent(
 
             Spacer(modifier = Modifier.height(FlowtimerSpacing.xxl))
 
+            val timeInteraction = remember { MutableInteractionSource() }
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(280.dp),
+                modifier = Modifier
+                    .size(280.dp)
+                    // UAT: the whole circle area starts/pauses on tap and
+                    // resets on hold — not just the numerals.
+                    .combinedClickable(
+                        interactionSource = timeInteraction,
+                        indication = null,
+                        onClick = onStartPauseClick,
+                        onLongClick = onReset,
+                    ),
             ) {
-                CountdownRing(progress = progress, modifier = Modifier.fillMaxSize())
+                CountdownRing(
+                    progress = progress,
+                    // UAT: white track; arc glides blue (lots of time) → lime
+                    // (countdown ending). A running set keeps the full lime
+                    // ring as its active signal (D-41).
+                    foregroundColor = if (uiState.setInProgress) {
+                        FlowtimerColors.AccentLime
+                    } else {
+                        lerp(FlowtimerColors.AccentLime, FlowtimerColors.LightBlue, progress)
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     // v1.1 UAT: tap feedback without ripple — the numerals flash
                     // in the accent color while pressed, no focus frame.
-                    val timeInteraction = remember { MutableInteractionSource() }
                     val timePressed by timeInteraction.collectIsPressedAsState()
                     Text(
                         text = displayText,
@@ -165,12 +186,6 @@ private fun TimerContent(
                             letterSpacing = (-1.5).sp,
                         ),
                         color = if (timePressed) FlowtimerColors.AccentLime else FlowtimerColors.Ink,
-                        modifier = Modifier.combinedClickable(
-                            interactionSource = timeInteraction,
-                            indication = null,
-                            onClick = onStartPauseClick,
-                            onLongClick = onReset,
-                        ),
                     )
                     Text(
                         // Total configured rest duration below the countdown.

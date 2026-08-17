@@ -45,6 +45,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flowtimer.app.FlowtimerApp
 import com.flowtimer.app.R
 import com.flowtimer.app.data.SoundStore
+import com.flowtimer.app.service.RestFeedback
 import com.flowtimer.app.ui.components.GlassSurface
 import com.flowtimer.app.ui.history.HistoryScreen
 import com.flowtimer.app.ui.components.LocalGlassBackdrop
@@ -155,13 +156,14 @@ fun AppRoot() {
 @Composable
 private fun SettingsTab() {
     val context = LocalContext.current
+    val app = context.applicationContext as FlowtimerApp
     val viewModel: TimerViewModel = viewModel(
-        factory = TimerViewModelFactory(
-            (context.applicationContext as FlowtimerApp).timerEngine,
-        ),
+        factory = TimerViewModelFactory(app.timerEngine),
     )
     val sensitivity by viewModel.sensitivity.collectAsStateWithLifecycle()
-    val minSetDurationSec by viewModel.minSetDurationSec.collectAsStateWithLifecycle()
+    val restStartsOnPutDown by viewModel.restStartsOnPutDown.collectAsStateWithLifecycle()
+    val soundVolume by viewModel.soundVolume.collectAsStateWithLifecycle()
+    val soundUri by app.timerEngine.soundUri.collectAsStateWithLifecycle()
 
     val systemSoundLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -188,8 +190,6 @@ private fun SettingsTab() {
     SettingsScreen(
         sensitivity = sensitivity,
         onSensitivitySelected = viewModel::selectSensitivity,
-        minSetDurationSec = minSetDurationSec,
-        onMinSetDurationSelected = viewModel::selectMinSetDuration,
         onPickSystemSound = {
             systemSoundLauncher.launch(
                 Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
@@ -199,6 +199,13 @@ private fun SettingsTab() {
             )
         },
         onPickCustomSound = { customSoundLauncher.launch("audio/*") },
+        restStartsOnPutDown = restStartsOnPutDown,
+        onRestTriggerSelected = viewModel::selectRestStartsOnPutDown,
+        soundVolume = soundVolume,
+        onSoundVolumeChanged = viewModel::selectSoundVolume,
+        onSoundVolumePreview = { volume ->
+            RestFeedback.preview(context, soundUri.ifEmpty { null }, volume)
+        },
     )
 }
 
@@ -249,22 +256,18 @@ private fun NavItem(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    // UAT: icon-only items — the "Einstellungen" label never fit the pill.
+    // The label lives on as the icon's content description.
     val content: @Composable () -> Unit = {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Box(
+            contentAlignment = Alignment.Center,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
         ) {
             Icon(
                 painter = painterResource(iconRes),
-                contentDescription = null,
+                contentDescription = label,
                 tint = if (selected) FlowtimerColors.PureWhite else FlowtimerColors.InkMuted,
-                modifier = Modifier.size(22.dp),
-            )
-            Text(
-                text = label,
-                style = FlowtimerTypography.smallLabel,
-                color = if (selected) FlowtimerColors.PureWhite else FlowtimerColors.InkMuted,
+                modifier = Modifier.size(24.dp),
             )
         }
     }

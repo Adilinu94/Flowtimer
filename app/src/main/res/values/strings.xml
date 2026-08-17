@@ -59,4 +59,11 @@
     <string name="onboarding_rest_body">Hebst du das Handy wieder hoch, startet der Rest-Countdown automatisch – mit Sound und Vibration. Erlaube Benachrichtigungen, damit er auch bei gesperrtem Display durchkommt.</string>
     <string name="onboarding_next">Weiter</string>
     <string name="onboarding_start">Los geht\'s</string>
+    <!-- UAT-Fix-Runde -->
+    <string name="settings_rest_trigger">Rest-Start</string>
+    <string name="settings_rest_trigger_hint">Wann soll der Countdown bei Motion-Kontrol starten?</string>
+    <string name="settings_rest_pick_up">Aufheben</string>
+    <string name="settings_rest_put_down">Ablegen</string>
+    <string name="settings_volume_value">Lautstärke: %1$d %%</string>
+    <string name="settings_volume_hint">Beim Loslassen hörst du den ausgewählten Ton in der eingestellten Lautstärke.</string>
 </resources>

@@ -12,6 +12,8 @@ class TimerViewModel(
     val uiState: StateFlow<TimerState> = engine.state
     val sensitivity: StateFlow<Int> = engine.sensitivity
     val minSetDurationSec: StateFlow<Int> = engine.minSetDurationSec
+    val restStartsOnPutDown: StateFlow<Boolean> = engine.restStartsOnPutDown
+    val soundVolume: StateFlow<Float> = engine.soundVolume
 
     fun start() = engine.start()
 
@@ -30,6 +32,10 @@ class TimerViewModel(
     fun selectSensitivity(level: Int) = engine.selectSensitivity(level)
 
     fun selectMinSetDuration(seconds: Int) = engine.selectMinSetDuration(seconds)
+
+    fun selectRestStartsOnPutDown(value: Boolean) = engine.selectRestStartsOnPutDown(value)
+
+    fun selectSoundVolume(volume: Float) = engine.selectSoundVolume(volume)
 
     fun startSession() = engine.startSession()
 

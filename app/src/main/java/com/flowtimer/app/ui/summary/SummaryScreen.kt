@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.flowtimer.app.FlowtimerApp
 import com.flowtimer.app.R
 import com.flowtimer.app.data.db.SessionWithSets
+import com.flowtimer.app.ui.components.GlassSurface
 import com.flowtimer.app.ui.components.PrimaryButton
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
@@ -81,45 +82,48 @@ fun SummaryScreen(
 
         Spacer(modifier = Modifier.height(FlowtimerSpacing.lg))
 
-        // Headline stats on the ink detail card — the one dark surface of the
-        // glass UI, keeps the numbers readable over the ambient gradient.
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(FlowtimerColors.InkSurface, FlowtimerRadius.pill),
-            verticalArrangement = Arrangement.spacedBy(FlowtimerSpacing.md),
+        // Headline stats on a white glass card (UAT: same light glass
+        // language as the Verlauf tab, replacing the black ink surface).
+        GlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FlowtimerRadius.pill,
+            surfaceAlpha = 0.72f,
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = FlowtimerSpacing.xl, vertical = FlowtimerSpacing.lg),
-                horizontalArrangement = Arrangement.SpaceBetween,
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(FlowtimerSpacing.md),
             ) {
-                StatCell(
-                    label = stringResource(R.string.summary_duration),
-                    value = formatDuration(durationSec),
-                )
-                StatCell(
-                    label = stringResource(R.string.summary_sets),
-                    value = sets.size.toString(),
-                )
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = FlowtimerSpacing.xl)
-                    .padding(bottom = FlowtimerSpacing.lg),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                StatCell(
-                    label = stringResource(R.string.summary_avg_rest),
-                    value = stringResource(R.string.summary_seconds_short, avgRestSec),
-                )
-                StatCell(
-                    label = stringResource(R.string.summary_overtime),
-                    value = stringResource(R.string.summary_seconds_short, totalOvertimeSec),
-                    highlight = totalOvertimeSec > 0,
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = FlowtimerSpacing.xl, vertical = FlowtimerSpacing.lg),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    StatCell(
+                        label = stringResource(R.string.summary_duration),
+                        value = formatDuration(durationSec),
+                    )
+                    StatCell(
+                        label = stringResource(R.string.summary_sets),
+                        value = sets.size.toString(),
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = FlowtimerSpacing.xl)
+                        .padding(bottom = FlowtimerSpacing.lg),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    StatCell(
+                        label = stringResource(R.string.summary_avg_rest),
+                        value = stringResource(R.string.summary_seconds_short, avgRestSec),
+                    )
+                    StatCell(
+                        label = stringResource(R.string.summary_overtime),
+                        value = stringResource(R.string.summary_seconds_short, totalOvertimeSec),
+                    )
+                }
             }
         }
 
@@ -191,17 +195,17 @@ fun SummaryScreen(
 }
 
 @Composable
-private fun StatCell(label: String, value: String, highlight: Boolean = false) {
+private fun StatCell(label: String, value: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = label,
             style = FlowtimerTypography.smallLabel,
-            color = FlowtimerColors.BlueGrey,
+            color = FlowtimerColors.InkMuted,
         )
         Text(
             text = value,
             style = FlowtimerTypography.h1,
-            color = if (highlight) FlowtimerColors.AccentLime else FlowtimerColors.PureWhite,
+            color = FlowtimerColors.Ink,
         )
     }
 }

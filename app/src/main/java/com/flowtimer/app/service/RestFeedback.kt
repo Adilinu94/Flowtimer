@@ -16,11 +16,24 @@ import android.os.VibratorManager
 
 object RestFeedback {
 
-    fun play(context: Context, soundUri: String?) {
+    /**
+     * End-of-rest feedback: vibration plus the chime when Bluetooth audio is
+     * connected (v1.0 gym-quietness rule). [volume] scales the chime (UAT).
+     */
+    fun play(context: Context, soundUri: String?, volume: Float = 1f) {
         vibrate(context)
         if (isBluetoothAudioConnected(context)) {
-            playSound(context, soundUri)
+            playSound(context, soundUri, volume)
         }
+    }
+
+    /**
+     * Settings preview (UAT): plays the selected chime at the given volume
+     * on whatever output is active — no vibration, no Bluetooth gate, so
+     * the user always hears what they configured.
+     */
+    fun preview(context: Context, soundUri: String?, volume: Float) {
+        playSound(context, soundUri, volume)
     }
 
     fun isBluetoothAudioConnected(context: Context): Boolean {
@@ -43,7 +56,8 @@ object RestFeedback {
         vibrator.vibrate(effect)
     }
 
-    private fun playSound(context: Context, soundUri: String?) {
+    private fun playSound(context: Context, soundUri: String?, volume: Float) {
+        val clamped = volume.coerceIn(0f, 1f)
         if (!soundUri.isNullOrEmpty()) {
             try {
                 val player = MediaPlayer().apply {
@@ -54,20 +68,21 @@ object RestFeedback {
                             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                             .build(),
                     )
+                    setVolume(clamped, clamped)
                     setOnCompletionListener { it.release() }
                     prepare()
                     start()
                 }
             } catch (_: Exception) {
-                playTone()
+                playTone(clamped)
             }
         } else {
-            playTone()
+            playTone(clamped)
         }
     }
 
-    private fun playTone() {
-        val tone = ToneGenerator(AudioManager.STREAM_ALARM, 80)
+    private fun playTone(volume: Float) {
+        val tone = ToneGenerator(AudioManager.STREAM_ALARM, (volume * 100).toInt().coerceIn(0, 100))
         tone.startTone(ToneGenerator.TONE_PROP_BEEP, 800)
         Handler(Looper.getMainLooper()).postDelayed({ tone.release() }, 1500L)
     }

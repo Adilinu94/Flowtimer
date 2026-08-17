@@ -1,8 +1,10 @@
 package com.flowtimer.app.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,7 +23,7 @@ fun CountdownRing(
     progress: Float,
     modifier: Modifier = Modifier,
     strokeWidth: Dp = 20.dp, // D-57: thick Lime arc, ~8% of the 260dp ring box (Kit reference design_screen_2.png)
-    backgroundColor: Color = FlowtimerColors.BlueGrey, // D-58: opaque BlueGrey track circle, stays visible at low progress
+    backgroundColor: Color = FlowtimerColors.PureWhite, // UAT: white track under the shrinking arc
     foregroundColor: Color = FlowtimerColors.AccentLime,
 ) {
     val animatedProgress by animateFloatAsState(
@@ -31,6 +33,13 @@ fun CountdownRing(
             stiffness = Spring.StiffnessMediumLow,
         ),
         label = "ring-progress",
+    )
+    // UAT: the arc color itself glides (blue with lots of time left → lime
+    // towards the end) instead of snapping between recompositions.
+    val animatedColor by animateColorAsState(
+        targetValue = foregroundColor,
+        animationSpec = tween(durationMillis = 400),
+        label = "ring-color",
     )
 
     Canvas(modifier = modifier) {
@@ -54,7 +63,7 @@ fun CountdownRing(
         val sweep = animatedProgress.coerceIn(0f, 1f) * 360f
         if (sweep > 0f) {
             drawArc(
-                color = foregroundColor,
+                color = animatedColor,
                 startAngle = -90f,
                 sweepAngle = sweep,
                 useCenter = false,

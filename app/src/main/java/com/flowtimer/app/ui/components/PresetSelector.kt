@@ -24,9 +24,12 @@ import com.flowtimer.app.ui.theme.FlowtimerTypography
 
 private val FIXED_PRESETS = listOf(60, 120, 180, 280)
 private const val MIN_CUSTOM = 10
-private const val MAX_CUSTOM = 300
+private const val MAX_CUSTOM = 600
 private const val CUSTOM_STEP = 5
-private const val DEFAULT_CUSTOM = 45
+
+// UAT-Fix: the + slot continues right after the largest fixed preset instead
+// of dropping back to 45s.
+private const val DEFAULT_CUSTOM = 310
 
 /**
  * Preset durations inside one liquid-glass pill (v1.1): 60/120/180/280 plus

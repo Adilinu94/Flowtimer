@@ -79,7 +79,7 @@ class FlowtimerApp : Application() {
             var previousPhase: TimerPhase? = null
             timerEngine.state.collect { state ->
                 if (previousPhase == TimerPhase.Running && state.phase == TimerPhase.Overtime) {
-                    RestFeedback.play(this@FlowtimerApp, timerEngine.soundUri.value)
+                    RestFeedback.play(this@FlowtimerApp, timerEngine.soundUri.value, timerEngine.soundVolume.value)
                 }
                 previousPhase = state.phase
             }

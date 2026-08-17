@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.flowtimer.app.R
 import com.flowtimer.app.data.db.SessionWithSets
+import com.flowtimer.app.ui.components.GlassSurface
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
 import com.flowtimer.app.ui.theme.FlowtimerSpacing
@@ -140,39 +141,42 @@ fun DashboardSection(
 
         Spacer(modifier = Modifier.height(FlowtimerSpacing.lg))
 
-        // --- Stat cards (DASH-03) on the ink surface ---
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(FlowtimerColors.InkSurface, FlowtimerRadius.card),
+        // --- Stat cards (DASH-03) on a white glass surface (UAT: replaces
+        // the former black ink card so the Verlauf tab stays light) ---
+        GlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FlowtimerRadius.card,
+            surfaceAlpha = 0.72f,
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(FlowtimerSpacing.lg),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                StatCell(stringResource(R.string.dashboard_total_sessions), stats.totalSessions.toString())
-                StatCell(
-                    stringResource(R.string.summary_avg_rest),
-                    stringResource(R.string.summary_seconds_short, stats.avgRestSec),
-                )
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = FlowtimerSpacing.lg)
-                    .padding(bottom = FlowtimerSpacing.lg),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                StatCell(
-                    stringResource(R.string.summary_overtime),
-                    stringResource(R.string.summary_seconds_short, stats.totalOvertimeSec),
-                )
-                StatCell(
-                    stringResource(R.string.dashboard_streak),
-                    "${stats.currentStreak}/${stats.bestStreak}",
-                )
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(FlowtimerSpacing.lg),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    StatCell(stringResource(R.string.dashboard_total_sessions), stats.totalSessions.toString())
+                    StatCell(
+                        stringResource(R.string.summary_avg_rest),
+                        stringResource(R.string.summary_seconds_short, stats.avgRestSec),
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = FlowtimerSpacing.lg)
+                        .padding(bottom = FlowtimerSpacing.lg),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    StatCell(
+                        stringResource(R.string.summary_overtime),
+                        stringResource(R.string.summary_seconds_short, stats.totalOvertimeSec),
+                    )
+                    StatCell(
+                        stringResource(R.string.dashboard_streak),
+                        "${stats.currentStreak}/${stats.bestStreak}",
+                    )
+                }
             }
         }
 
@@ -193,12 +197,12 @@ private fun StatCell(label: String, value: String) {
         Text(
             text = label,
             style = FlowtimerTypography.smallLabel,
-            color = FlowtimerColors.BlueGrey,
+            color = FlowtimerColors.InkMuted,
         )
         Text(
             text = value,
             style = FlowtimerTypography.h2,
-            color = FlowtimerColors.PureWhite,
+            color = FlowtimerColors.Ink,
         )
     }
 }
