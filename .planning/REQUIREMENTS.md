@@ -43,9 +43,9 @@ Requirements für Meilenstein v1.1 „Dashboard, Historie & Kit-Redesign". Jede 
 
 ### Release-Polish
 
-- [ ] **POL-01**: `allowBackup=false` — die Trainings-Historie bleibt strikt lokal (Privacy-Versprechen, im selben Release wie die DB-Einführung)
-- [ ] **POL-02**: Importierte Sound-Dateien werden aufgeräumt (keine Akkumulation in `filesDir/sounds`)
-- [ ] **POL-03**: App-Icon im Kit-Design, adaptiv inkl. Monochrome-Layer (Android 13+)
+- [x] **POL-01**: `allowBackup=false` — die Trainings-Historie bleibt strikt lokal (Privacy-Versprechen, im selben Release wie die DB-Einführung)
+- [x] **POL-02**: Importierte Sound-Dateien werden aufgeräumt (keine Akkumulation in `filesDir/sounds`)
+- [x] **POL-03**: App-Icon im Kit-Design, adaptiv inkl. Monochrome-Layer (Android 13+)
 
 ## v2 Requirements
 
@@ -92,9 +92,9 @@ Zurückgestellt für spätere Meilensteine (nicht in aktueller Roadmap):
 | DASH-03 | Phase 7 — Dashboard & Verlauf | Complete |
 | ONB-01 | Phase 8 — Onboarding & Permissions | Complete |
 | ONB-02 | Phase 8 — Onboarding & Permissions | Complete |
-| POL-01 | Phase 9 — Release-Polish | Pending |
-| POL-02 | Phase 9 — Release-Polish | Pending |
-| POL-03 | Phase 9 — Release-Polish | Pending |
+| POL-01 | Phase 9 — Release-Polish | Complete |
+| POL-02 | Phase 9 — Release-Polish | Complete |
+| POL-03 | Phase 9 — Release-Polish | Complete |
 | STAT-01 | v2 — zurückgestellt | Deferred |
 | STAT-02 | v2 — zurückgestellt | Deferred |
 | STAT-03 | v2 — zurückgestellt | Deferred |
