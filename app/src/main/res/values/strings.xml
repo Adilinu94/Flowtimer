@@ -66,4 +66,12 @@
     <string name="settings_rest_put_down">Ablegen</string>
     <string name="settings_volume_value">Lautstärke: %1$d %%</string>
     <string name="settings_volume_hint">Beim Loslassen hörst du den ausgewählten Ton in der eingestellten Lautstärke.</string>
+    <string name="settings_vibration">Vibration</string>
+    <string name="settings_vibration_value">Dauer: %1$d ms</string>
+    <string name="settings_vibration_hint">Beim Loslassen oder per Test-Button spürst du die Vibration direkt.</string>
+    <string name="settings_vibration_test">Vibration testen</string>
+    <string name="settings_sound_enabled">Alarm-Sound</string>
+    <string name="settings_sound_enabled_hint">Aus: nur Vibration, kein Ton.</string>
+    <string name="settings_duck_audio">Andere Audio-Apps leiser</string>
+    <string name="settings_duck_audio_hint">Beim Alarm werden laufende Musik/Apps kurz leiser gestellt.</string>
 </resources>

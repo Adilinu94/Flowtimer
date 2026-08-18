@@ -1,5 +1,6 @@
 package com.flowtimer.app.ui.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,6 +20,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,6 +60,13 @@ fun SettingsScreen(
     soundVolume: Float,
     onSoundVolumeChanged: (Float) -> Unit,
     onSoundVolumePreview: (Float) -> Unit,
+    soundEnabled: Boolean,
+    onSoundEnabledChanged: (Boolean) -> Unit,
+    duckAudio: Boolean,
+    onDuckAudioChanged: (Boolean) -> Unit,
+    vibrationDurationMs: Int,
+    onVibrationDurationChanged: (Int) -> Unit,
+    onVibrationPreview: (Int) -> Unit,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
 ) {
@@ -143,6 +153,76 @@ fun SettingsScreen(
                     text = stringResource(R.string.settings_volume_hint),
                     style = FlowtimerTypography.caption,
                     color = FlowtimerColors.TextSecondary,
+                )
+                Spacer(modifier = Modifier.height(FlowtimerSpacing.md))
+                SettingsToggle(
+                    title = stringResource(R.string.settings_sound_enabled),
+                    hint = stringResource(R.string.settings_sound_enabled_hint),
+                    checked = soundEnabled,
+                    onCheckedChange = onSoundEnabledChanged,
+                )
+                SettingsToggle(
+                    title = stringResource(R.string.settings_duck_audio),
+                    hint = stringResource(R.string.settings_duck_audio_hint),
+                    checked = duckAudio,
+                    onCheckedChange = onDuckAudioChanged,
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(FlowtimerSpacing.xl))
+
+        // --- Vibration block (UAT): duration slider with direct test ---
+        Surface(
+            shape = FlowtimerRadius.card,
+            color = FlowtimerColors.PureWhite,
+        ) {
+            Column(
+                modifier = Modifier.padding(
+                    horizontal = FlowtimerSpacing.base,
+                    vertical = FlowtimerSpacing.lg,
+                ),
+            ) {
+                SettingsSectionLabel(text = stringResource(R.string.settings_vibration))
+                Text(
+                    text = stringResource(
+                        R.string.settings_vibration_value,
+                        vibrationDurationMs,
+                    ),
+                    style = FlowtimerTypography.caption,
+                    color = FlowtimerColors.Ink,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = FlowtimerSpacing.sm),
+                )
+                // Same drag pattern as the volume slider: the test vibration
+                // fires once on release, not on every step of the sweep.
+                var dragDuration by remember { mutableFloatStateOf(vibrationDurationMs.toFloat()) }
+                Slider(
+                    value = dragDuration,
+                    onValueChange = { dragDuration = it },
+                    valueRange = 100f..2000f,
+                    steps = 18,
+                    onValueChangeFinished = {
+                        onVibrationDurationChanged(dragDuration.toInt())
+                        onVibrationPreview(dragDuration.toInt())
+                    },
+                    colors = SliderDefaults.colors(
+                        thumbColor = FlowtimerColors.Ink,
+                        activeTrackColor = FlowtimerColors.AccentLime,
+                        inactiveTrackColor = FlowtimerColors.BlueWhiteDeep,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                GhostButton(
+                    text = stringResource(R.string.settings_vibration_test),
+                    onClick = { onVibrationPreview(dragDuration.toInt()) },
+                )
+                Text(
+                    text = stringResource(R.string.settings_vibration_hint),
+                    style = FlowtimerTypography.caption,
+                    color = FlowtimerColors.TextSecondary,
+                    modifier = Modifier.padding(top = FlowtimerSpacing.md),
                 )
             }
         }
@@ -239,6 +319,50 @@ private fun SettingsActionButton(
             style = FlowtimerTypography.caption.copy(
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 fontSize = 14.sp,
+            ),
+        )
+    }
+}
+
+/**
+ * A labelled on/off toggle with a caption hint; the whole row is tappable.
+ * Lime track when on, matching the rest of the signal color system.
+ */
+@Composable
+private fun SettingsToggle(
+    title: String,
+    hint: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(vertical = FlowtimerSpacing.sm),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = FlowtimerTypography.bodyLarge,
+                color = FlowtimerColors.Ink,
+            )
+            Text(
+                text = hint,
+                style = FlowtimerTypography.caption,
+                color = FlowtimerColors.TextSecondary,
+            )
+        }
+        Spacer(modifier = Modifier.width(FlowtimerSpacing.base))
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = FlowtimerColors.Ink,
+                checkedTrackColor = FlowtimerColors.AccentLime,
+                uncheckedThumbColor = FlowtimerColors.InkMuted,
+                uncheckedTrackColor = FlowtimerColors.BlueWhiteDeep,
             ),
         )
     }

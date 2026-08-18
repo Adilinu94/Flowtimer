@@ -64,6 +64,18 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
     private val _soundVolume = MutableStateFlow(1f)
     val soundVolume: StateFlow<Float> = _soundVolume.asStateFlow()
 
+    // End-of-rest vibration duration in ms (UAT).
+    private val _vibrationDurationMs = MutableStateFlow(1000)
+    val vibrationDurationMs: StateFlow<Int> = _vibrationDurationMs.asStateFlow()
+
+    // Whether the rest chime plays at all (false = vibration only). UAT.
+    private val _soundEnabled = MutableStateFlow(true)
+    val soundEnabled: StateFlow<Boolean> = _soundEnabled.asStateFlow()
+
+    // Whether other audio is briefly ducked while the chime plays. UAT.
+    private val _duckAudio = MutableStateFlow(true)
+    val duckAudio: StateFlow<Boolean> = _duckAudio.asStateFlow()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var tickJob: Job? = null
 
@@ -119,6 +131,15 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
         }
         scope.launch {
             preferences.soundVolume.collect { _soundVolume.value = it.coerceIn(0f, 1f) }
+        }
+        scope.launch {
+            preferences.vibrationDurationMs.collect { _vibrationDurationMs.value = it.coerceIn(100, 2000) }
+        }
+        scope.launch {
+            preferences.soundEnabled.collect { _soundEnabled.value = it }
+        }
+        scope.launch {
+            preferences.duckAudio.collect { _duckAudio.value = it }
         }
     }
 
@@ -298,6 +319,25 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
         val clamped = volume.coerceIn(0f, 1f)
         scope.launch { preferences.saveSoundVolume(clamped) }
         _soundVolume.value = clamped
+    }
+
+    /** Selects the vibration duration 100..2000 ms (UAT) and persists it. */
+    fun selectVibrationDuration(durationMs: Int) {
+        val clamped = durationMs.coerceIn(100, 2000)
+        scope.launch { preferences.saveVibrationDuration(clamped) }
+        _vibrationDurationMs.value = clamped
+    }
+
+    /** Toggles the rest chime on/off (off = vibration only) and persists it. UAT. */
+    fun selectSoundEnabled(enabled: Boolean) {
+        scope.launch { preferences.saveSoundEnabled(enabled) }
+        _soundEnabled.value = enabled
+    }
+
+    /** Toggles audio ducking for the chime and persists it. UAT. */
+    fun selectDuckAudio(enabled: Boolean) {
+        scope.launch { preferences.saveDuckAudio(enabled) }
+        _duckAudio.value = enabled
     }
 
     /** Marks the set as running (phone put down). See D-41. */

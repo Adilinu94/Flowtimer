@@ -83,10 +83,11 @@ fun SummaryScreen(
         Spacer(modifier = Modifier.height(FlowtimerSpacing.lg))
 
         // Headline stats on a white glass card (UAT: same light glass
-        // language as the Verlauf tab, replacing the black ink surface).
+        // language as the Verlauf tab, replacing the black ink surface;
+        // rectangular card radius like the history list — not a pill).
         GlassSurface(
             modifier = Modifier.fillMaxWidth(),
-            shape = FlowtimerRadius.pill,
+            shape = FlowtimerRadius.card,
             surfaceAlpha = 0.72f,
         ) {
             Column(

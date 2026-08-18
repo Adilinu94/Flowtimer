@@ -53,6 +53,18 @@ class TimerPreferences(private val context: Context) {
          * and the fallback tone. UAT.
          */
         val SOUND_VOLUME_KEY = floatPreferencesKey("sound_volume")
+
+        /**
+         * Vibration duration in ms at the end of the rest countdown.
+         * Value range: 100..2000, default 1000. UAT.
+         */
+        val VIBRATION_DURATION_KEY = intPreferencesKey("vibration_duration")
+
+        /** Whether the rest chime plays at all (false = vibration only). UAT. */
+        val SOUND_ENABLED_KEY = booleanPreferencesKey("sound_enabled")
+
+        /** Whether other audio is briefly ducked while the chime plays. UAT. */
+        val DUCK_AUDIO_KEY = booleanPreferencesKey("duck_audio")
     }
 
     val selectedPreset: Flow<Int> = context.dataStore.data.map { preferences ->
@@ -85,6 +97,18 @@ class TimerPreferences(private val context: Context) {
 
     val soundVolume: Flow<Float> = context.dataStore.data.map { preferences ->
         (preferences[SOUND_VOLUME_KEY] ?: 1f).coerceIn(0f, 1f)
+    }
+
+    val vibrationDurationMs: Flow<Int> = context.dataStore.data.map { preferences ->
+        (preferences[VIBRATION_DURATION_KEY] ?: 1000).coerceIn(100, 2000)
+    }
+
+    val soundEnabled: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[SOUND_ENABLED_KEY] ?: true
+    }
+
+    val duckAudio: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[DUCK_AUDIO_KEY] ?: true
     }
 
     suspend fun saveSelectedPreset(seconds: Int) {
@@ -138,6 +162,27 @@ class TimerPreferences(private val context: Context) {
     suspend fun saveSoundVolume(volume: Float) {
         context.dataStore.edit { preferences ->
             preferences[SOUND_VOLUME_KEY] = volume.coerceIn(0f, 1f)
+        }
+    }
+
+    /** Saves the vibration duration 100..2000 ms (UAT). */
+    suspend fun saveVibrationDuration(durationMs: Int) {
+        context.dataStore.edit { preferences ->
+            preferences[VIBRATION_DURATION_KEY] = durationMs.coerceIn(100, 2000)
+        }
+    }
+
+    /** Saves whether the chime plays at all (false = vibration only). UAT. */
+    suspend fun saveSoundEnabled(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[SOUND_ENABLED_KEY] = enabled
+        }
+    }
+
+    /** Saves whether other audio is ducked during the chime. UAT. */
+    suspend fun saveDuckAudio(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[DUCK_AUDIO_KEY] = enabled
         }
     }
 }

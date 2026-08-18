@@ -79,7 +79,24 @@ class FlowtimerApp : Application() {
             var previousPhase: TimerPhase? = null
             timerEngine.state.collect { state ->
                 if (previousPhase == TimerPhase.Running && state.phase == TimerPhase.Overtime) {
-                    RestFeedback.play(this@FlowtimerApp, timerEngine.soundUri.value, timerEngine.soundVolume.value)
+                    RestFeedback.play(
+                        this@FlowtimerApp,
+                        timerEngine.soundUri.value,
+                        timerEngine.soundVolume.value,
+                        timerEngine.vibrationDurationMs.value.toLong(),
+                        soundEnabled = timerEngine.soundEnabled.value,
+                        duckAudio = timerEngine.duckAudio.value,
+                    )
+                }
+                // UAT (tone ~1 s late): MediaPlayer.prepare() of the chime is
+                // paid while the countdown runs, so the end-of-rest start is
+                // immediate.
+                if (state.phase == TimerPhase.Running && previousPhase != TimerPhase.Running) {
+                    RestFeedback.prepare(
+                        this@FlowtimerApp,
+                        timerEngine.soundUri.value,
+                        timerEngine.soundVolume.value,
+                    )
                 }
                 previousPhase = state.phase
             }

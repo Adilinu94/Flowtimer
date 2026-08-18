@@ -14,6 +14,9 @@ class TimerViewModel(
     val minSetDurationSec: StateFlow<Int> = engine.minSetDurationSec
     val restStartsOnPutDown: StateFlow<Boolean> = engine.restStartsOnPutDown
     val soundVolume: StateFlow<Float> = engine.soundVolume
+    val vibrationDurationMs: StateFlow<Int> = engine.vibrationDurationMs
+    val soundEnabled: StateFlow<Boolean> = engine.soundEnabled
+    val duckAudio: StateFlow<Boolean> = engine.duckAudio
 
     fun start() = engine.start()
 
@@ -36,6 +39,12 @@ class TimerViewModel(
     fun selectRestStartsOnPutDown(value: Boolean) = engine.selectRestStartsOnPutDown(value)
 
     fun selectSoundVolume(volume: Float) = engine.selectSoundVolume(volume)
+
+    fun selectVibrationDuration(durationMs: Int) = engine.selectVibrationDuration(durationMs)
+
+    fun selectSoundEnabled(enabled: Boolean) = engine.selectSoundEnabled(enabled)
+
+    fun selectDuckAudio(enabled: Boolean) = engine.selectDuckAudio(enabled)
 
     fun startSession() = engine.startSession()
 

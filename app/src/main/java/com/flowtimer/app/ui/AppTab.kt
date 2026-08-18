@@ -89,7 +89,22 @@ fun AppRoot() {
     }
 
     CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                // UAT: a vertical swipe anywhere on the screen toggles the nav
+                // pill. Placed on the root (ancestor), it only sees drags the
+                // child content has NOT consumed — taps, buttons and scrolls
+                // keep working; an up/down swipe on the non-scrollable timer
+                // surface reveals or hides the bar.
+                .pointerInput(Unit) {
+                    detectVerticalDragGestures { change, dragAmount ->
+                        change.consume()
+                        if (dragAmount < 0) navVisible = true
+                        if (dragAmount > 0) navVisible = false
+                    }
+                },
+        ) {
             if (backdrop != null) {
                 // The recorded layer contains ONLY the ambient gradient — glass
                 // surfaces sample it from anywhere in the layout without the
@@ -105,8 +120,12 @@ fun AppRoot() {
                 modifier = Modifier
                     .fillMaxSize()
                     .statusBarsPadding()
-                    // Collapsed nav frees the lower screen area for content.
-                    .padding(bottom = if (navVisible) 132.dp else 24.dp),
+                    // Constant bottom clearance: the nav pill is a pure overlay,
+                    // so revealing it must NOT push the content up. Only the system
+                    // gesture bar plus a small gap is reserved — the pill floats
+                    // over the content when shown instead of shrinking the viewport.
+                    .navigationBarsPadding()
+                    .padding(bottom = 24.dp),
             ) {
                 when (tab) {
                     AppTab.Timer -> TimerScreen()
@@ -130,21 +149,6 @@ fun AppRoot() {
                 )
             }
 
-            // Bottom swipe zone: drag up reveals the nav, drag down hides it.
-            // Taps are not consumed — the timer button underneath stays usable.
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(56.dp)
-                    .pointerInput(Unit) {
-                        detectVerticalDragGestures { change, dragAmount ->
-                            change.consume()
-                            if (dragAmount < 0) navVisible = true
-                            if (dragAmount > 0) navVisible = false
-                        }
-                    },
-            )
         }
     }
 }
@@ -163,6 +167,9 @@ private fun SettingsTab() {
     val sensitivity by viewModel.sensitivity.collectAsStateWithLifecycle()
     val restStartsOnPutDown by viewModel.restStartsOnPutDown.collectAsStateWithLifecycle()
     val soundVolume by viewModel.soundVolume.collectAsStateWithLifecycle()
+    val vibrationDurationMs by viewModel.vibrationDurationMs.collectAsStateWithLifecycle()
+    val soundEnabled by viewModel.soundEnabled.collectAsStateWithLifecycle()
+    val duckAudio by viewModel.duckAudio.collectAsStateWithLifecycle()
     val soundUri by app.timerEngine.soundUri.collectAsStateWithLifecycle()
 
     val systemSoundLauncher = rememberLauncherForActivityResult(
@@ -205,6 +212,15 @@ private fun SettingsTab() {
         onSoundVolumeChanged = viewModel::selectSoundVolume,
         onSoundVolumePreview = { volume ->
             RestFeedback.preview(context, soundUri.ifEmpty { null }, volume)
+        },
+        soundEnabled = soundEnabled,
+        onSoundEnabledChanged = viewModel::selectSoundEnabled,
+        duckAudio = duckAudio,
+        onDuckAudioChanged = viewModel::selectDuckAudio,
+        vibrationDurationMs = vibrationDurationMs,
+        onVibrationDurationChanged = viewModel::selectVibrationDuration,
+        onVibrationPreview = { durationMs ->
+            RestFeedback.previewVibration(context, durationMs.toLong())
         },
     )
 }

@@ -3,6 +3,7 @@ package com.flowtimer.app.service
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
+import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.ToneGenerator
@@ -10,80 +11,261 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 
 object RestFeedback {
 
+    private val lock = Any()
+
+    // Pre-warmed player for the end-of-rest chime (UAT: synchronous prepare()
+    // of a custom MP3 costs several hundred ms and delayed the tone ~1 s).
+    // Keyed by uri|volume — consumed by play() so exactly one start per prepare.
+    private var preparedPlayer: MediaPlayer? = null
+    private var preparedKey: String? = null
+
     /**
-     * End-of-rest feedback: vibration plus the chime when Bluetooth audio is
-     * connected (v1.0 gym-quietness rule). [volume] scales the chime (UAT).
+     * End-of-rest feedback: vibration plus the chime when a headphone/headset
+     * output is connected (gym-quietness rule — never the phone speaker).
+     * [volume] scales the chime, [vibrationMs] the vibration, [soundEnabled]
+     * disables the chime entirely (vibration only) and [duckAudio] briefly
+     * lowers other audio so the chime stays audible (UAT).
      */
-    fun play(context: Context, soundUri: String?, volume: Float = 1f) {
-        vibrate(context)
-        if (isBluetoothAudioConnected(context)) {
-            playSound(context, soundUri, volume)
+    fun play(
+        context: Context,
+        soundUri: String?,
+        volume: Float = 1f,
+        vibrationMs: Long = 1000L,
+        soundEnabled: Boolean = true,
+        duckAudio: Boolean = true,
+    ) {
+        vibrate(context, vibrationMs)
+        // "Nur Vibration": sound fully off — no chime, no ducking.
+        if (!soundEnabled) return
+        if (!isHeadphoneConnected(context)) return
+        // UAT: briefly duck other audio (music/podcast) so the chime is
+        // audible; abandoned as soon as playback finishes.
+        val duck = if (duckAudio) requestDuck(context) else null
+        playSound(context, soundUri, volume) {
+            duck?.let { abandonDuck(context, it) }
         }
     }
 
     /**
-     * Settings preview (UAT): plays the selected chime at the given volume
-     * on whatever output is active — no vibration, no Bluetooth gate, so
-     * the user always hears what they configured.
+     * Pre-warms the chime while the countdown is still running: prepare() is
+     * the expensive half of playback, paid here instead of at time zero.
+     * Best-effort — play() falls back to a cold player when keys mismatch.
+     */
+    fun prepare(context: Context, soundUri: String?, volume: Float) {
+        val key = "$soundUri|$volume"
+        synchronized(lock) {
+            if (preparedKey == key) return
+            preparedPlayer?.release()
+            preparedPlayer = null
+            preparedKey = null
+        }
+        if (soundUri.isNullOrEmpty()) return
+        try {
+            val player = buildPlayer(context, soundUri, volume.coerceIn(0f, 1f))
+            player.prepare()
+            synchronized(lock) {
+                if (preparedKey == null) {
+                    preparedPlayer = player
+                    preparedKey = key
+                } else {
+                    // A fresher prepare() already won the race.
+                    player.release()
+                }
+            }
+        } catch (_: Exception) {
+            // Pre-warm only — the cold path in playSound() stays intact.
+        }
+    }
+
+    /**
+     * Settings preview (UAT): plays the selected chime at the given volume.
+     * It obeys the same gym-quietness gate as [play] — only through a connected
+     * headphone/headset, never the phone speaker. Without one it stays silent.
      */
     fun preview(context: Context, soundUri: String?, volume: Float) {
-        playSound(context, soundUri, volume)
-    }
-
-    fun isBluetoothAudioConnected(context: Context): Boolean {
-        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        val devices = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-        return devices.any { device ->
-            (device.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
-                device.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) && device.isSink
+        if (isHeadphoneConnected(context)) {
+            playSound(context, soundUri, volume) {}
         }
     }
 
-    private fun vibrate(context: Context) {
+    /** Settings preview (UAT): fires the vibration alone at the configured duration. */
+    fun previewVibration(context: Context, durationMs: Long) {
+        vibrate(context, durationMs)
+    }
+
+    fun isHeadphoneConnected(context: Context): Boolean = headphoneSink(context) != null
+
+    /**
+     * The headphone/headset output the chime may route to, or null. Media-capable
+     * outputs only: A2DP (classic Bluetooth), BLE headsets/speakers (LE Audio),
+     * and wired/USB headsets. SCO is deliberately excluded — it is call audio
+     * (HFP), and forcing a media stream onto it produced silence (regression:
+     * the old setPreferredDevice call picked the SCO device before A2DP).
+     */
+    private fun headphoneSink(context: Context): AudioDeviceInfo? {
+        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        return audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { device ->
+            device.isSink && isHeadphone(device)
+        }
+    }
+
+    private fun isHeadphone(device: AudioDeviceInfo): Boolean = when (device.type) {
+        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+        AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+        AudioDeviceInfo.TYPE_WIRED_HEADSET,
+        AudioDeviceInfo.TYPE_USB_HEADSET,
+        AudioDeviceInfo.TYPE_BLE_HEADSET,
+        AudioDeviceInfo.TYPE_BLE_SPEAKER -> true
+        else -> false
+    }
+
+    /**
+     * Requests transient focus with ducking so the currently-playing app
+     * lowers its volume while our chime plays (automatic ducking, API 26+).
+     * Returns the request to abandon later, or null when ducking is not
+     * granted — playback still proceeds in that case.
+     */
+    private fun requestDuck(context: Context): AudioFocusRequest? {
+        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build(),
+            )
+            .build()
+        val granted = try {
+            audioManager.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        } catch (_: Exception) {
+            false
+        }
+        return if (granted) request else null
+    }
+
+    /** Restores the ducked apps' volume; safe to call more than once. */
+    private fun abandonDuck(context: Context, request: AudioFocusRequest) {
+        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        try {
+            audioManager.abandonAudioFocusRequest(request)
+        } catch (_: Exception) {
+            // Best-effort — the system also releases focus if the process dies.
+        }
+    }
+
+    /**
+     * UAT: explicit waveform amplitude instead of DEFAULT_AMPLITUDE (some
+     * devices map DEFAULT to a near-imperceptible pulse) and USAGE_ALARM
+     * vibration attributes on S+ so Doze cannot defer it.
+     */
+    private fun vibrate(context: Context, durationMs: Long) {
         val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
         } else {
             @Suppress("DEPRECATION")
             context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
         }
-        val effect = VibrationEffect.createOneShot(1000L, VibrationEffect.DEFAULT_AMPLITUDE)
-        vibrator.vibrate(effect)
-    }
-
-    private fun playSound(context: Context, soundUri: String?, volume: Float) {
-        val clamped = volume.coerceIn(0f, 1f)
-        if (!soundUri.isNullOrEmpty()) {
-            try {
-                val player = MediaPlayer().apply {
-                    setDataSource(context, Uri.parse(soundUri))
-                    setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ALARM)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                            .build(),
-                    )
-                    setVolume(clamped, clamped)
-                    setOnCompletionListener { it.release() }
-                    prepare()
-                    start()
-                }
-            } catch (_: Exception) {
-                playTone(clamped)
+        if (!vibrator.hasVibrator()) return
+        val duration = durationMs.coerceIn(100L, 2000L)
+        // One-shot with explicit amplitude: createWaveform needs matching
+        // timing/amplitude arrays and crashed on mismatch (UAT regression).
+        val effect = VibrationEffect.createOneShot(duration, 255)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                vibrator.vibrate(
+                    effect,
+                    VibrationAttributes.Builder()
+                        .setUsage(VibrationAttributes.USAGE_ALARM)
+                        .build(),
+                )
+            } else {
+                vibrator.vibrate(effect)
             }
-        } else {
-            playTone(clamped)
+        } catch (_: Exception) {
+            // A rejected vibration (e.g. OEM policy) must not take the chime down.
         }
     }
 
-    private fun playTone(volume: Float) {
-        val tone = ToneGenerator(AudioManager.STREAM_ALARM, (volume * 100).toInt().coerceIn(0, 100))
+    private fun playSound(context: Context, soundUri: String?, volume: Float, onFinished: () -> Unit) {
+        val clamped = volume.coerceIn(0f, 1f)
+        if (!soundUri.isNullOrEmpty()) {
+            val prepared = takePreparedPlayer(soundUri, clamped)
+            val player = prepared ?: try {
+                buildPlayer(context, soundUri, clamped).apply { prepare() }
+            } catch (_: Exception) {
+                null
+            }
+            if (player != null) {
+                try {
+                    player.setOnCompletionListener {
+                        it.release()
+                        onFinished()
+                    }
+                    player.start()
+                    return
+                } catch (_: Exception) {
+                    player.release()
+                }
+            }
+            // MediaPlayer failed: the tone fallback uses STREAM_MUSIC, which
+            // follows the headphone/A2DP sink — never the phone speaker.
+        }
+        playTone(clamped, onFinished)
+    }
+
+    /** Hands out the pre-warmed player when it matches uri/volume exactly. */
+    private fun takePreparedPlayer(soundUri: String, volume: Float): MediaPlayer? {
+        val key = "$soundUri|$volume"
+        synchronized(lock) {
+            val player = preparedPlayer
+            if (player != null && preparedKey == key) {
+                preparedPlayer = null
+                preparedKey = null
+                return player
+            }
+        }
+        return null
+    }
+
+    /**
+     * USAGE_MEDIA: Android routes media to the connected headphone/A2DP sink
+     * automatically, and the gates in [play]/[preview] guarantee we never play
+     * without one — so the phone speaker is never used. The old
+     * setPreferredDevice() call is gone: on some devices it silently picks the
+     * wrong sink (SCO before A2DP) or is ignored, and it is redundant here.
+     */
+    private fun buildPlayer(context: Context, soundUri: String, volume: Float): MediaPlayer {
+        return MediaPlayer().apply {
+            setDataSource(context, Uri.parse(soundUri))
+            setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build(),
+            )
+            setVolume(volume, volume)
+            setOnCompletionListener { it.release() }
+        }
+    }
+
+    private fun playTone(volume: Float, onFinished: () -> Unit) {
+        val tone = try {
+            ToneGenerator(AudioManager.STREAM_MUSIC, (volume * 100).toInt().coerceIn(0, 100))
+        } catch (_: Exception) {
+            onFinished()
+            return
+        }
         tone.startTone(ToneGenerator.TONE_PROP_BEEP, 800)
-        Handler(Looper.getMainLooper()).postDelayed({ tone.release() }, 1500L)
+        Handler(Looper.getMainLooper()).postDelayed({
+            tone.release()
+            onFinished()
+        }, 1500L)
     }
 }
