@@ -8,3 +8,7 @@ captures/
 .cxx/
 .kotlin/
 .fontwork/
+
+# Graphify: generierter Knowledge-Graph (regenerierbar, nur lokal)
+graphify-out/
+.planning/graphs/
