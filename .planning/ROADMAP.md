@@ -3,7 +3,8 @@
 ## Milestones
 
 - ✅ **v1.0 MVP** — Phases 1-3 (shipped 2026-08-15)
-- 🚧 **v1.1 Dashboard, Historie & Kit-Redesign** — Phases 4-9 (gestartet 2026-08-15)
+- ✅ **v1.1 Dashboard, Historie & Kit-Redesign** — Phases 4-9 (shipped 2026-08-16)
+- 🚧 **v2.0 Trainings-Tracking** — Phases 11-16 (geplant; Bauplan: `milestones/v2.0-BAUPLAN.md`)
 
 ## Phases
 
@@ -27,6 +28,17 @@ Voller Phasen-Verlauf (Goals, Success Criteria, Decisions): siehe
 - [x] **Phase 7: Dashboard & Verlauf** — Wochenziel-Ring (editierbar), Stat-Cards mit Streaks und komplette Session-Historie (Liste, Detail, Löschen) über die Bottom-Navigation (completed 2026-08-16)
 - [x] **Phase 8: Onboarding & Permissions** — 3-seitiges, überspringbares Onboarding für den Zero-Tap-Loop inkl. einmaliger Notification-Permission-Abfrage nach dem Onboarding (completed 2026-08-16)
 - [x] **Phase 9: Release-Polish** — allowBackup=false, Sound-Datei-Cleanup, Kit-App-Icon mit Monochrome-Layer und End-QA (completed 2026-08-16)
+
+### v2.0 „Trainings-Tracking" (Phases 11-16)
+
+Detaillierter Bauplan: [.planning/milestones/v2.0-BAUPLAN.md](./milestones/v2.0-BAUPLAN.md)
+
+- [ ] **Phase 11: Daten + Domain** — Schema v2 (exercises/set_logs/sessions/session_sets/targets), gefilterter Seed (~970, ohne Bodyweight/Cardio), PR/Streak/WeekAgg/Session-Engine + Tests
+- [ ] **Phase 12: Übungsliste + Detail** — Suche + Muskel-Filter, Duotone-GIFs (Top 30) + Thumbnails, PR-Badges, Cues
+- [ ] **Phase 13: Session** — Gewicht/Wdh-Stepper, PR live, Rest-Timer (Service/Notification), Auto-Modus (A)
+- [ ] **Phase 14: Verlauf/Progress** — PRs, Targets, Wochenziel-Ring, Streak, Historie (ohne Volume-Chart)
+- [ ] **Phase 15: Builder + Settings** — Reihenfolge/Set-Stepper, Auto-Modus-Toggle, „Alle Daten löschen"
+- [ ] **Phase 16: Polish + QA** — Bento/Glass/#1D1D1D-Kontrast vereinheitlichen, End-QA, kein Alt-Code-Rest
 
 ## Phase Details
 
@@ -182,3 +194,9 @@ Voller Phasen-Verlauf (Goals, Success Criteria, Decisions): siehe
 | 7. Dashboard & Verlauf | v1.1 | 2/2 | Complete    | 2026-08-16 |
 | 8. Onboarding & Permissions | v1.1 | 1/1 | Complete    | 2026-08-16 |
 | 9. Release-Polish | v1.1 | 2/1 | Complete    | 2026-08-16 |
+| 11. Daten + Domain | v2.0 | 0/0 | Not started | — |
+| 12. Übungsliste + Detail | v2.0 | 0/0 | Not started | — |
+| 13. Session | v2.0 | 0/0 | Not started | — |
+| 14. Verlauf/Progress | v2.0 | 0/0 | Not started | — |
+| 15. Builder + Settings | v2.0 | 0/0 | Not started | — |
+| 16. Polish + QA | v2.0 | 0/0 | Not started | — |
