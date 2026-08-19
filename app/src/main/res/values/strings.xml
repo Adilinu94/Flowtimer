@@ -22,6 +22,8 @@
     <string name="session_end">Beenden</string>
     <string name="action_reset">Zurücksetzen</string>
     <string name="set_counter">Set %1$d · %2$d s</string>
+    <string name="timer_stat_set">Set</string>
+    <string name="timer_stat_rest">Rest</string>
     <string name="tab_timer">Timer</string>
     <string name="tab_history">Verlauf</string>
     <string name="history_empty_title">Noch keine Sessions</string>
