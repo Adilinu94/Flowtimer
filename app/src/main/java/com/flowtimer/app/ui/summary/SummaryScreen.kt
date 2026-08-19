@@ -46,7 +46,7 @@ import kotlin.math.roundToInt
  */
 @Composable
 fun SummaryScreen(
-    sessionId: Long,
+    sessionId: String,
     onDone: () -> Unit,
 ) {
     val app = LocalContext.current.applicationContext as FlowtimerApp
@@ -56,7 +56,7 @@ fun SummaryScreen(
     }
     val session = data ?: return // finalize is async — show nothing until the row exists
 
-    val durationSec = ((session.session.endedAt ?: session.session.startedAt) - session.session.startedAt) / 1000L
+    val durationSec = ((session.session.endedAt ?: session.session.dateMs) - session.session.dateMs) / 1000L
     val sets = session.sets
     val avgRestSec = sets
         .filter { it.restTargetSeconds > 0 }
@@ -78,6 +78,11 @@ fun SummaryScreen(
             text = stringResource(R.string.summary_title),
             style = FlowtimerTypography.h2,
             color = FlowtimerColors.Ink,
+        )
+        Text(
+            text = session.session.name,
+            style = FlowtimerTypography.caption,
+            color = FlowtimerColors.InkMuted,
         )
 
         Spacer(modifier = Modifier.height(FlowtimerSpacing.lg))

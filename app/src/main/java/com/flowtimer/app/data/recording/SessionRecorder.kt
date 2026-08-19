@@ -2,9 +2,10 @@ package com.flowtimer.app.data.recording
 
 import android.util.Log
 import com.flowtimer.app.data.db.DebugDump
-import com.flowtimer.app.data.db.SessionDao
-import com.flowtimer.app.data.db.SessionEntity
-import com.flowtimer.app.data.db.SetEntity
+import com.flowtimer.app.data.db.FlowtimerDatabase
+import com.flowtimer.app.entity.SessionSetEntity
+import com.flowtimer.app.entity.SetLogEntity
+import com.flowtimer.app.entity.WorkoutSessionEntity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -13,31 +14,37 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 /**
- * Single-writer write-ahead recorder (05-02). Exactly one instance exists
- * per process, wired in FlowtimerApp — UI, ViewModels and the service
- * never create their own or subscribe to the engine's event flow.
+ * Single-writer write-ahead recorder for the v2 session model (05-02
+ * pattern). Exactly one instance exists per process, wired in
+ * FlowtimerApp — UI, ViewModels and the service never create their own
+ * or subscribe to the engine's event flow.
  *
- * Events are processed sequentially through a channel (single consumer),
- * so recorder state (currentSessionId) cannot race. Every write is
- * wrapped: a recording failure is logged and dropped — recording must
- * never break the core timer loop.
+ * Write-ahead contract: the open session row exists before the first set
+ * runs; every completed set appends a session_sets row (plus a set_logs
+ * row when an exercise is bound — the canonical PR source); SessionEnded
+ * finalizes duration/set/volume/PR aggregates. A killed process leaves
+ * the row open — recoverOpenSessions() finalizes it as RECOVERED with a
+ * best-effort end estimate.
  */
 class SessionRecorder(
-    private val dao: SessionDao,
+    private val db: FlowtimerDatabase,
     private val isDebugBuild: Boolean,
 ) {
+    private val dao = db.sessionDao()
+    private val logDao = db.setLogDao()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val events = Channel<SessionEvent>(Channel.UNLIMITED)
 
-    private var currentSessionId: Long? = null
+    private var currentSessionId: String? = null
 
-    // Read-side hook for the post-session summary (06-01): the row id of the
-    // most recently finalized session. Read-only for consumers — only the
-    // single consumer loop writes it after FINALIZE, so no races.
-    private val _lastEndedSessionId = MutableStateFlow<Long?>(null)
-    val lastEndedSessionId: StateFlow<Long?> = _lastEndedSessionId.asStateFlow()
+    // Read-side hook for the post-session summary: the id of the most
+    // recently finalized session. Only the single consumer loop writes it.
+    private val _lastEndedSessionId = MutableStateFlow<String?>(null)
+    val lastEndedSessionId: StateFlow<String?> = _lastEndedSessionId.asStateFlow()
 
     init {
         scope.launch {
@@ -56,64 +63,95 @@ class SessionRecorder(
     }
 
     /**
-     * Production recovery (05-03): finalize sessions left open (endedAt IS
-     * NULL) by a killed process. Called once at app start, BEFORE the event
-     * collector subscribes, so a freshly started session can never be
-     * mistaken for an orphan. Idempotent: a second run finds no open rows.
+     * Production recovery: finalize sessions left open (endedAt IS NULL)
+     * by a killed process. Called once at app start, BEFORE the event
+     * collector subscribes. Idempotent.
      */
     suspend fun recoverOpenSessions() {
         for (session in dao.openSessions()) {
-            // Best available end estimate: completion of the last recorded
-            // set, or the start timestamp when no set was ever recorded.
-            val lastSetEnd = dao.lastCompletedAt(session.id)
-            val endedAt = maxOf(lastSetEnd ?: 0L, session.startedAt)
-            dao.finalizeSession(session.id, endedAt, STATUS_RECOVERED)
+            val endedAt = dao.lastSetAt(session.id) ?: session.dateMs
+            finalize(session.id, endedAt, STATUS_RECOVERED)
         }
     }
 
     private suspend fun handle(event: SessionEvent) {
         when (event) {
             is SessionStarted -> {
-                // Write-ahead: the session row exists before any set runs.
-                currentSessionId = dao.insertSession(
-                    SessionEntity(
-                        startedAt = event.timestamp,
+                val id = UUID.randomUUID().toString()
+                dao.insertSession(
+                    WorkoutSessionEntity(
+                        id = id,
+                        dateMs = event.timestamp,
                         endedAt = null,
-                        presetSeconds = event.presetSeconds,
                         status = STATUS_ACTIVE,
+                        name = event.name,
+                        durationSec = 0,
+                        totalSets = 0,
+                        volumeKg = 0.0,
+                        prs = 0,
                     ),
                 )
+                currentSessionId = id
             }
 
             is SetCompleted -> {
                 val sessionId = currentSessionId ?: return
-                // UNIQUE(sessionId, setIndex) makes this idempotent even if
-                // an event fires twice (REC-03 last line of defense).
-                dao.upsertSet(
-                    SetEntity(
+                dao.insertSet(
+                    SessionSetEntity(
                         sessionId = sessionId,
+                        exerciseId = event.exerciseId,
+                        name = event.exerciseName,
                         setIndex = event.setIndex,
-                        startedAt = event.setStartedAt,
+                        weightKg = event.weightKg,
+                        reps = event.reps,
                         restTargetSeconds = event.restTargetSeconds,
                         restActualSeconds = event.restActualSeconds,
                         overtimeSeconds = event.overtimeSeconds,
                         trigger = event.trigger.name,
+                        isPr = event.isPr,
+                        dateMs = event.timestamp,
                     ),
                 )
+                if (event.exerciseId.isNotBlank()) {
+                    logDao.insert(
+                        SetLogEntity(
+                            exerciseId = event.exerciseId,
+                            weightKg = event.weightKg,
+                            reps = event.reps,
+                            dateMs = event.timestamp,
+                            isPr = event.isPr,
+                        ),
+                    )
+                }
             }
 
             is SessionEnded -> {
                 val sessionId = currentSessionId
                 currentSessionId = null
                 if (sessionId != null) {
-                    dao.finalizeSession(sessionId, event.timestamp, STATUS_COMPLETED)
+                    finalize(sessionId, event.timestamp, STATUS_COMPLETED)
                     _lastEndedSessionId.value = sessionId
                     if (isDebugBuild) {
-                        DebugDump.dump(dao)
+                        DebugDump.dump(db)
                     }
                 }
             }
         }
+    }
+
+    /** Aggregates (sets, weighted volume, PRs, duration) come from the recorded sets. */
+    private suspend fun finalize(id: String, endedAt: Long, status: String) {
+        val startMs = dao.openSessions().firstOrNull { it.id == id }?.dateMs ?: endedAt
+        val sets = dao.setsFor(id)
+        dao.finalizeSession(
+            id = id,
+            endedAt = endedAt,
+            status = status,
+            durationSec = ((endedAt - startMs) / 1000L).toInt().coerceAtLeast(0),
+            totalSets = sets.size,
+            volumeKg = sets.sumOf { if (it.weightKg > 0) it.weightKg * it.reps else 0.0 },
+            prs = sets.count { it.isPr },
+        )
     }
 
     private companion object {

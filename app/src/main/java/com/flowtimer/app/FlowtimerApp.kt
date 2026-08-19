@@ -10,6 +10,7 @@ import com.flowtimer.app.data.SoundStore
 import com.flowtimer.app.data.TimerPreferences
 import com.flowtimer.app.data.db.DebugDump
 import com.flowtimer.app.data.db.FlowtimerDatabase
+import com.flowtimer.app.data.db.Seeder
 import com.flowtimer.app.data.recording.SessionRecorder
 import com.flowtimer.app.service.MotionDetector
 import com.flowtimer.app.service.RestFeedback
@@ -28,10 +29,10 @@ class FlowtimerApp : Application() {
     /** Single Room instance for the whole process (05-02). */
     val database: FlowtimerDatabase by lazy { FlowtimerDatabase.build(this) }
 
-    /** Single-writer session recorder (05-02) — the only sessionEvents consumer. */
+    /** Single-writer session recorder (05-02, v2 model) — the only sessionEvents consumer. */
     val sessionRecorder: SessionRecorder by lazy {
         SessionRecorder(
-            dao = database.sessionDao(),
+            db = database,
             isDebugBuild = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0,
         )
     }
@@ -113,22 +114,31 @@ class FlowtimerApp : Application() {
         }
 
         // 05-02/05-03: recovery first (production behavior — NOT debug
-        // only), then the debug dump, then exactly one session-events
-        // collector per process. Sequenced in a single coroutine so a
-        // freshly started session can never be finalized as RECOVERED and
-        // the dump deterministically reflects the post-recovery state.
+        // only), then the v2 library seed, then the debug dump, then
+        // exactly one session-events collector per process. Sequenced in a
+        // single coroutine so a freshly started session can never be
+        // finalized as RECOVERED and the dump deterministically reflects
+        // the post-recovery state.
         appScope.launch {
             try {
                 sessionRecorder.recoverOpenSessions()
             } catch (t: Throwable) {
                 Log.w("FlowtimerApp", "session recovery failed", t)
             }
+            // Phase 11: one-time import of the filtered exercise library
+            // (~991 weighted strength exercises from assets).
+            try {
+                Seeder.seedIfEmpty(this@FlowtimerApp, database)
+                timerPreferences.saveSeeded()
+            } catch (t: Throwable) {
+                Log.w("FlowtimerApp", "exercise seed failed", t)
+            }
             // Debug boot check: proves Room codegen on device and dumps the
             // session store so phase verifications can read it from logcat.
             // Release instances skip this completely — no DB access, no log.
             if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
                 try {
-                    DebugDump.dump(database.sessionDao())
+                    DebugDump.dump(database)
                 } catch (t: Throwable) {
                     Log.d("SessionDb", "debug boot check FAILED", t)
                 }

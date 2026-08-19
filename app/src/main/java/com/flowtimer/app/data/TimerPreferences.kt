@@ -65,6 +65,21 @@ class TimerPreferences(private val context: Context) {
 
         /** Whether other audio is briefly ducked while the chime plays. UAT. */
         val DUCK_AUDIO_KEY = booleanPreferencesKey("duck_audio")
+
+        /**
+         * v2 (Phase 11): library seeded at least once. Survives "Alle Daten
+         * löschen" — the flag only guards the one-time asset import.
+         */
+        val SEEDED_KEY = booleanPreferencesKey("seeded")
+
+        /**
+         * v2 Auto-Modus (Phase 13/15): pick-up = log set + start rest,
+         * put-down = "Set läuft". Off = manual buttons only.
+         */
+        val AUTO_MODE_KEY = booleanPreferencesKey("auto_mode")
+
+        /** v2 (UX-Prinzip 7): show the smart weight suggestion in sessions. */
+        val SMART_SUGGESTION_KEY = booleanPreferencesKey("smart_suggestion")
     }
 
     val selectedPreset: Flow<Int> = context.dataStore.data.map { preferences ->
@@ -109,6 +124,18 @@ class TimerPreferences(private val context: Context) {
 
     val duckAudio: Flow<Boolean> = context.dataStore.data.map { preferences ->
         preferences[DUCK_AUDIO_KEY] ?: true
+    }
+
+    val seeded: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[SEEDED_KEY] ?: false
+    }
+
+    val autoMode: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[AUTO_MODE_KEY] ?: true
+    }
+
+    val smartSuggestion: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[SMART_SUGGESTION_KEY] ?: true
     }
 
     suspend fun saveSelectedPreset(seconds: Int) {
@@ -183,6 +210,27 @@ class TimerPreferences(private val context: Context) {
     suspend fun saveDuckAudio(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[DUCK_AUDIO_KEY] = enabled
+        }
+    }
+
+    /** v2: marks the one-time library seed as done. */
+    suspend fun saveSeeded() {
+        context.dataStore.edit { preferences ->
+            preferences[SEEDED_KEY] = true
+        }
+    }
+
+    /** v2 Auto-Modus toggle (pick-up logs + rests, put-down marks the set). */
+    suspend fun saveAutoMode(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[AUTO_MODE_KEY] = enabled
+        }
+    }
+
+    /** v2: smart weight suggestion on/off. */
+    suspend fun saveSmartSuggestion(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[SMART_SUGGESTION_KEY] = enabled
         }
     }
 }

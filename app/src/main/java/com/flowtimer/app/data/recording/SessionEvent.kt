@@ -1,9 +1,9 @@
 package com.flowtimer.app.data.recording
 
 /**
- * Recording events fired by TimerEngine at its exact branch points
- * (05-02, Research Pattern 2). Trigger attribution happens at the
- * engine branch — sensor pick-up vs. manual next-set — never
+ * Recording events fired at the exact branch points of the session flow
+ * (05-02 pattern, extended for v2 training tracking). Trigger attribution
+ * happens at the branch — sensor pick-up vs. manual next-set — never
  * heuristically in the recorder.
  *
  * All timestamps are epoch ms (System.currentTimeMillis); elapsedRealtime
@@ -16,14 +16,15 @@ sealed interface SessionEvent {
 data class SessionStarted(
     override val timestamp: Long,
     val presetSeconds: Int,
+    val name: String = FREE_TRAINING,
 ) : SessionEvent
 
 /**
- * A set was completed. Convention: the rest fields describe the rest that
- * PRECEDED this set — target/actual/overtime of the previous rest, zeros
- * for the first set of a session (no rest ran before it). setStartedAt
- * marks the put-down; manual completions without a put-down fall back to
- * the rest start (zero-duration marker).
+ * A set was completed and logged. Convention: the rest fields describe the
+ * rest that PRECEDED this set — target/actual/overtime of the previous
+ * rest, zeros for the first set of a session (no rest ran before it).
+ * exerciseId is blank for a plain rest-timer session without an exercise
+ * bound (legacy standalone flow) — those sets are not added to set_logs.
  */
 data class SetCompleted(
     override val timestamp: Long,
@@ -33,6 +34,11 @@ data class SetCompleted(
     val restActualSeconds: Int,
     val overtimeSeconds: Int,
     val trigger: TriggerSource,
+    val exerciseId: String = "",
+    val exerciseName: String = "",
+    val weightKg: Double = 0.0,
+    val reps: Int = 0,
+    val isPr: Boolean = false,
 ) : SessionEvent
 
 data class SessionEnded(
@@ -40,3 +46,5 @@ data class SessionEnded(
 ) : SessionEvent
 
 enum class TriggerSource { SENSOR, MANUAL }
+
+const val FREE_TRAINING = "Freies Training"

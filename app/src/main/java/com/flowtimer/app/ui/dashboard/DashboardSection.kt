@@ -220,7 +220,7 @@ data class Stats(
         fun from(sessions: List<SessionWithSets>, zone: ZoneId, today: LocalDate): Stats {
             val weekStart = today.with(DayOfWeek.MONDAY)
             val weekSessions = sessions.count {
-                Instant.ofEpochMilli(it.session.startedAt).atZone(zone).toLocalDate() >= weekStart
+                Instant.ofEpochMilli(it.session.dateMs).atZone(zone).toLocalDate() >= weekStart
             }
             val totalOvertime = sessions.sumOf { s -> s.sets.sumOf { it.overtimeSeconds } }
             val avgRest = sessions
@@ -237,7 +237,7 @@ data class Stats(
             // include today.
             val validDates = sessions
                 .filter { it.sets.size >= 2 }
-                .map { Instant.ofEpochMilli(it.session.startedAt).atZone(zone).toLocalDate() }
+                .map { Instant.ofEpochMilli(it.session.dateMs).atZone(zone).toLocalDate() }
                 .toSortedSet()
 
             var current = 0

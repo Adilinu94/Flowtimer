@@ -1,0 +1,84 @@
+package com.flowtimer.app.data.db
+
+import androidx.room3.Dao
+import androidx.room3.Embedded
+import androidx.room3.Insert
+import androidx.room3.Query
+import androidx.room3.Relation
+import androidx.room3.Transaction
+import com.flowtimer.app.entity.SessionSetEntity
+import com.flowtimer.app.entity.WorkoutSessionEntity
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * Workout session DAO (v2). Write-ahead contract carried over from v1:
+ * INSERT open session at start, one row per set, FINALIZE (endedAt +
+ * aggregates + status) at the end; recovery at boot finalizes open rows
+ * as RECOVERED.
+ */
+@Dao
+interface WorkoutSessionDao {
+    @Insert
+    suspend fun insertSession(session: WorkoutSessionEntity)
+
+    @Insert
+    suspend fun insertSet(set: SessionSetEntity)
+
+    @Query(
+        "UPDATE sessions SET endedAt = :endedAt, status = :status, durationSec = :durationSec, " +
+            "totalSets = :totalSets, volumeKg = :volumeKg, prs = :prs WHERE id = :id",
+    )
+    suspend fun finalizeSession(
+        id: String,
+        endedAt: Long,
+        status: String,
+        durationSec: Int,
+        totalSets: Int,
+        volumeKg: Double,
+        prs: Int,
+    )
+
+    @Query("SELECT * FROM sessions WHERE endedAt IS NULL")
+    suspend fun openSessions(): List<WorkoutSessionEntity>
+
+    /** Approximate completion of the last recorded set (its log timestamp). */
+    @Query("SELECT MAX(dateMs) FROM session_sets WHERE sessionId = :sessionId")
+    suspend fun lastSetAt(sessionId: String): Long?
+
+    @Query("SELECT * FROM session_sets WHERE sessionId = :sessionId ORDER BY rowId")
+    suspend fun setsFor(sessionId: String): List<SessionSetEntity>
+
+    @Query("SELECT * FROM session_sets WHERE exerciseId = :exerciseId ORDER BY rowId DESC LIMIT 1")
+    suspend fun latestSetFor(exerciseId: String): SessionSetEntity?
+
+    @Transaction
+    @Query("SELECT * FROM sessions WHERE id = :id")
+    suspend fun sessionWithSets(id: String): SessionWithSets?
+
+    @Transaction
+    @Query("SELECT * FROM sessions WHERE endedAt IS NOT NULL ORDER BY dateMs DESC")
+    suspend fun sessionsWithSets(): List<SessionWithSets>
+
+    @Transaction
+    @Query("SELECT * FROM sessions WHERE endedAt IS NOT NULL ORDER BY dateMs DESC")
+    fun observeSessionsWithSets(): Flow<List<SessionWithSets>>
+
+    @Query("SELECT * FROM sessions ORDER BY dateMs DESC")
+    fun observeAll(): Flow<List<WorkoutSessionEntity>>
+
+    /** HIST-03: deleting a session cascades to its sets (FK). */
+    @Query("DELETE FROM sessions WHERE id = :id")
+    suspend fun deleteSession(id: String)
+
+    @Query("DELETE FROM sessions")
+    suspend fun clearSessions()
+
+    @Query("DELETE FROM session_sets")
+    suspend fun clearSets()
+}
+
+data class SessionWithSets(
+    @Embedded val session: WorkoutSessionEntity,
+    @Relation(parentColumns = ["id"], entityColumns = ["sessionId"])
+    val sets: List<SessionSetEntity>,
+)

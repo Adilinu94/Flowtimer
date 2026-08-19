@@ -3,8 +3,8 @@ package com.flowtimer.app.ui.history
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.flowtimer.app.data.TimerPreferences
-import com.flowtimer.app.data.db.SessionDao
 import com.flowtimer.app.data.db.SessionWithSets
+import com.flowtimer.app.data.db.WorkoutSessionDao
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
  */
 class HistoryViewModel(
     private val preferences: TimerPreferences,
-    private val dao: SessionDao,
+    private val dao: WorkoutSessionDao,
 ) : ViewModel() {
 
     val weeklyGoal: StateFlow<Int> = preferences.weeklyGoal
@@ -44,7 +44,7 @@ class HistoryViewModel(
     }
 
     /** HIST-03: remove a finalized session (sets cascade via FK). */
-    fun deleteSession(id: Long) {
+    fun deleteSession(id: String) {
         viewModelScope.launch {
             try {
                 dao.deleteSession(id)

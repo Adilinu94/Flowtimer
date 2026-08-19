@@ -62,7 +62,7 @@ fun HistoryScreen() {
     val sessions by viewModel.sessions.collectAsStateWithLifecycle()
     val weeklyGoal by viewModel.weeklyGoal.collectAsStateWithLifecycle()
 
-    var detailSessionId by remember { mutableStateOf<Long?>(null) }
+    var detailSessionId by remember { mutableStateOf<String?>(null) }
     var deleteCandidate by remember { mutableStateOf<SessionWithSets?>(null) }
 
     val zone = remember { ZoneId.systemDefault() }
@@ -142,8 +142,8 @@ private fun SessionCard(
     onClick: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val started = Instant.ofEpochMilli(entry.session.startedAt).atZone(zone)
-    val durationSec = ((entry.session.endedAt ?: entry.session.startedAt) - entry.session.startedAt) / 1000L
+    val started = Instant.ofEpochMilli(entry.session.dateMs).atZone(zone)
+    val durationSec = ((entry.session.endedAt ?: entry.session.dateMs) - entry.session.dateMs) / 1000L
     val avgRest = entry.sets
         .filter { it.restTargetSeconds > 0 }
         .map { it.restActualSeconds }
