@@ -37,7 +37,7 @@ Detaillierter Bauplan: [.planning/milestones/v2.0-BAUPLAN.md](./milestones/v2.0-
 - [x] **Phase 12: Übungsliste + Detail** — Suche + Muskel-Filter (deutsch), eigene Übungen anlegen/löschen, PR-Badges — implementiert + On-Device-UAT grün
 - [x] **Phase 13: Session** — Gewicht/Wdh-Stepper, PR live, Rest-Timer (Service/Notification), Auto-Modus (A) — implementiert + Build/33 Tests grün (On-Device-UAT ausstehend)
 - [x] **Phase 14: Verlauf/Progress** — PRs, Targets, Wochenziel-Ring, Streak, Historie (ohne Volume-Chart) — implementiert + Build/33 Tests grün (On-Device-UAT ausstehend)
-- [ ] **Phase 15: Builder + Settings** — Reihenfolge/Set-Stepper, Auto-Modus-Toggle, „Alle Daten löschen"
+- [x] **Phase 15: Builder + Settings** — BuilderScreen (Reihenfolge/Set-Stepper/Name/Picker), PlanStore-Draft in TimerPreferences, Auto-Modus-Toggle + „Alle Daten löschen" (2-Tap) in Settings — abgeschlossen 2026-08-24 (Build + Unit-Tests grün)
 - [ ] **Phase 16: Polish + QA** — Bento/Glass/#1D1D1D-Kontrast vereinheitlichen, End-QA, kein Alt-Code-Rest
 
 ## Phase Details
@@ -198,5 +198,5 @@ Detaillierter Bauplan: [.planning/milestones/v2.0-BAUPLAN.md](./milestones/v2.0-
 | 12. Übungsliste + Detail | v2.0 | 0/0 | Complete | 2026-08-19 |
 | 13. Session | v2.0 | 0/0 | Complete | 2026-08-19 |
 | 14. Verlauf/Progress | v2.0 | 0/0 | Complete | 2026-08-19 |
-| 15. Builder + Settings | v2.0 | 0/0 | Not started | — |
+| 15. Builder + Settings | v2.0 | 0/0 | Complete | 2026-08-24 |
 | 16. Polish + QA | v2.0 | 0/0 | Not started | — |

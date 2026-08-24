@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: "Trainings-Tracking"
-status: "Phase 11–14 abgeschlossen (off-book; Unit-Tests 33/33 grün + Build grün); Phase 14 Verlauf: PR-Liste + Targets + Session-Detail (neues Modell); Phase 13/14 On-Device-UAT ausstehend; nächste Aktion: Phase 15"
-stopped_at: Phase 14 implemented (build + unit tests green)
-last_updated: "2026-08-19T15:10:00.000Z"
-last_activity: 2026-08-19
+status: "Phase 11–15 abgeschlossen (off-book); Build + Unit-Tests grün; On-Device-UAT (13–15) ausstehend; nächste Aktion: Phase 16 Polish + QA"
+stopped_at: Phase 15 implemented (build + unit tests green)
+last_updated: "2026-08-24T17:00:00.000Z"
+last_activity: 2026-08-24
 progress:
   total_phases: 6
   completed_phases: 3
@@ -25,10 +25,10 @@ See: .planning/PROJECT.md (updated 2026-08-15)
 
 ## Current Position
 
-Phase: 14
+Phase: 15
 Plan: off-book (keine GSD-PLAN-Artifakte für 11–16; Code direkt implementiert)
-Status: Phase 11–14 abgeschlossen; Unit-Tests 33/33 grün; Build grün; On-Device-UAT (Phase 13 Sensor/Notification/Auto-Modus + Phase 14 Verlauf) ausstehend
-Last activity: 2026-08-19
+Status: Phase 11–15 abgeschlossen; Build grün; Unit-Tests grün; On-Device-UAT (Phase 13 Sensor/Notification/Auto-Modus + Phase 14 Verlauf + Phase 15 Builder/Settings) ausstehend
+Last activity: 2026-08-24
 
 **Hinweis:** Phasen 11–16 wurden ohne die üblichen .planning/phases/<n>-PLAN.md-Artifakte
 implementiert (off-book). Der Bauplan `milestones/v2.0-BAUPLAN.md` ist die Planquelle.
@@ -104,7 +104,7 @@ Resume file: None
 
 ## Operator Next Steps
 
-- Phase 13/14 On-Device-UAT: Manual-Flow + Auto-Modus + Notification (Phase 13); Verlauf PR-Liste, Targets (Anlegen/Progress/Löschen), Session-Detail (Phase 14)
-- Danach Phase 15 (Builder + Settings: Workout bauen/Reihenfolge/Set-Stepper, Auto-Modus-Toggle, „Alle Daten löschen")
-- Notizen: Quick-Log default = 3 Sätze; Restdauer pro Übung via DataStore; Ziel-Anlage minimal (Gewicht + Wochen) auf Übungsdetail; set_logs bleiben bei Session-Löschung bestehen (kanonische PR-Quelle)
-- Ggf. Phase-11..14-PLAN-Artifakte nachpflegen oder off-book-Workflow explizit fortsetzen
+- Phase 13/14/15 On-Device-UAT: Manual-Flow + Auto-Modus + Notification (Phase 13); Verlauf PR-Liste, Targets, Session-Detail (Phase 14); Builder (Workout bauen/starten), Auto-Toggle, „Alle Daten löschen" (Phase 15)
+- Danach Phase 16 (Polish + QA: Bento/Glass/#1D1D1D vereinheitlichen, Alt-Code räumen, End-QA)
+- Notizen: Quick-Log default = 3 Sätze; Restdauer pro Übung via DataStore; Ziel-Anlage minimal (Gewicht + Wochen) auf Übungsdetail; set_logs bleiben bei Session-Löschung bestehen (kanonische PR-Quelle); Builder-Draft persistiert in TimerPreferences
+- Ggf. Phase-11..15-PLAN-Artifakte nachpflegen oder off-book-Workflow explizit fortsetzen
