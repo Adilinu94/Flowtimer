@@ -32,3 +32,11 @@ dependencyResolutionManagement {
 
 rootProject.name = "Flowtimer"
 include(":app")
+
+// Gemeinsamer Trainings-Kern als Git-Submodule, eingebunden als gewoehnliches
+// Subprojekt (Fusion CONTEXT.md Punkt 1, entschieden 2026-08-24). Das
+// settings.gradle.kts im Submodule bleibt dabei wirkungslos; es versorgt nur
+// dessen Standalone-CI. Die Kotlin-JVM-Plugin-Version liefert diese App
+// (build.gradle.kts der Wurzel), weil der Kern selbst keine deklariert.
+include(":training-core")
+project(":training-core").projectDir = file("training-core")

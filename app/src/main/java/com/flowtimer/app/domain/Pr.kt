@@ -1,23 +1,30 @@
 package com.flowtimer.app.domain
 
+import com.training.core.PrCalculator
+import com.training.core.TrainedSegment
+import com.training.core.WorkoutMath
 import kotlin.math.roundToInt
 
 /**
- * Personal-best logic, ported from GetFitPro (proto bestFor, L769-774)
- * without the bodyweight branch — Flowtimer's library carries weighted
- * exercises only (Bauplan §2, decision 5).
+ * Adapter auf `training-core` (design.md Abschnitt 2/5): Die PR-Wahrheit
+ * liegt im Kern (`PrCalculator.bestSet`, `WorkoutMath.estimatedOneRmKg`);
+ * hier bleiben nur Flowtimers UI-Typen [LoggedSet] und [Best].
  *
- * PR = max weight, tiebreak on reps; estimated 1RM = round(w * (1 + reps/30)).
+ * Verhalten unveraendert: PR = hoechste Last, Gleichstand entscheidet mehr
+ * Reps; geschaetztes 1RM = round(w * (1 + reps/30)).
  */
 fun bestFor(sets: List<LoggedSet>): Best? {
-    if (sets.isEmpty()) return null
-    var b = sets[0]
-    for (x in sets) if (x.weightKg > b.weightKg || (x.weightKg == b.weightKg && x.reps > b.reps)) b = x
-    return Best(b.weightKg, b.reps, (b.weightKg * (1 + b.reps / 30.0)).roundToInt(), b.dateMs)
+    val best = PrCalculator.bestSet(sets.map { TrainedSegment(it.weightKg, it.reps, it.dateMs) }) ?: return null
+    return Best(best.loadKg, best.reps, e1rm(best.loadKg, best.reps), best.completedAtEpochMs)
 }
 
-/** Estimated one-rep max (proto: round(w * (1 + reps/30))). */
-fun e1rm(weightKg: Double, reps: Int): Int = (weightKg * (1 + reps / 30.0)).roundToInt()
+/**
+ * Estimated one-rep max as a whole number. Der Kern liefert `null`
+ * ausserhalb 1..10 Reps oder bei Last <= 0; Flowtimer zeigt dort 0 an —
+ * das war schon vor der Kern-Extraktion so (`e1rm(0.0, 10) == 0`).
+ */
+fun e1rm(weightKg: Double, reps: Int): Int =
+    WorkoutMath.estimatedOneRmKg(weightKg, reps)?.roundToInt() ?: 0
 
 /** A single logged working set (mirrors set_logs). */
 data class LoggedSet(

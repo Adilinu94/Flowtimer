@@ -38,7 +38,6 @@ import com.flowtimer.app.domain.Best
 import com.flowtimer.app.domain.LoggedSet
 import com.flowtimer.app.domain.SessionRecord
 import com.flowtimer.app.domain.bestFor
-import com.flowtimer.app.domain.floorDayLocal
 import com.flowtimer.app.domain.fmtDur
 import com.flowtimer.app.domain.fmtVol
 import com.flowtimer.app.domain.fmtW
@@ -99,7 +98,7 @@ fun HomeScreen(
         },
         weekStartLocal(now),
     )
-    val streak = streakCount(sessions.map { it.dateMs }, now, ::floorDayLocal)
+    val streak = streakCount(sessions.map { it.dateMs }, now, ZoneId.systemDefault())
     val counts = remember(exercises) { exercises.groupingBy { it.muscle }.eachCount() }
     val lastByExercise = remember(setLogs) {
         setLogs.groupBy { it.exerciseId }.mapValues { (_, v) -> v.maxByOrNull { it.dateMs } }
@@ -160,7 +159,7 @@ fun HomeScreen(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatCard(week.workouts.toString(), "Workouts", Modifier.weight(1f))
             StatCard(fmtDur(week.durationSec), "Zeit", Modifier.weight(1f))
-            StatCard(fmtVol(week.totalVolume), "Volumen kg", Modifier.weight(1f))
+            StatCard(fmtVol(week.totalVolumeKg), "Volumen kg", Modifier.weight(1f))
         }
 
         // Deine Übungen — last weight × reps per exercise, PR highlighted
