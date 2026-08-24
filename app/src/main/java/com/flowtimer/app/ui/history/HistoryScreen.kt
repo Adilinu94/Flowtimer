@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,14 +29,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flowtimer.app.FlowtimerApp
 import com.flowtimer.app.R
 import com.flowtimer.app.data.db.SessionWithSets
+import com.flowtimer.app.domain.fmtW
+import com.flowtimer.app.domain.targetPct
 import com.flowtimer.app.ui.dashboard.DashboardSection
-import com.flowtimer.app.ui.summary.SummaryScreen
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
 import com.flowtimer.app.ui.theme.FlowtimerSpacing
@@ -46,33 +51,35 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
 private val HISTORY_DATE = DateTimeFormatter.ofPattern("EEE, dd. MMM · HH:mm")
+private val PR_DATE = DateTimeFormatter.ofPattern("dd. MMM yyyy")
 
 /**
- * Verlauf tab (07): dashboard header (weekly ring + stats) above the
- * session list. Tap opens the detail (reusing the SummaryScreen), the
- * trash icon deletes with confirmation. Empty state keeps the placeholder
- * copy from Phase 4.
+ * Verlauf tab (07, extended in Phase 14): dashboard header (weekly ring +
+ * stats), the personal-best list, the target progress, then the session
+ * history. Tap a session opens the new-model detail; the trash icons delete
+ * with confirmation.
  */
 @Composable
 fun HistoryScreen() {
     val app = LocalContext.current.applicationContext as FlowtimerApp
     val viewModel: HistoryViewModel = viewModel {
-        HistoryViewModel(app.timerPreferences, app.database.sessionDao())
+        HistoryViewModel(app.timerPreferences, app.database)
     }
     val sessions by viewModel.sessions.collectAsStateWithLifecycle()
     val weeklyGoal by viewModel.weeklyGoal.collectAsStateWithLifecycle()
+    val prs by viewModel.prs.collectAsStateWithLifecycle()
+    val targets by viewModel.targets.collectAsStateWithLifecycle()
 
     var detailSessionId by remember { mutableStateOf<String?>(null) }
     var deleteCandidate by remember { mutableStateOf<SessionWithSets?>(null) }
+    var deleteTargetCandidate by remember { mutableStateOf<TargetEntry?>(null) }
 
     val zone = remember { ZoneId.systemDefault() }
 
-    if (detailSessionId != null) {
-        val id = detailSessionId
-        if (id != null) {
-            SummaryScreen(sessionId = id, onDone = { detailSessionId = null })
-            return
-        }
+    val detailId = detailSessionId
+    if (detailId != null) {
+        SessionDetailScreen(sessionId = detailId, onBack = { detailSessionId = null })
+        return
     }
 
     deleteCandidate?.let { candidate ->
@@ -86,17 +93,50 @@ fun HistoryScreen() {
                         viewModel.deleteSession(candidate.session.id)
                         deleteCandidate = null
                     },
+                    colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
+                        contentColor = FlowtimerColors.Ink,
+                    ),
                 ) { Text(stringResource(R.string.history_delete_confirm)) }
             },
             dismissButton = {
                 androidx.compose.material3.TextButton(
                     onClick = { deleteCandidate = null },
+                    colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
+                        contentColor = FlowtimerColors.InkMuted,
+                    ),
                 ) { Text(stringResource(R.string.history_delete_cancel)) }
             },
         )
     }
 
-    if (sessions.isEmpty()) {
+    deleteTargetCandidate?.let { candidate ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { deleteTargetCandidate = null },
+            title = { Text(stringResource(R.string.target_delete_title)) },
+            text = { Text(stringResource(R.string.target_delete_body, candidate.name)) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        viewModel.deleteTarget(candidate.target.id)
+                        deleteTargetCandidate = null
+                    },
+                    colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
+                        contentColor = FlowtimerColors.Ink,
+                    ),
+                ) { Text(stringResource(R.string.history_delete_confirm)) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = { deleteTargetCandidate = null },
+                    colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
+                        contentColor = FlowtimerColors.InkMuted,
+                    ),
+                ) { Text(stringResource(R.string.history_delete_cancel)) }
+            },
+        )
+    }
+
+    if (sessions.isEmpty() && prs.isEmpty() && targets.isEmpty()) {
         EmptyHistory()
         return
     }
@@ -115,23 +155,133 @@ fun HistoryScreen() {
                 modifier = Modifier.padding(top = FlowtimerSpacing.base, bottom = FlowtimerSpacing.md),
             )
         }
-        item {
-            Text(
-                text = stringResource(R.string.history_list_header).uppercase(),
-                style = FlowtimerTypography.smallLabel,
-                color = FlowtimerColors.InkMuted,
-                modifier = Modifier.padding(horizontal = FlowtimerSpacing.base),
-            )
+
+        if (prs.isNotEmpty()) {
+            item { SectionHeader(stringResource(R.string.history_pr_header)) }
+            items(prs, key = { it.exerciseId }) { entry ->
+                PrCard(entry = entry, zone = zone)
+            }
         }
-        items(sessions, key = { it.session.id }) { entry ->
-            SessionCard(
-                entry = entry,
-                zone = zone,
-                onClick = { detailSessionId = entry.session.id },
-                onDelete = { deleteCandidate = entry },
-            )
+
+        if (targets.isNotEmpty()) {
+            item { SectionHeader(stringResource(R.string.history_targets_header)) }
+            items(targets, key = { it.target.id }) { entry ->
+                TargetCard(entry = entry, onDelete = { deleteTargetCandidate = entry })
+            }
         }
+
+        if (sessions.isNotEmpty()) {
+            item { SectionHeader(stringResource(R.string.history_list_header)) }
+            items(sessions, key = { it.session.id }) { entry ->
+                SessionCard(
+                    entry = entry,
+                    zone = zone,
+                    onClick = { detailSessionId = entry.session.id },
+                    onDelete = { deleteCandidate = entry },
+                )
+            }
+        }
+
         item { Spacer(modifier = Modifier.height(FlowtimerSpacing.xl)) }
+    }
+}
+
+@Composable
+private fun SectionHeader(text: String) {
+    Text(
+        text = text,
+        style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+        color = FlowtimerColors.Ink,
+        modifier = Modifier.padding(horizontal = FlowtimerSpacing.base),
+    )
+}
+
+@Composable
+private fun PrCard(entry: PrEntry, zone: ZoneId) {
+    val date = Instant.ofEpochMilli(entry.best.dateMs).atZone(zone).format(PR_DATE)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(FlowtimerColors.PureWhite.copy(alpha = 0.72f), FlowtimerRadius.card)
+            .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.md),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = entry.name,
+                style = FlowtimerTypography.bodyLarge,
+                color = FlowtimerColors.Ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringResource(R.string.history_pr_sub, entry.muscle, date),
+                style = FlowtimerTypography.caption,
+                color = FlowtimerColors.InkMuted,
+            )
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                text = "${fmtW(entry.best.weightKg)} kg × ${entry.best.reps}",
+                style = FlowtimerTypography.bodyLarge,
+                color = FlowtimerColors.Ink,
+            )
+            Text(
+                text = stringResource(R.string.exercise_e1rm, entry.best.e1rm),
+                style = FlowtimerTypography.caption,
+                color = FlowtimerColors.InkMuted,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TargetCard(entry: TargetEntry, onDelete: () -> Unit) {
+    val t = entry.target
+    val pct = targetPct(entry.currentKg, t.startKg, t.targetKg)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(FlowtimerColors.PureWhite.copy(alpha = 0.72f), FlowtimerRadius.card)
+            .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.md),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = entry.name,
+                style = FlowtimerTypography.bodyLarge,
+                color = FlowtimerColors.Ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringResource(
+                    R.string.history_target_progress,
+                    fmtW(entry.currentKg),
+                    fmtW(t.targetKg),
+                    t.targetReps,
+                ),
+                style = FlowtimerTypography.caption,
+                color = FlowtimerColors.InkMuted,
+            )
+            Spacer(Modifier.height(FlowtimerSpacing.sm))
+            LinearProgressIndicator(
+                progress = { pct.toFloat() },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp),
+                color = FlowtimerColors.AccentLime,
+                trackColor = FlowtimerColors.BlueGrey.copy(alpha = 0.4f),
+            )
+        }
+        IconButton(onClick = onDelete) {
+            Icon(
+                painter = painterResource(R.drawable.ic_delete),
+                contentDescription = stringResource(R.string.history_target_delete),
+                tint = FlowtimerColors.InkMuted,
+                modifier = Modifier.size(22.dp),
+            )
+        }
     }
 }
 
@@ -198,7 +348,7 @@ private fun EmptyHistory() {
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(
-            painter = painterResource(R.drawable.ic_tab_history),
+            painter = painterResource(R.drawable.ic_tab_progress),
             contentDescription = null,
             tint = FlowtimerColors.InkMuted,
             modifier = Modifier.size(56.dp),

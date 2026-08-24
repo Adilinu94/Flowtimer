@@ -10,6 +10,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flowtimer.app.ui.AppRoot
@@ -30,9 +32,23 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        val activity = this
         setContent {
-            FlowtimerTheme {
-                val app = applicationContext as FlowtimerApp
+            val app = applicationContext as FlowtimerApp
+            val darkMode by app.timerPreferences.darkMode
+                .collectAsStateWithLifecycle(initialValue = false)
+
+            // System bars follow the theme: dark icons on light, light icons
+            // on dark (edge-to-edge keeps the backgrounds transparent).
+            DisposableEffect(darkMode) {
+                WindowCompat.getInsetsController(activity.window, activity.window.decorView).apply {
+                    isAppearanceLightStatusBars = !darkMode
+                    isAppearanceLightNavigationBars = !darkMode
+                }
+                onDispose { }
+            }
+
+            FlowtimerTheme(isDark = darkMode) {
                 // Phase 8: first run shows the onboarding, every later start
                 // goes straight to the timer. null = DataStore still loading
                 // (blank frame instead of flashing the wrong screen).

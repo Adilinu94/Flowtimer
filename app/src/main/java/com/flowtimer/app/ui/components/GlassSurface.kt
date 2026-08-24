@@ -16,6 +16,7 @@ import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
+import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
 
 /**
@@ -39,6 +40,10 @@ fun GlassSurface(
     content: @Composable () -> Unit,
 ) {
     val backdrop = LocalGlassBackdrop.current
+    // Resolve theme tints in composable context — the draw lambdas below are
+    // non-composable and can't read the composable FlowtimerColors getter.
+    val surfaceTint = FlowtimerColors.Surface.copy(alpha = surfaceAlpha)
+    val fallbackTint = FlowtimerColors.Surface.copy(alpha = 0.72f)
     if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         Box(
             contentAlignment = Alignment.Center,
@@ -50,7 +55,7 @@ fun GlassSurface(
                     blur(blurRadius.toPx())
                     lens(16.dp.toPx(), 32.dp.toPx())
                 },
-                onDrawSurface = { drawRect(Color.White.copy(alpha = surfaceAlpha)) },
+                onDrawSurface = { drawRect(surfaceTint) },
             ),
         ) {
             content()
@@ -58,7 +63,7 @@ fun GlassSurface(
     } else {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = modifier.background(Color.White.copy(alpha = 0.72f), shape),
+            modifier = modifier.background(fallbackTint, shape),
         ) {
             content()
         }

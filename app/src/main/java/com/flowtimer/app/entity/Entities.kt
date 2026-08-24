@@ -12,23 +12,15 @@ import androidx.room3.PrimaryKey
  * by decision (Bauplan §2, migration).
  */
 
-/** Exercise library row — seeded from assets/exercises.json (~991). */
+/** User-created exercise — name + muscle group only (v2 custom library). */
 @Entity(
     tableName = "exercises",
     indices = [Index("muscle")],
 )
 data class ExerciseEntity(
     @PrimaryKey val id: String,
-    val name: String,          // English exercise name
-    val muscle: String,        // Chest/Back/Legs/Shoulders/Arms/Core/Glutes
-    val equipment: String,
-    val level: String,         // Beginner/Intermediate/Advanced
-    val target: String,        // target muscle (display)
-    val secondaryMuscles: String,
-    val reps: String,          // default rep target ("8", "10", "12")
-    val mediaId: String?,
-    val cues: String,          // English form cues, "||"-joined
-    val hasGif: Boolean = false,
+    val name: String,
+    val muscle: String,        // German muscle group (Brust/Rücken/Beine/Schultern/Arme/Core/Gesäß)
 )
 
 /** Canonical per-set log — the source for PRs and progress. */
@@ -99,13 +91,12 @@ data class SessionSetEntity(
     val isPr: Boolean = false,
 )
 
-/** Weight goal for one exercise (kept from GetFitPro, lower priority). */
+/** Weight + reps goal for one exercise (no deadline — Bauplan #10). */
 @Entity(tableName = "targets", indices = [Index("exerciseId")])
 data class TargetEntity(
     @PrimaryKey val id: String,
     val exerciseId: String,
     val targetKg: Double,
+    val targetReps: Int,
     val startKg: Double,
-    val startDateMs: Long,
-    val weeks: Int,
 )

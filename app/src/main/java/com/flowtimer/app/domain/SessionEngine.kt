@@ -96,6 +96,22 @@ fun doneSet(s: SessionState): DoneResult {
     return DoneResult(next, pr)
 }
 
+/** After DONE: add one more set to the last exercise and resume WORK (summary "add set"). */
+fun addSet(s: SessionState): SessionState {
+    if (s.phase != Phase.DONE) return s
+    val it = s.items[s.idx]
+    val items = s.items.toMutableList().also { list -> list[s.idx] = it.copy(sets = it.sets + 1) }
+    val lastLog = s.log.lastOrNull { l -> l.id == it.id }
+    return s.copy(
+        items = items,
+        totalSets = s.totalSets + 1,
+        setNum = s.setNum + 1,
+        phase = Phase.WORK,
+        curW = lastLog?.weightKg ?: s.curW,
+        curR = lastLog?.reps ?: s.curR,
+    )
+}
+
 /** Rest finished (or skipped): advance to the next set/exercise and re-enter work. */
 fun advanceFromRest(s: SessionState): SessionState {
     val it = s.items[s.idx]

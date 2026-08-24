@@ -1,0 +1,312 @@
+package com.flowtimer.app.ui.exercises
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.flowtimer.app.FlowtimerApp
+import com.flowtimer.app.R
+import com.flowtimer.app.domain.Best
+import com.flowtimer.app.domain.LoggedSet
+import com.flowtimer.app.domain.bestFor
+import com.flowtimer.app.domain.fmtW
+import com.flowtimer.app.entity.ExerciseEntity
+import com.flowtimer.app.entity.SetLogEntity
+import com.flowtimer.app.entity.TargetEntity
+import com.flowtimer.app.ui.components.GhostButton
+import com.flowtimer.app.ui.components.PrimaryButton
+import com.flowtimer.app.ui.theme.FlowtimerColors
+import com.flowtimer.app.ui.theme.FlowtimerRadius
+import com.flowtimer.app.ui.theme.FlowtimerSpacing
+import com.flowtimer.app.ui.theme.FlowtimerTypography
+import kotlinx.coroutines.launch
+import java.util.UUID
+
+/**
+ * Exercise detail (v2 custom library) — a top-level route above the tab bar.
+ * Shows the muscle group, the solid #1D1D1D best/PR card with Lime text, and
+ * a delete action that removes the exercise plus its logged sets.
+ */
+@Composable
+fun ExerciseDetailScreen(
+    exerciseId: String,
+    onBack: () -> Unit,
+    onStartSession: (String) -> Unit,
+) {
+    val app = LocalContext.current.applicationContext as FlowtimerApp
+    val viewModel: ExercisesViewModel = viewModel {
+        ExercisesViewModel(app.database.exerciseDao(), app.database.setLogDao())
+    }
+    val exercise by produceState<ExerciseEntity?>(initialValue = null, exerciseId) {
+        value = app.database.exerciseDao().byId(exerciseId)
+    }
+    val logs by produceState<List<SetLogEntity>>(initialValue = emptyList(), exerciseId) {
+        value = app.database.setLogDao().forExercise(exerciseId)
+    }
+
+    val ex = exercise ?: return
+    val best = remember(logs) { bestFor(logs.map { LoggedSet(it.exerciseId, it.weightKg, it.reps, it.dateMs) }) }
+    val last = remember(logs) { logs.maxByOrNull { it.dateMs } }
+    var showDelete by remember { mutableStateOf(false) }
+    var showTarget by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = FlowtimerSpacing.lg),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = FlowtimerSpacing.sm, bottom = FlowtimerSpacing.md),
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_back),
+                    contentDescription = stringResource(R.string.back),
+                    tint = FlowtimerColors.Ink,
+                )
+            }
+            Spacer(Modifier.width(FlowtimerSpacing.sm))
+            Text(
+                text = ex.name,
+                style = FlowtimerTypography.h2,
+                color = FlowtimerColors.Ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = { showDelete = true }) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_delete),
+                    contentDescription = stringResource(R.string.exercise_delete),
+                    tint = FlowtimerColors.InkMuted,
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .background(FlowtimerColors.PureWhite.copy(alpha = 0.72f), FlowtimerRadius.pill)
+                .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.sm),
+        ) {
+            Text(ex.muscle, style = FlowtimerTypography.caption, color = FlowtimerColors.Ink)
+        }
+        Spacer(Modifier.height(FlowtimerSpacing.md))
+        BestCard(best = best, last = last)
+        Spacer(Modifier.height(FlowtimerSpacing.md))
+        // Phase 13: quick-logging — start a session for exactly this exercise.
+        PrimaryButton(
+            text = stringResource(R.string.training_start),
+            onClick = { onStartSession(ex.id) },
+        )
+        Spacer(Modifier.height(FlowtimerSpacing.sm))
+        // Phase 14: set a weight goal over N weeks (shown in the Verlauf tab).
+        GhostButton(
+            text = stringResource(R.string.target_create),
+            onClick = { showTarget = true },
+        )
+        Spacer(Modifier.height(FlowtimerSpacing.xl))
+    }
+
+    if (showDelete) {
+        AlertDialog(
+            onDismissRequest = { showDelete = false },
+            title = { Text(stringResource(R.string.exercise_delete_title)) },
+            text = { Text(stringResource(R.string.exercise_delete_body, ex.name)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDelete = false
+                        viewModel.delete(ex.id)
+                        onBack()
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.Ink),
+                ) { Text(stringResource(R.string.exercise_delete_confirm)) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showDelete = false },
+                    colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.InkMuted),
+                ) { Text(stringResource(R.string.exercise_delete_cancel)) }
+            },
+        )
+    }
+
+    if (showTarget) {
+        TargetDialog(
+            startKg = best?.weightKg ?: last?.weightKg ?: 0.0,
+            onDismiss = { showTarget = false },
+            onCreate = { targetKg, targetReps ->
+                scope.launch {
+                    app.database.targetDao().insert(
+                        TargetEntity(
+                            id = UUID.randomUUID().toString(),
+                            exerciseId = ex.id,
+                            targetKg = targetKg,
+                            targetReps = targetReps,
+                            startKg = best?.weightKg ?: last?.weightKg ?: 0.0,
+                        ),
+                    )
+                }
+                showTarget = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun TargetDialog(
+    startKg: Double,
+    onDismiss: () -> Unit,
+    onCreate: (targetKg: Double, targetReps: Int) -> Unit,
+) {
+    var targetText by remember { mutableStateOf("") }
+    var repsText by remember { mutableStateOf("") }
+    val targetKg = targetText.toDoubleOrNull()
+    val targetReps = repsText.toIntOrNull()
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = FlowtimerColors.InkMuted,
+        unfocusedBorderColor = FlowtimerColors.InkMuted,
+        focusedLabelColor = FlowtimerColors.InkMuted,
+        unfocusedLabelColor = FlowtimerColors.InkMuted,
+        cursorColor = FlowtimerColors.InkMuted,
+        focusedContainerColor = Color.Transparent,
+        unfocusedContainerColor = Color.Transparent,
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.target_create)) },
+        text = {
+            Column {
+                if (startKg > 0) {
+                    Text(
+                        text = stringResource(R.string.target_start, fmtW(startKg)),
+                        style = FlowtimerTypography.caption,
+                        color = FlowtimerColors.InkMuted,
+                    )
+                    Spacer(Modifier.height(FlowtimerSpacing.sm))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(FlowtimerSpacing.sm)) {
+                    OutlinedTextField(
+                        value = targetText,
+                        onValueChange = { targetText = it },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.target_kg_label)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        colors = fieldColors,
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        value = repsText,
+                        onValueChange = { repsText = it },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.target_reps_label)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        colors = fieldColors,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { targetKg?.let { onCreate(it, targetReps ?: 0) } },
+                enabled = targetKg != null && targetKg > 0 && targetReps != null && targetReps > 0,
+                colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.Ink),
+            ) { Text(stringResource(R.string.target_create_confirm)) }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.InkMuted),
+            ) { Text(stringResource(R.string.exercise_create_cancel)) }
+        },
+    )
+}
+
+@Composable
+private fun BestCard(best: Best?, last: SetLogEntity?) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(FlowtimerRadius.card)
+            .background(FlowtimerColors.BentoInk)
+            .padding(FlowtimerSpacing.base),
+    ) {
+        if (best == null && last == null) {
+            Text(
+                text = stringResource(R.string.exercise_no_logs),
+                style = FlowtimerTypography.body,
+                color = FlowtimerColors.PureWhite.copy(alpha = 0.85f),
+            )
+        } else {
+            Column {
+                if (best != null) {
+                    Text(
+                        text = stringResource(R.string.exercise_best),
+                        style = FlowtimerTypography.smallLabel,
+                        color = FlowtimerColors.PureWhite.copy(alpha = 0.7f),
+                    )
+                    Text(
+                        text = "${fmtW(best.weightKg)} kg × ${best.reps}",
+                        style = FlowtimerTypography.h2,
+                        color = FlowtimerColors.AccentLime,
+                    )
+                    Text(
+                        text = stringResource(R.string.exercise_e1rm, best.e1rm),
+                        style = FlowtimerTypography.caption,
+                        color = FlowtimerColors.PureWhite.copy(alpha = 0.7f),
+                    )
+                }
+                if (last != null) {
+                    Text(
+                        text = stringResource(R.string.exercise_last, fmtW(last.weightKg), last.reps),
+                        style = FlowtimerTypography.caption,
+                        color = FlowtimerColors.PureWhite,
+                    )
+                }
+            }
+        }
+    }
+}

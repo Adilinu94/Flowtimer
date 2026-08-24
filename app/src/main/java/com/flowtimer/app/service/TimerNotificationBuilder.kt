@@ -37,7 +37,7 @@ object TimerNotificationBuilder {
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setColor(LIME)
-            .setContentTitle("Set ${state.currentSet} · ${state.selectedPreset} s")
+            .setContentTitle(state.restLabel ?: context.getString(R.string.set_counter, state.currentSet, state.selectedPreset))
             .setOngoing(false)
             .setCategory(Notification.CATEGORY_ALARM)
             .setVisibility(Notification.VISIBILITY_PUBLIC)

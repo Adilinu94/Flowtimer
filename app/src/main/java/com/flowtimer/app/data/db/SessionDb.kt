@@ -11,9 +11,10 @@ import com.flowtimer.app.entity.TargetEntity
 import com.flowtimer.app.entity.WorkoutSessionEntity
 
 /**
- * Flowtimer database — schema v2 (Phase 11): the training-tracking model
- * (exercises/set_logs/sessions/session_sets/targets). v1 rest-timing data
- * is discarded via destructive migration (Bauplan §2, decision 4).
+ * Flowtimer database — schema v3 (v2 custom exercises): the
+ * training-tracking model (exercises/set_logs/sessions/session_sets/
+ * targets). Exercises are user-created (no seeded library); v1 rest-timing
+ * and the v2 seeded library are discarded via destructive migration.
  *
  * Room 3 namespace: imports are androidx.room3.* (04-05 convention).
  */
@@ -25,7 +26,7 @@ import com.flowtimer.app.entity.WorkoutSessionEntity
         SessionSetEntity::class,
         TargetEntity::class,
     ],
-    version = 2,
+    version = 4,
     exportSchema = true,
 )
 abstract class FlowtimerDatabase : RoomDatabase() {

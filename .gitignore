@@ -13,3 +13,8 @@ captures/
 graphify-out/
 .planning/graphs/
 .planning/.media-cache/
+
+# CommandCode: lokale Session-Artefakte
+.commandcode/
+.claude/
+.agents/

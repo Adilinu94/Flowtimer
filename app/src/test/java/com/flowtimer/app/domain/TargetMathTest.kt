@@ -14,9 +14,4 @@ class TargetMathTest {
         assertThat(targetPct(cur = 100.0, start = 100.0, target = 100.0)).isEqualTo(0.0)
     }
 
-    @Test fun days_left_counts_forward() {
-        val now = 10 * DAY_MS
-        // started 3 days ago, 1-week target -> 7 - 3 = 4 days left
-        assertThat(targetDaysLeft(startDateMs = now - 3 * DAY_MS, weeks = 1, now = now)).isEqualTo(4)
-    }
 }

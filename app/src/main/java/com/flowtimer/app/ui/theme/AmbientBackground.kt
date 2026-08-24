@@ -33,6 +33,22 @@ import androidx.compose.ui.graphics.ShaderBrush
  */
 @Composable
 fun AmbientBackground(modifier: Modifier = Modifier) {
+    // Dark mode: a calm near-neutral gradient (same grey family as the bento
+    // boxes), no shader — the lime→white→blue light gradient is light-only.
+    if (FlowtimerColors.isDark) {
+        Box(
+            modifier = modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    *arrayOf(
+                        0.00f to FlowtimerColors.LightBlue,
+                        0.55f to FlowtimerColors.InkSurface,
+                        1.00f to FlowtimerColors.BentoInk,
+                    ),
+                ),
+            ),
+        )
+        return
+    }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         AnimatedAmbientBackground(modifier)
     } else {

@@ -10,7 +10,6 @@ import com.flowtimer.app.data.SoundStore
 import com.flowtimer.app.data.TimerPreferences
 import com.flowtimer.app.data.db.DebugDump
 import com.flowtimer.app.data.db.FlowtimerDatabase
-import com.flowtimer.app.data.db.Seeder
 import com.flowtimer.app.data.recording.SessionRecorder
 import com.flowtimer.app.service.MotionDetector
 import com.flowtimer.app.service.RestFeedback
@@ -51,6 +50,33 @@ class FlowtimerApp : Application() {
     fun completeOnboarding() {
         appScope.launch {
             timerPreferences.saveOnboardingDone()
+        }
+    }
+
+    /** Dark mode toggle (Settings) — persisted off the UI thread. */
+    fun setDarkMode(enabled: Boolean) {
+        appScope.launch {
+            timerPreferences.saveDarkMode(enabled)
+        }
+    }
+
+    /** Phase 15: Auto-Modus toggle (Settings). */
+    fun setAutoMode(enabled: Boolean) {
+        appScope.launch {
+            timerPreferences.saveAutoMode(enabled)
+        }
+    }
+
+    /**
+     * Phase 15: two-tap "Alle Daten löschen" — wipes the training-tracking
+     * tables (exercises, set_logs, sessions + session_sets via CASCADE,
+     * targets) back to the empty library (Bauplan §Phase 15.3).
+     */
+    fun deleteAllTrainingData() {
+        appScope.launch {
+            database.clearAllTables()
+            // The persisted plan draft references exercises; reset it too.
+            timerPreferences.savePlanDraft("", "")
         }
     }
 
@@ -114,24 +140,15 @@ class FlowtimerApp : Application() {
         }
 
         // 05-02/05-03: recovery first (production behavior — NOT debug
-        // only), then the v2 library seed, then the debug dump, then
-        // exactly one session-events collector per process. Sequenced in a
-        // single coroutine so a freshly started session can never be
-        // finalized as RECOVERED and the dump deterministically reflects
-        // the post-recovery state.
+        // only), then the debug dump, then exactly one session-events
+        // collector per process. Sequenced in a single coroutine so a
+        // freshly started session can never be finalized as RECOVERED and
+        // the dump deterministically reflects the post-recovery state.
         appScope.launch {
             try {
                 sessionRecorder.recoverOpenSessions()
             } catch (t: Throwable) {
                 Log.w("FlowtimerApp", "session recovery failed", t)
-            }
-            // Phase 11: one-time import of the filtered exercise library
-            // (~991 weighted strength exercises from assets).
-            try {
-                Seeder.seedIfEmpty(this@FlowtimerApp, database)
-                timerPreferences.saveSeeded()
-            } catch (t: Throwable) {
-                Log.w("FlowtimerApp", "exercise seed failed", t)
             }
             // Debug boot check: proves Room codegen on device and dumps the
             // session store so phase verifications can read it from logcat.

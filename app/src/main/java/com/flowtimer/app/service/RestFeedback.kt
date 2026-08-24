@@ -100,6 +100,26 @@ object RestFeedback {
         vibrate(context, durationMs)
     }
 
+    /**
+     * Light haptic punctuation (anti-slop "haptics are punctuation"): a short,
+     * low-amplitude tick on confirmations (set logged, session finished) —
+     * clearly distinct from the 100 ms+ rest-end alert.
+     */
+    fun tick(context: Context) {
+        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+        }
+        if (!vibrator.hasVibrator()) return
+        try {
+            vibrator.vibrate(VibrationEffect.createOneShot(15L, 128))
+        } catch (_: Exception) {
+            // Best-effort — a rejected tick must never break a confirm.
+        }
+    }
+
     fun isHeadphoneConnected(context: Context): Boolean = headphoneSink(context) != null
 
     /**

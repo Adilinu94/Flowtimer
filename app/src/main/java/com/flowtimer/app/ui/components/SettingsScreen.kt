@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -67,6 +68,11 @@ fun SettingsScreen(
     vibrationDurationMs: Int,
     onVibrationDurationChanged: (Int) -> Unit,
     onVibrationPreview: (Int) -> Unit,
+    darkMode: Boolean,
+    onDarkModeChanged: (Boolean) -> Unit,
+    autoMode: Boolean,
+    onAutoModeChanged: (Boolean) -> Unit,
+    onDeleteAllData: () -> Unit,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
 ) {
@@ -96,10 +102,33 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(FlowtimerSpacing.xl))
 
+        // --- Appearance block: dark mode toggle (default light) ---
+        Surface(
+            shape = FlowtimerRadius.card,
+            color = FlowtimerColors.Surface,
+        ) {
+            Column(
+                modifier = Modifier.padding(
+                    horizontal = FlowtimerSpacing.base,
+                    vertical = FlowtimerSpacing.lg,
+                ),
+            ) {
+                SettingsSectionLabel(text = stringResource(R.string.settings_appearance))
+                SettingsToggle(
+                    title = stringResource(R.string.settings_dark_mode),
+                    hint = stringResource(R.string.settings_dark_mode_hint),
+                    checked = darkMode,
+                    onCheckedChange = onDarkModeChanged,
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(FlowtimerSpacing.xl))
+
         // --- Sound block: source, volume and live preview (UAT) ---
         Surface(
             shape = FlowtimerRadius.card,
-            color = FlowtimerColors.PureWhite,
+            color = FlowtimerColors.Surface,
         ) {
             Column(
                 modifier = Modifier.padding(
@@ -143,7 +172,7 @@ fun SettingsScreen(
                         onSoundVolumePreview(dragVolume)
                     },
                     colors = SliderDefaults.colors(
-                        thumbColor = FlowtimerColors.Ink,
+                        thumbColor = FlowtimerColors.TextPrimary,
                         activeTrackColor = FlowtimerColors.AccentLime,
                         inactiveTrackColor = FlowtimerColors.BlueWhiteDeep,
                     ),
@@ -175,7 +204,7 @@ fun SettingsScreen(
         // --- Vibration block (UAT): duration slider with direct test ---
         Surface(
             shape = FlowtimerRadius.card,
-            color = FlowtimerColors.PureWhite,
+            color = FlowtimerColors.Surface,
         ) {
             Column(
                 modifier = Modifier.padding(
@@ -208,7 +237,7 @@ fun SettingsScreen(
                         onVibrationPreview(dragDuration.toInt())
                     },
                     colors = SliderDefaults.colors(
-                        thumbColor = FlowtimerColors.Ink,
+                        thumbColor = FlowtimerColors.TextPrimary,
                         activeTrackColor = FlowtimerColors.AccentLime,
                         inactiveTrackColor = FlowtimerColors.BlueWhiteDeep,
                     ),
@@ -232,7 +261,7 @@ fun SettingsScreen(
         // --- Rest-start trigger (UAT): pick-up or put-down ---
         Surface(
             shape = FlowtimerRadius.card,
-            color = FlowtimerColors.PureWhite,
+            color = FlowtimerColors.Surface,
         ) {
             Column(
                 modifier = Modifier.padding(
@@ -269,7 +298,7 @@ fun SettingsScreen(
         // --- Sensitivity block (D-44) ---
         Surface(
             shape = FlowtimerRadius.card,
-            color = FlowtimerColors.PureWhite,
+            color = FlowtimerColors.Surface,
         ) {
             Column(
                 modifier = Modifier.padding(
@@ -284,15 +313,79 @@ fun SettingsScreen(
                 )
             }
         }
+        Spacer(modifier = Modifier.height(FlowtimerSpacing.xl))
+
+        // --- Training block (Phase 15): auto-mode toggle ---
+        Surface(
+            shape = FlowtimerRadius.card,
+            color = FlowtimerColors.Surface,
+        ) {
+            Column(
+                modifier = Modifier.padding(
+                    horizontal = FlowtimerSpacing.base,
+                    vertical = FlowtimerSpacing.lg,
+                ),
+            ) {
+                SettingsSectionLabel(text = stringResource(R.string.settings_training))
+                SettingsToggle(
+                    title = stringResource(R.string.settings_auto_mode),
+                    hint = stringResource(R.string.settings_auto_mode_hint),
+                    checked = autoMode,
+                    onCheckedChange = onAutoModeChanged,
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(FlowtimerSpacing.xl))
+
+        // --- Data block (Phase 15): two-tap "Alle Daten löschen" ---
+        var deleteArmed by remember { mutableStateOf(false) }
+        Surface(
+            shape = FlowtimerRadius.card,
+            color = FlowtimerColors.Surface,
+        ) {
+            Column(
+                modifier = Modifier.padding(
+                    horizontal = FlowtimerSpacing.base,
+                    vertical = FlowtimerSpacing.lg,
+                ),
+            ) {
+                Text(
+                    text = if (deleteArmed) {
+                        stringResource(R.string.settings_delete_first)
+                    } else {
+                        stringResource(R.string.settings_delete_data)
+                    },
+                    style = FlowtimerTypography.bodyLarge,
+                    color = if (deleteArmed) FlowtimerColors.AccentLime else FlowtimerColors.Ink,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            if (deleteArmed) {
+                                deleteArmed = false
+                                onDeleteAllData()
+                            } else {
+                                deleteArmed = true
+                            }
+                        }
+                        .padding(vertical = FlowtimerSpacing.sm),
+                )
+                Text(
+                    text = stringResource(R.string.settings_delete_data_hint),
+                    style = FlowtimerTypography.caption,
+                    color = FlowtimerColors.TextSecondary,
+                )
+            }
+        }
     }
 }
 
 @Composable
 private fun SettingsSectionLabel(text: String) {
     Text(
-        text = text.uppercase(),
-        style = FlowtimerTypography.smallLabel,
-        color = FlowtimerColors.TextSecondary,
+        text = text,
+        style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+        color = FlowtimerColors.Ink,
         modifier = Modifier.padding(bottom = FlowtimerSpacing.sm),
     )
 }
@@ -308,8 +401,8 @@ private fun SettingsActionButton(
         onClick = onClick,
         shape = FlowtimerRadius.pill,
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (selected) FlowtimerColors.AccentLime else FlowtimerColors.PureWhite,
-            contentColor = FlowtimerColors.Ink,
+            containerColor = if (selected) FlowtimerColors.AccentLime else FlowtimerColors.BlueWhite,
+            contentColor = if (selected) FlowtimerColors.OnPrimary else FlowtimerColors.TextPrimary,
         ),
         contentPadding = PaddingValues(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.sm),
         modifier = modifier.height(48.dp),
@@ -359,7 +452,7 @@ private fun SettingsToggle(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = FlowtimerColors.Ink,
+                checkedThumbColor = FlowtimerColors.OnPrimary,
                 checkedTrackColor = FlowtimerColors.AccentLime,
                 uncheckedThumbColor = FlowtimerColors.InkMuted,
                 uncheckedTrackColor = FlowtimerColors.BlueWhiteDeep,

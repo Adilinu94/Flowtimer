@@ -185,12 +185,14 @@ private fun PhoneGlyph(page: Int) {
         animationSpec = tween(durationMillis = 400),
         label = "phoneRotation",
     )
+    val phoneOutline = FlowtimerColors.Ink
+    val phoneAccent = FlowtimerColors.AccentLime
     Canvas(modifier = Modifier.size(112.dp).rotate(rotation)) {
         val w = 46.dp.toPx()
         val h = 92.dp.toPx()
         val topLeft = Offset((size.width - w) / 2f, (size.height - h) / 2f)
         drawRoundRect(
-            color = FlowtimerColors.Ink,
+            color = phoneOutline,
             topLeft = topLeft,
             size = Size(w, h),
             cornerRadius = CornerRadius(10.dp.toPx()),
@@ -198,7 +200,7 @@ private fun PhoneGlyph(page: Int) {
         )
         when (page) {
             1 -> drawRoundRect(
-                color = FlowtimerColors.AccentLime,
+                color = phoneAccent,
                 topLeft = topLeft + Offset(5.dp.toPx(), 5.dp.toPx()),
                 size = Size(w - 10.dp.toPx(), h - 10.dp.toPx()),
                 cornerRadius = CornerRadius(6.dp.toPx()),
@@ -207,7 +209,7 @@ private fun PhoneGlyph(page: Int) {
                 val radius = 12.dp.toPx()
                 val center = Offset(size.width / 2f, size.height / 2f)
                 drawArc(
-                    color = FlowtimerColors.AccentLime,
+                    color = phoneAccent,
                     startAngle = -90f,
                     sweepAngle = 300f,
                     useCenter = false,

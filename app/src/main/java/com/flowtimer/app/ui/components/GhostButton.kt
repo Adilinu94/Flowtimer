@@ -30,8 +30,8 @@ fun GhostButton(
             .height(56.dp),
         shape = FlowtimerRadius.pill,
         colors = ButtonDefaults.buttonColors(
-            containerColor = FlowtimerColors.PureWhite,
-            contentColor = FlowtimerColors.Ink,
+            containerColor = FlowtimerColors.Surface,
+            contentColor = FlowtimerColors.TextPrimary,
         ),
     ) {
         Text(text = text, style = FlowtimerTypography.caption)

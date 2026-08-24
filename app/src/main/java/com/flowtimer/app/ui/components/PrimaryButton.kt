@@ -55,7 +55,7 @@ fun PrimaryButton(
         shape = FlowtimerRadius.pill,
         colors = ButtonDefaults.buttonColors(
             containerColor = FlowtimerColors.AccentLime,
-            contentColor = FlowtimerColors.Ink,
+            contentColor = FlowtimerColors.OnPrimary, // stays dark on lime in both themes
         ),
         contentPadding = PaddingValues(horizontal = 32.dp),
     ) {

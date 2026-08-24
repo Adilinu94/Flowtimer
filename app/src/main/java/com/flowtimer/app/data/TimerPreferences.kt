@@ -67,12 +67,6 @@ class TimerPreferences(private val context: Context) {
         val DUCK_AUDIO_KEY = booleanPreferencesKey("duck_audio")
 
         /**
-         * v2 (Phase 11): library seeded at least once. Survives "Alle Daten
-         * löschen" — the flag only guards the one-time asset import.
-         */
-        val SEEDED_KEY = booleanPreferencesKey("seeded")
-
-        /**
          * v2 Auto-Modus (Phase 13/15): pick-up = log set + start rest,
          * put-down = "Set läuft". Off = manual buttons only.
          */
@@ -80,6 +74,25 @@ class TimerPreferences(private val context: Context) {
 
         /** v2 (UX-Prinzip 7): show the smart weight suggestion in sessions. */
         val SMART_SUGGESTION_KEY = booleanPreferencesKey("smart_suggestion")
+
+        /**
+         * v2 (Phase 13): per-exercise rest duration ("Restdauer pro Übung
+         * merken"). Stored as a single string of `id=seconds;id=seconds` —
+         * exercise ids are UUIDs (no ';' or '='), so the encoding is
+         * collision-free without a serialization dependency.
+         */
+        val REST_PER_EXERCISE_KEY = stringPreferencesKey("rest_per_exercise")
+
+        /** v2 (Settings): dark surface toggle. Off = the Kit-Light default. */
+        val DARK_MODE_KEY = booleanPreferencesKey("dark_mode")
+
+        /**
+         * v2 (Phase 15): persisted workout draft — `id:sets;id:sets` pairs in
+         * builder order plus the workout name. Exercise ids are UUIDs (no
+         * ';' ':' '='), so a simple encoding stays collision-free.
+         */
+        val PLAN_DRAFT_KEY = stringPreferencesKey("plan_draft")
+        val PLAN_NAME_KEY = stringPreferencesKey("plan_name")
     }
 
     val selectedPreset: Flow<Int> = context.dataStore.data.map { preferences ->
@@ -126,16 +139,22 @@ class TimerPreferences(private val context: Context) {
         preferences[DUCK_AUDIO_KEY] ?: true
     }
 
-    val seeded: Flow<Boolean> = context.dataStore.data.map { preferences ->
-        preferences[SEEDED_KEY] ?: false
-    }
-
     val autoMode: Flow<Boolean> = context.dataStore.data.map { preferences ->
         preferences[AUTO_MODE_KEY] ?: true
     }
 
     val smartSuggestion: Flow<Boolean> = context.dataStore.data.map { preferences ->
         preferences[SMART_SUGGESTION_KEY] ?: true
+    }
+
+    /** Per-exercise rest duration memory (exerciseId -> last rest seconds). */
+    val restPerExercise: Flow<Map<String, Int>> = context.dataStore.data.map { preferences ->
+        decodeRestMap(preferences[REST_PER_EXERCISE_KEY])
+    }
+
+    /** Dark mode toggle (Settings). Default false = light. */
+    val darkMode: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[DARK_MODE_KEY] ?: false
     }
 
     suspend fun saveSelectedPreset(seconds: Int) {
@@ -213,13 +232,6 @@ class TimerPreferences(private val context: Context) {
         }
     }
 
-    /** v2: marks the one-time library seed as done. */
-    suspend fun saveSeeded() {
-        context.dataStore.edit { preferences ->
-            preferences[SEEDED_KEY] = true
-        }
-    }
-
     /** v2 Auto-Modus toggle (pick-up logs + rests, put-down marks the set). */
     suspend fun saveAutoMode(enabled: Boolean) {
         context.dataStore.edit { preferences ->
@@ -233,4 +245,52 @@ class TimerPreferences(private val context: Context) {
             preferences[SMART_SUGGESTION_KEY] = enabled
         }
     }
+
+    /** Dark mode on/off. */
+    suspend fun saveDarkMode(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[DARK_MODE_KEY] = enabled
+        }
+    }
+
+    /** v2: remember the last rest duration chosen for an exercise. */
+    suspend fun saveRestForExercise(exerciseId: String, seconds: Int) {
+        context.dataStore.edit { preferences ->
+            val current = decodeRestMap(preferences[REST_PER_EXERCISE_KEY])
+            preferences[REST_PER_EXERCISE_KEY] = encodeRestMap(current + (exerciseId to seconds.coerceAtLeast(5)))
+        }
+    }
+
+    /** Phase 15 draft: `id:sets;id:sets` in builder order (empty string = empty). */
+    val planDraft: Flow<String> = context.dataStore.data.map { preferences ->
+        preferences[PLAN_DRAFT_KEY] ?: ""
+    }
+
+    /** Phase 15 draft workout name. */
+    val planName: Flow<String> = context.dataStore.data.map { preferences ->
+        preferences[PLAN_NAME_KEY] ?: ""
+    }
+
+    suspend fun savePlanDraft(draft: String, name: String) {
+        context.dataStore.edit { preferences ->
+            preferences[PLAN_DRAFT_KEY] = draft
+            preferences[PLAN_NAME_KEY] = name
+        }
+    }
 }
+
+/** Decode the `id=seconds;id=seconds` rest map (see REST_PER_EXERCISE_KEY). */
+fun decodeRestMap(raw: String?): Map<String, Int> {
+    if (raw.isNullOrBlank()) return emptyMap()
+    return raw.split(";").mapNotNull { entry ->
+        val eq = entry.indexOf('=')
+        if (eq <= 0) return@mapNotNull null
+        val id = entry.substring(0, eq)
+        val seconds = entry.substring(eq + 1).toIntOrNull()
+        if (id.isNotBlank() && seconds != null) id to seconds else null
+    }.toMap()
+}
+
+/** Encode the rest map to the `id=seconds;id=seconds` string. */
+fun encodeRestMap(map: Map<String, Int>): String =
+    map.entries.joinToString(";") { "${it.key}=${it.value}" }

@@ -94,4 +94,26 @@ class SessionEngineTest {
         val s = doneSet(start()).state // only 1 of 2 bench sets done
         assertThat(suggestNextWeight(s)).isEqualTo(60.0)
     }
+
+    @Test fun add_set_after_done_resumes_work_on_last_exercise() {
+        var s = start()
+        s = advanceFromRest(doneSet(s).state)  // bench set2
+        s = advanceFromRest(doneSet(s).state)  // curl set1
+        s = doneSet(s).state                    // curl set1 done -> DONE
+        assertThat(s.phase).isEqualTo(Phase.DONE)
+
+        val s2 = addSet(s)
+        assertThat(s2.phase).isEqualTo(Phase.WORK)
+        assertThat(s2.current.id).isEqualTo("curl")
+        assertThat(s2.current.sets).isEqualTo(2)
+        assertThat(s2.setNum).isEqualTo(2)
+        assertThat(s2.totalSets).isEqualTo(4)
+        assertThat(s2.curW).isEqualTo(30.0) // prefilled from last curl log
+        assertThat(s2.curR).isEqualTo(12)
+    }
+
+    @Test fun add_set_is_noop_when_not_done() {
+        val s = start()
+        assertThat(addSet(s)).isSameInstanceAs(s)
+    }
 }

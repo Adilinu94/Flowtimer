@@ -3,36 +3,109 @@ package com.flowtimer.app.ui.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * Flowtimer Kit-Light color tokens (see design/BRAND-SYSTEM.md, v1.1 Kit redesign).
- * Light blue surfaces with Accent Lime as the single signal color,
- * Near-Black ink for text and contrast surfaces. Light-only (D-51).
+ * Flowtimer Kit color tokens (see design/BRAND-SYSTEM.md, v1.1 Kit redesign).
+ * One neutral grey family + Accent Lime as the single signal color. Light is
+ * the default (D-51); a dark variant ships behind the Settings "Dark Mode"
+ * toggle. `FlowtimerColorScheme` is provided through [LocalFlowtimerColors];
+ * screens read it via the `FlowtimerColors` composable accessor so the same
+ * call site resolves light or dark automatically.
  */
-object FlowtimerColors {
-    // Kit palette (15 tokens)
-    val AccentLime = Color(0xFFDFFE24)
-    val LimeSoft = Color(0xFFE6FB5E)
-    val LimeSofter = Color(0xFFE2F68B)
-    val LightBlue = Color(0xFFB7D0F9)
-    val BlueWhite = Color(0xFFE3EBF5)
-    val BlueWhiteDeep = Color(0xFFDBE9FF)
-    val BlueWhiteSoft = Color(0xFFE9F2FF)
-    val BlueGrey = Color(0xFFA4B4CE)
-    val PureWhite = Color(0xFFFDFDFD)
-    val Ink = Color(0xFF0D0E10)
-    val InkSurface = Color(0xFF1B1B1B)
-    val InkSurfaceSoft = Color(0xFF1E1E1F)
-    val InkMuted = Color(0xFF5C6B87)
-    val GradientLime = Color(0xFFE6F940)
-    val GradientBlue = Color(0xFFE6F0FF)
-
+class FlowtimerColorScheme(
+    // Raw Kit tokens
+    val AccentLime: Color,
+    val LimeSoft: Color,
+    val LimeSofter: Color,
+    val LightBlue: Color,
+    val BlueWhite: Color,
+    val BlueWhiteDeep: Color,
+    val BlueWhiteSoft: Color,
+    val BlueGrey: Color,
+    val PureWhite: Color,
+    val Ink: Color,
+    val InkSurface: Color,
+    val InkSurfaceSoft: Color,
+    val InkMuted: Color,
+    val BentoInk: Color,
+    val GradientLime: Color,
+    val GradientBlue: Color,
     // Derived roles
-    val Background = LightBlue
-    val ScaffoldBackground = BlueWhite
-    val Surface = PureWhite
-    val ContrastSurface = InkSurface
-    val Primary = AccentLime
-    val OnPrimary = Ink
-    val TextPrimary = Ink
-    val TextSecondary = InkMuted
-    val Track = BlueGrey
-}
+    val Background: Color,
+    val ScaffoldBackground: Color,
+    val Surface: Color,
+    val ContrastSurface: Color,
+    val Primary: Color,
+    val OnPrimary: Color,
+    val TextPrimary: Color,
+    val TextSecondary: Color,
+    val Track: Color,
+    /** Whether this scheme is the dark variant (component branching). */
+    val isDark: Boolean,
+)
+
+/**
+ * Kit-Light palette (default, D-51). Light blue surfaces, near-black ink,
+ * lime accent. All darks are one neutral grey family (#1D1D1D) — no warm/cool
+ * mixing (anti-slop "one grey family").
+ */
+val LightFlowtimerColors = FlowtimerColorScheme(
+    AccentLime = Color(0xFFDFFE24),
+    LimeSoft = Color(0xFFE6FB5E),
+    LimeSofter = Color(0xFFE2F68B),
+    LightBlue = Color(0xFFB7D0F9),
+    BlueWhite = Color(0xFFE3EBF5),
+    BlueWhiteDeep = Color(0xFFDBE9FF),
+    BlueWhiteSoft = Color(0xFFE9F2FF),
+    BlueGrey = Color(0xFFA4B4CE),
+    PureWhite = Color(0xFFFDFDFD),
+    Ink = Color(0xFF0D0E10),
+    InkSurface = Color(0xFF1D1D1D),
+    InkSurfaceSoft = Color(0xFF1D1D1D),
+    InkMuted = Color(0xFF5C6B87),
+    BentoInk = Color(0xFF1D1D1D),
+    GradientLime = Color(0xFFE6F940),
+    GradientBlue = Color(0xFFE6F0FF),
+    Background = Color(0xFFB7D0F9),
+    ScaffoldBackground = Color(0xFFE3EBF5),
+    Surface = Color(0xFFFDFDFD),
+    ContrastSurface = Color(0xFF1D1D1D),
+    Primary = Color(0xFFDFFE24),
+    OnPrimary = Color(0xFF0D0E10),
+    TextPrimary = Color(0xFF0D0E10),
+    TextSecondary = Color(0xFF5C6B87),
+    Track = Color(0xFFA4B4CE),
+    isDark = false,
+)
+
+/**
+ * Dark palette. Same neutral grey family (near-neutral surfaces), lime accent
+ * unchanged, primary text flips to light. `PureWhite` stays literal white for
+ * text on the #1D1D1D bento boxes; card surfaces use `Surface` instead.
+ */
+val DarkFlowtimerColors = FlowtimerColorScheme(
+    AccentLime = Color(0xFFDFFE24),
+    LimeSoft = Color(0xFFE6FB5E),
+    LimeSofter = Color(0xFFE2F68B),
+    LightBlue = Color(0xFF0E0F11),
+    BlueWhite = Color(0xFF1B1D20),
+    BlueWhiteDeep = Color(0xFF232529),
+    BlueWhiteSoft = Color(0xFF181A1E),
+    BlueGrey = Color(0xFF64718A),
+    PureWhite = Color(0xFFFDFDFD),
+    Ink = Color(0xFFE9EDF3),
+    InkSurface = Color(0xFF16181C),
+    InkSurfaceSoft = Color(0xFF1E2025),
+    InkMuted = Color(0xFF98A4B8),
+    BentoInk = Color(0xFF1D1D1D),
+    GradientLime = Color(0xFFE6F940),
+    GradientBlue = Color(0xFF121417),
+    Background = Color(0xFF0E0F11),
+    ScaffoldBackground = Color(0xFF1B1D20),
+    Surface = Color(0xFF16181C),
+    ContrastSurface = Color(0xFF1D1D1D),
+    Primary = Color(0xFFDFFE24),
+    OnPrimary = Color(0xFF0D0E10),
+    TextPrimary = Color(0xFFE9EDF3),
+    TextSecondary = Color(0xFF98A4B8),
+    Track = Color(0xFF3A4353),
+    isDark = true,
+)

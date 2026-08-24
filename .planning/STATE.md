@@ -1,17 +1,17 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.1
-milestone_name: „Dashboard, Historie & Kit-Redesign"
-status: "Phase 5 erforscht + geplant; nächste Aktion: /gsd-execute-phase 5"
-stopped_at: Completed 04-02-PLAN.md
-last_updated: "2026-08-16T19:53:48.460Z"
-last_activity: 2026-08-16
+milestone: v2.0
+milestone_name: "Trainings-Tracking"
+status: "Phase 11–14 abgeschlossen (off-book; Unit-Tests 33/33 grün + Build grün); Phase 14 Verlauf: PR-Liste + Targets + Session-Detail (neues Modell); Phase 13/14 On-Device-UAT ausstehend; nächste Aktion: Phase 15"
+stopped_at: Phase 14 implemented (build + unit tests green)
+last_updated: "2026-08-19T15:10:00.000Z"
+last_activity: 2026-08-19
 progress:
   total_phases: 6
-  completed_phases: 6
-  total_plans: 17
-  completed_plans: 18
-  percent: 100
+  completed_phases: 3
+  total_plans: 0
+  completed_plans: 0
+  percent: 50
 ---
 
 # Project State
@@ -25,10 +25,18 @@ See: .planning/PROJECT.md (updated 2026-08-15)
 
 ## Current Position
 
-Phase: 9
-Plan: Not started
-Status: Phase 5 erforscht + geplant; nächste Aktion: /gsd-execute-phase 5
-Last activity: 2026-08-16
+Phase: 14
+Plan: off-book (keine GSD-PLAN-Artifakte für 11–16; Code direkt implementiert)
+Status: Phase 11–14 abgeschlossen; Unit-Tests 33/33 grün; Build grün; On-Device-UAT (Phase 13 Sensor/Notification/Auto-Modus + Phase 14 Verlauf) ausstehend
+Last activity: 2026-08-19
+
+**Hinweis:** Phasen 11–16 wurden ohne die üblichen .planning/phases/<n>-PLAN.md-Artifakte
+implementiert (off-book). Der Bauplan `milestones/v2.0-BAUPLAN.md` ist die Planquelle.
+
+**Richtungswechsel (2026-08-19, Nutzer):** Bauplan-Entscheidung #5 (gefilterter Dataset-Seed
+~970 Übungen) ist REVERSED. Kein Seed, keine Medien (GIFs/Thumbnails), kein Coil — der Nutzer
+legt eigene Übungen an (Name + Muskelgruppe in Deutsch, Anlegen + Löschen). Bauplan
+nachgezogen am 2026-08-19.
 
 ## Performance Metrics
 
@@ -96,4 +104,7 @@ Resume file: None
 
 ## Operator Next Steps
 
-- Execute phase 5 with /gsd-execute-phase 5 (starts with 05-01: Room-Schema sessions/sets)
+- Phase 13/14 On-Device-UAT: Manual-Flow + Auto-Modus + Notification (Phase 13); Verlauf PR-Liste, Targets (Anlegen/Progress/Löschen), Session-Detail (Phase 14)
+- Danach Phase 15 (Builder + Settings: Workout bauen/Reihenfolge/Set-Stepper, Auto-Modus-Toggle, „Alle Daten löschen")
+- Notizen: Quick-Log default = 3 Sätze; Restdauer pro Übung via DataStore; Ziel-Anlage minimal (Gewicht + Wochen) auf Übungsdetail; set_logs bleiben bei Session-Löschung bestehen (kanonische PR-Quelle)
+- Ggf. Phase-11..14-PLAN-Artifakte nachpflegen oder off-book-Workflow explizit fortsetzen

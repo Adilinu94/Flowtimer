@@ -39,6 +39,27 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
         const val ACTION_STOP = "com.flowtimer.app.action.STOP"
     }
 
+    /**
+     * Phase 13: when a training-session controller is attached, the engine
+     * delegates set-completion / rest-skip semantics to it instead of firing
+     * its own legacy (exercise-less) recording events. The engine keeps the
+     * rest countdown, motion detection and the foreground-service/notification;
+     * the controller owns exercise/weight/reps/PR and emits the write-ahead
+     * recording itself via [emitTrainingEvent].
+     */
+    interface TrainingListener {
+        /** Phone put down — auto-mode "Set läuft". */
+        fun onSetStarted()
+
+        /** A set completed: sensor pick-up (auto) or manual next-set. */
+        fun onSetCompleted(trigger: TriggerSource)
+
+        /** Rest skipped (notification "Nächster Satz"/"Skip" during rest). */
+        fun onSkipRest()
+    }
+
+    var trainingListener: TrainingListener? = null
+
     private val preferences = TimerPreferences(context)
 
     private val _state = MutableStateFlow(TimerState())
@@ -241,12 +262,22 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
     }
 
     fun skip() {
-        reset()
+        if (trainingListener != null) {
+            trainingListener?.onSkipRest()
+        } else {
+            reset()
+        }
     }
 
     fun nextSet() {
         tickJob?.cancel()
         val current = _state.value
+        // Phase 13: in a training session the notification "Nächster Satz"
+        // means "skip the rest" — the controller owns the set semantics.
+        if (current.sessionActive && trainingListener != null) {
+            trainingListener?.onSkipRest()
+            return
+        }
         // Recording: manual set completion (rest skipped / no put-down for
         // this set index). Suppressed when invoked from the sensor path.
         if (current.sessionActive && !suppressNextSetEmit) {
@@ -345,6 +376,7 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
         // Recording: the set start timestamp feeds SetCompleted.
         lastSetStartedAt = System.currentTimeMillis()
         _state.update { it.copy(setInProgress = true) }
+        trainingListener?.onSetStarted()
     }
 
     /**
@@ -355,14 +387,19 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
     fun onSetFinished() {
         _state.update { it.copy(setInProgress = false) }
         if (_state.value.sessionActive) {
-            // Recording: sensor-completed set fires before nextSet() resets
-            // anything; the suppress flag stops nextSet() from double-firing
-            // the same completion as MANUAL.
-            emitSetCompleted(TriggerSource.SENSOR)
-            suppressNextSetEmit = true
-            nextSet()
-            suppressNextSetEmit = false
-            start()
+            if (trainingListener != null) {
+                // Phase 13: the training controller owns set semantics.
+                trainingListener?.onSetCompleted(TriggerSource.SENSOR)
+            } else {
+                // Recording: sensor-completed set fires before nextSet() resets
+                // anything; the suppress flag stops nextSet() from double-firing
+                // the same completion as MANUAL.
+                emitSetCompleted(TriggerSource.SENSOR)
+                suppressNextSetEmit = true
+                nextSet()
+                suppressNextSetEmit = false
+                start()
+            }
         }
     }
 
@@ -391,14 +428,16 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
      */
     fun startSession() {
         if (_state.value.sessionActive) return
-        // Recording: write-ahead session start fires after the guard and
-        // before motion detection begins; trackers reset for the new session.
-        emit(
-            SessionStarted(
-                timestamp = System.currentTimeMillis(),
-                presetSeconds = _state.value.selectedPreset,
-            ),
-        )
+        // Phase 13: a training controller emits its own SessionStarted (with
+        // the workout name) via emitTrainingEvent — skip the legacy one.
+        if (trainingListener == null) {
+            emit(
+                SessionStarted(
+                    timestamp = System.currentTimeMillis(),
+                    presetSeconds = _state.value.selectedPreset,
+                ),
+            )
+        }
         lastSetStartedAt = null
         lastRestStartedAt = null
         lastRestTarget = 0
@@ -415,7 +454,8 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
         // Recording: FINALIZE before any state reset (P-5-3). endSession is
         // idempotent — the guard keeps a stray second call from finalizing
         // nothing; the recorder drops events without an open session anyway.
-        if (_state.value.sessionActive) {
+        // Phase 13: a training controller emits its own SessionEnded.
+        if (_state.value.sessionActive && trainingListener == null) {
             emit(SessionEnded(timestamp = System.currentTimeMillis()))
         }
         motionDetector?.stop()
@@ -429,6 +469,7 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
                 overtimeSeconds = 0,
                 remainingSeconds = it.selectedPreset,
                 targetEndElapsed = null,
+                restLabel = null,
             )
         }
         // D-38: stop the foreground service via its self-stop path. A direct
@@ -447,7 +488,42 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
 
     fun stop() {
         tickJob?.cancel()
-        _state.update { it.copy(phase = TimerPhase.Idle, overtimeSeconds = 0, targetEndElapsed = null) }
+        _state.update {
+            it.copy(phase = TimerPhase.Idle, overtimeSeconds = 0, targetEndElapsed = null, restLabel = null)
+        }
+    }
+
+    /**
+     * Phase 13: start a rest countdown of [seconds] without changing the saved
+     * preset. [label] (exercise name) is shown in the notification while this
+     * rest runs. The engine's own tick + background service/notification path
+     * is reused unchanged.
+     */
+    fun startRest(seconds: Int, label: String? = null) {
+        tickJob?.cancel()
+        _state.update {
+            it.copy(
+                phase = TimerPhase.Idle,
+                remainingSeconds = seconds,
+                overtimeSeconds = 0,
+                // Note: selectedPreset stays untouched so the global saved
+                // preset (legacy Timer tab) is not polluted by a session's
+                // per-exercise rest value.
+                targetEndElapsed = null,
+                restLabel = label,
+            )
+        }
+        resume()
+    }
+
+    /**
+     * Phase 13: emit a training recording event through the same session
+     * channel the SessionRecorder consumes — the single write path stays in
+     * FlowtimerApp, so training events reach the recorder identically to the
+     * legacy flow.
+     */
+    fun emitTrainingEvent(event: SessionEvent) {
+        emit(event)
     }
 
     /**

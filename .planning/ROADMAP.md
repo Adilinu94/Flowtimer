@@ -33,10 +33,10 @@ Voller Phasen-Verlauf (Goals, Success Criteria, Decisions): siehe
 
 Detaillierter Bauplan: [.planning/milestones/v2.0-BAUPLAN.md](./milestones/v2.0-BAUPLAN.md)
 
-- [ ] **Phase 11: Daten + Domain** — Schema v2 (exercises/set_logs/sessions/session_sets/targets), gefilterter Seed (~970, ohne Bodyweight/Cardio), PR/Streak/WeekAgg/Session-Engine + Tests
-- [ ] **Phase 12: Übungsliste + Detail** — Suche + Muskel-Filter, Duotone-GIFs (Top 30) + Thumbnails, PR-Badges, Cues
-- [ ] **Phase 13: Session** — Gewicht/Wdh-Stepper, PR live, Rest-Timer (Service/Notification), Auto-Modus (A)
-- [ ] **Phase 14: Verlauf/Progress** — PRs, Targets, Wochenziel-Ring, Streak, Historie (ohne Volume-Chart)
+- [x] **Phase 11: Daten + Domain** — Schema v3 (exercises/set_logs/sessions/session_sets/targets), KEIN Seed (Übung = Name + Muskelgruppe), PR/Streak/WeekAgg/Session-Engine + Tests (29 grün) — abgeschlossen 2026-08-19
+- [x] **Phase 12: Übungsliste + Detail** — Suche + Muskel-Filter (deutsch), eigene Übungen anlegen/löschen, PR-Badges — implementiert + On-Device-UAT grün
+- [x] **Phase 13: Session** — Gewicht/Wdh-Stepper, PR live, Rest-Timer (Service/Notification), Auto-Modus (A) — implementiert + Build/33 Tests grün (On-Device-UAT ausstehend)
+- [x] **Phase 14: Verlauf/Progress** — PRs, Targets, Wochenziel-Ring, Streak, Historie (ohne Volume-Chart) — implementiert + Build/33 Tests grün (On-Device-UAT ausstehend)
 - [ ] **Phase 15: Builder + Settings** — Reihenfolge/Set-Stepper, Auto-Modus-Toggle, „Alle Daten löschen"
 - [ ] **Phase 16: Polish + QA** — Bento/Glass/#1D1D1D-Kontrast vereinheitlichen, End-QA, kein Alt-Code-Rest
 
@@ -194,9 +194,9 @@ Detaillierter Bauplan: [.planning/milestones/v2.0-BAUPLAN.md](./milestones/v2.0-
 | 7. Dashboard & Verlauf | v1.1 | 2/2 | Complete    | 2026-08-16 |
 | 8. Onboarding & Permissions | v1.1 | 1/1 | Complete    | 2026-08-16 |
 | 9. Release-Polish | v1.1 | 2/1 | Complete    | 2026-08-16 |
-| 11. Daten + Domain | v2.0 | 0/0 | Not started | — |
-| 12. Übungsliste + Detail | v2.0 | 0/0 | Not started | — |
-| 13. Session | v2.0 | 0/0 | Not started | — |
-| 14. Verlauf/Progress | v2.0 | 0/0 | Not started | — |
+| 11. Daten + Domain | v2.0 | 0/0 | Complete | 2026-08-19 |
+| 12. Übungsliste + Detail | v2.0 | 0/0 | Complete | 2026-08-19 |
+| 13. Session | v2.0 | 0/0 | Complete | 2026-08-19 |
+| 14. Verlauf/Progress | v2.0 | 0/0 | Complete | 2026-08-19 |
 | 15. Builder + Settings | v2.0 | 0/0 | Not started | — |
 | 16. Polish + QA | v2.0 | 0/0 | Not started | — |

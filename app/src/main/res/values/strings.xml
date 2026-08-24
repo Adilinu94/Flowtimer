@@ -26,8 +26,11 @@
     <string name="timer_stat_rest">Rest</string>
     <string name="tab_timer">Timer</string>
     <string name="tab_history">Verlauf</string>
+    <string name="tab_home">Heute</string>
+    <string name="tab_build">Builder</string>
+    <string name="tab_progress">Fortschritt</string>
     <string name="history_empty_title">Noch keine Sessions</string>
-    <string name="history_empty_body">Starte auf dem Timer-Tab deine erste Session — nach dem Beenden erscheint sie hier in deiner Übersicht.</string>
+    <string name="history_empty_body">Starte dein erstes Training über eine Übung — Sätze, Sessions und Fortschritte erscheinen dann hier.</string>
     <string name="summary_title">Session abgeschlossen</string>
     <string name="summary_duration">Dauer</string>
     <string name="summary_sets">Sätze</string>
@@ -44,6 +47,20 @@
     <string name="dashboard_total_sessions">Sessions</string>
     <string name="dashboard_streak">Streak</string>
     <string name="dashboard_empty_stats">Starte eine Session — deine Statistiken erscheinen nach dem ersten Workout.</string>
+    <!-- V2.1 M6: Verlauf-Metrics (design/V2.1-STAGE-MOTION-REDESIGN.md Teil F1) -->
+    <string name="dashboard_streak_day">Tag</string>
+    <string name="dashboard_streak_days">Tage</string>
+    <string name="dashboard_best_streak">Beste: %1$d</string>
+    <string name="dashboard_row_workouts">Workouts gesamt</string>
+    <string name="dashboard_row_avg_rest">Ø Pause</string>
+    <string name="dashboard_row_volume">Volumen gesamt</string>
+    <string name="dashboard_row_avg_duration">Ø Dauer</string>
+    <string name="dashboard_row_overtime">Überzeit</string>
+    <string name="dashboard_weeks_8">Wochen 8</string>
+    <string name="dashboard_week_sessions_a11y">%1$d Sessions diese Woche</string>
+    <string name="dashboard_weekday_session_a11y">%1$s · Session</string>
+    <string name="dashboard_streak_a11y">Streak: %1$d Tage, beste Serie %2$d Tage</string>
+    <string name="dashboard_weekbar_a11y">Woche ab %1$s: %2$d Sessions</string>
     <string name="history_list_header">Sessions</string>
     <string name="history_card_line">%1$d Sätze · %2$s · Ø %3$d s</string>
     <string name="history_delete">Session löschen</string>
@@ -76,4 +93,106 @@
     <string name="settings_sound_enabled_hint">Aus: nur Vibration, kein Ton.</string>
     <string name="settings_duck_audio">Andere Audio-Apps leiser</string>
     <string name="settings_duck_audio_hint">Beim Alarm werden laufende Musik/Apps kurz leiser gestellt.</string>
+    <string name="settings_appearance">Darstellung</string>
+    <string name="settings_dark_mode">Dark Mode</string>
+    <string name="settings_dark_mode_hint">Dunkle Oberfläche für schlechte Lichtverhältnisse.</string>
+    <!-- Phase 12: Übungsliste + Detail -->
+    <string name="tab_exercises">Übungen</string>
+    <string name="exercises_title">Übungen</string>
+    <string name="exercises_search_hint">Übung suchen…</string>
+    <string name="exercises_clear_search">Suche löschen</string>
+    <string name="exercises_empty">Keine Übungen gefunden</string>
+    <string name="exercise_pr_badge">PR %1$s kg × %2$d Wdh</string>
+    <string name="exercise_best">Bestleistung</string>
+    <string name="exercise_e1rm">e1RM %1$d kg</string>
+    <string name="exercise_last">Zuletzt: %1$s kg × %2$d</string>
+    <string name="exercise_no_logs">Noch keine Einträge — starte deinen ersten Satz.</string>
+    <!-- v2 custom exercises (create/delete) -->
+    <string name="exercise_create_title">Übung anlegen</string>
+    <string name="exercise_name_label">Name</string>
+    <string name="exercise_muscle_label">Muskelgruppe</string>
+    <string name="exercise_create_confirm">Anlegen</string>
+    <string name="exercise_create_cancel">Abbrechen</string>
+    <string name="exercise_delete">Übung löschen</string>
+    <string name="exercise_delete_title">Übung löschen?</string>
+    <string name="exercise_delete_body">„%1$s“ wird dauerhaft entfernt.</string>
+    <string name="exercise_delete_confirm">Löschen</string>
+    <string name="exercise_delete_cancel">Abbrechen</string>
+    <string name="exercises_empty_title">Noch keine Übungen</string>
+    <string name="exercises_empty_body">Lege deine erste Übung an – Name und Muskelgruppe genügen.</string>
+    <!-- Phase 13: Session -->
+    <string name="training_start">Training starten</string>
+    <string name="session_weight">Gewicht</string>
+    <string name="session_kg">kg</string>
+    <string name="session_reps">Wiederholungen</string>
+    <string name="session_reps_unit">Wdh</string>
+    <string name="session_log_set">Satz loggen</string>
+    <string name="session_auto_hint">Handy ablegen = Set läuft · aufheben = Satz loggen</string>
+    <string name="session_rest_title">Rest</string>
+    <string name="session_next_set">Nächster Satz: %1$s kg × %2$d</string>
+    <string name="session_skip_rest">Rest überspringen</string>
+    <string name="session_done_title">Session abgeschlossen</string>
+    <string name="session_add_set">Weiteren Satz hinzufügen</string>
+    <string name="session_pr_celebrate">PR! %1$s — %2$s</string>
+    <string name="session_volume">Volumen</string>
+    <string name="session_set_counter">Set %1$d / %2$d</string>
+    <string name="session_pr_live">PR %1$s kg</string>
+    <!-- V2.1 Stage & Motion: Rest-/Finish-Bühne -->
+    <string name="session_phase_rest">Rest</string>
+    <string name="session_phase_over">Über</string>
+    <string name="session_nudge_minus">15 Sekunden abziehen</string>
+    <string name="session_nudge_plus">30 Sekunden dazugeben</string>
+    <string name="session_set_a11y">Satz %1$d von %2$d</string>
+    <string name="session_pr_card_label">Neuer Rekord</string>
+    <string name="session_done_subtitle">%1$s · %2$d Sätze</string>
+    <string-array name="session_done_headlines">
+        <item>Stark. Fertig.</item>
+        <item>Das sitzt.</item>
+        <item>Sätze im Sack.</item>
+        <item>Geschafft. Sauber.</item>
+    </string-array>
+    <!-- Phase 14: Verlauf/Progress -->
+    <string name="history_pr_header">Bestleistungen</string>
+    <string name="history_pr_sub">%1$s · %2$s</string>
+    <string name="history_targets_header">Ziele</string>
+    <string name="history_target_progress">%1$s kg → %2$s kg × %3$d</string>
+    <string name="history_target_delete">Ziel löschen</string>
+    <string name="target_delete_title">Ziel löschen?</string>
+    <string name="target_delete_body">Das Ziel für „%1$s“ wird entfernt.</string>
+    <string name="history_detail_prs">PRs</string>
+    <string name="history_detail_empty">Keine Sätze in dieser Session</string>
+    <string name="history_detail_unnamed_set">Satz %1$d</string>
+    <string name="history_detail_set_line">Set %1$d · Ziel %2$d s · Ist %3$d s · %4$s</string>
+    <string name="history_detail_pr">PR</string>
+    <string name="target_create">Ziel setzen</string>
+    <string name="target_start">Start: %1$s kg</string>
+    <string name="target_kg_label">Zielgewicht (kg)</string>
+    <string name="target_reps_label">Zielwiederholungen</string>
+    <string name="target_create_confirm">Anlegen</string>
+    <string name="dialog_confirm">Übernehmen</string>
+    <!-- Phase 15: Builder -->
+    <string name="builder_title">Workout bauen</string>
+    <string name="builder_name_hint">Name des Workouts (optional)</string>
+    <string name="builder_sets_label">Sätze:</string>
+    <string name="builder_sets_minus">Einen Satz weniger</string>
+    <string name="builder_sets_plus">Einen Satz mehr</string>
+    <string name="builder_move_up">Übung nach oben schieben</string>
+    <string name="builder_move_down">Übung nach unten schieben</string>
+    <string name="builder_remove">Aus dem Workout entfernen</string>
+    <string name="builder_add_exercise">Übung hinzufügen</string>
+    <string name="builder_empty_title">Noch keine Übung im Plan</string>
+    <string name="builder_empty_body">Stelle dein Workout zusammen — Reihenfolge und Satzanzahl legst du hier fest.</string>
+    <string name="builder_pick_title">Übungen auswählen</string>
+    <string name="builder_in_plan">Im Plan</string>
+    <string name="builder_done">Fertig</string>
+    <string name="builder_summary">%1$d Übungen · %2$d Sätze</string>
+    <!-- Phase 15: Settings -->
+    <string name="settings_training">Training</string>
+    <string name="settings_auto_mode">Auto-Modus</string>
+    <string name="settings_auto_mode_hint">Handy aufheben = Satz loggen + Rest startet. Aus: alles per Buttons.</string>
+    <string name="settings_delete_data">Alle Daten löschen</string>
+    <string name="settings_delete_data_hint">Löscht alle Übungen, Sessions und Ziele endgültig.</string>
+    <string name="settings_delete_first">Wirklich löschen?</string>
+    <string name="settings_delete_second">Endgültig löschen</string>
+    <string name="settings_delete_done">Daten gelöscht</string>
 </resources>

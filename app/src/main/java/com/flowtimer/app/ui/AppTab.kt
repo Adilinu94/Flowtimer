@@ -10,21 +10,19 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -35,17 +33,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flowtimer.app.FlowtimerApp
 import com.flowtimer.app.R
 import com.flowtimer.app.data.SoundStore
 import com.flowtimer.app.service.RestFeedback
+import com.flowtimer.app.ui.builder.BuilderScreen
 import com.flowtimer.app.ui.components.GlassSurface
 import com.flowtimer.app.ui.history.HistoryScreen
 import com.flowtimer.app.ui.components.LocalGlassBackdrop
@@ -54,32 +55,42 @@ import com.flowtimer.app.ui.theme.AmbientBackground
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
 import com.flowtimer.app.ui.theme.FlowtimerTypography
-import com.flowtimer.app.ui.timer.TimerScreen
+import com.flowtimer.app.data.recording.FREE_TRAINING
+import com.flowtimer.app.ui.exercises.ExerciseDetailScreen
+import com.flowtimer.app.ui.exercises.ExercisesScreen
+import com.flowtimer.app.ui.home.HomeScreen
+import com.flowtimer.app.ui.session.SessionScreen
 import com.flowtimer.app.ui.timer.TimerViewModel
 import com.flowtimer.app.ui.timer.TimerViewModelFactory
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 
-enum class AppTab { Timer, History, Settings }
+enum class AppTab { Home, Exercises, Build, Progress }
 
 /**
- * App root (v1.1 glass redesign): the ambient gradient plus all screens
- * live in one layer captured by the app-wide LayerBackdrop; every glass
- * surface samples it via [GlassSurface]. Since 06-02 the floating nav
- * pill hosts three tabs (Timer, Verlauf, Einstellungen — the gear icon is
- * gone) and collapses by default: a swipe up on the bottom edge reveals
- * it with a slide-in, a swipe down hides it again. Taps pass through the
- * swipe zone, so the timer button stays clickable.
+ * App root — GetFitPro-style tab shell in the Flowtimer design. Four tabs
+ * (Home / Exercises / Build / Progress) hosted in an always-visible glass
+ * bottom bar; Home is the start tab. Exercise detail, the guided session and
+ * settings are full-screen routes/overlays above the bar. The legacy timer
+ * tab is gone; its engine lives on behind the session + settings screens.
  */
 @Composable
 fun AppRoot() {
-    var tab by rememberSaveable { mutableStateOf(AppTab.Timer) }
-    var navVisible by rememberSaveable { mutableStateOf(false) }
+    var tab by rememberSaveable { mutableStateOf(AppTab.Home) }
+    var detailExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
+    var sessionExerciseIds by remember { mutableStateOf<List<String>?>(null) }
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
 
-    // F-5: Back on a non-timer tab returns to the timer tab instead of
-    // exiting the app while a session is running.
-    BackHandler(enabled = tab != AppTab.Timer) {
-        tab = AppTab.Timer
+    // Back priority: session > detail > settings > non-Home tab.
+    BackHandler(
+        enabled = sessionExerciseIds != null || detailExerciseId != null || settingsOpen || tab != AppTab.Home,
+    ) {
+        when {
+            sessionExerciseIds != null -> sessionExerciseIds = null
+            detailExerciseId != null -> detailExerciseId = null
+            settingsOpen -> settingsOpen = false
+            else -> tab = AppTab.Home
+        }
     }
 
     val backdrop = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
@@ -89,76 +100,96 @@ fun AppRoot() {
     }
 
     CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                // UAT: a vertical swipe anywhere on the screen toggles the nav
-                // pill. Placed on the root (ancestor), it only sees drags the
-                // child content has NOT consumed — taps, buttons and scrolls
-                // keep working; an up/down swipe on the non-scrollable timer
-                // surface reveals or hides the bar.
-                .pointerInput(Unit) {
-                    detectVerticalDragGestures { change, dragAmount ->
-                        change.consume()
-                        if (dragAmount < 0) navVisible = true
-                        if (dragAmount > 0) navVisible = false
-                    }
-                },
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
             if (backdrop != null) {
-                // The recorded layer contains ONLY the ambient gradient — glass
-                // surfaces sample it from anywhere in the layout without the
-                // self-referencing render recursion that crashes libhwui when
-                // they sit inside the recorded subtree.
                 Box(modifier = Modifier.fillMaxSize().layerBackdrop(backdrop)) {
                     AmbientBackground(modifier = Modifier.matchParentSize())
                 }
             } else {
                 AmbientBackground(modifier = Modifier.matchParentSize())
             }
-            Box(
+
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .statusBarsPadding()
-                    // Constant bottom clearance: the nav pill is a pure overlay,
-                    // so revealing it must NOT push the content up. Only the system
-                    // gesture bar plus a small gap is reserved — the pill floats
-                    // over the content when shown instead of shrinking the viewport.
-                    .navigationBarsPadding()
-                    .padding(bottom = 24.dp),
+                    .statusBarsPadding(),
             ) {
-                when (tab) {
-                    AppTab.Timer -> TimerScreen()
-                    AppTab.History -> HistoryScreen()
-                    AppTab.Settings -> SettingsTab()
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                ) {
+                    val detailId = detailExerciseId
+                    val sessionIds = sessionExerciseIds
+                    when {
+                        sessionIds != null -> SessionScreen(
+                            exerciseIds = sessionIds,
+                            sessionName = FREE_TRAINING,
+                            onExit = { sessionExerciseIds = null },
+                        )
+
+                        detailId != null -> ExerciseDetailScreen(
+                            exerciseId = detailId,
+                            onBack = { detailExerciseId = null },
+                            onStartSession = { id ->
+                                detailExerciseId = null
+                                sessionExerciseIds = listOf(id)
+                            },
+                        )
+
+                        else -> when (tab) {
+                            AppTab.Home -> HomeScreen(
+                                onOpenExercise = { detailExerciseId = it },
+                                onGoExercises = { tab = AppTab.Exercises },
+                                onOpenSettings = { settingsOpen = true },
+                            )
+
+                            AppTab.Exercises -> ExercisesScreen(onOpenExercise = { detailExerciseId = it })
+                            AppTab.Build -> BuilderScreen(onStartSession = { ids, _ ->
+                                sessionExerciseIds = ids
+                            })
+                            AppTab.Progress -> HistoryScreen()
+                        }
+                    }
+                }
+
+                // The bar hides on detail/session so those routes render
+                // full-bleed above it, matching GetFitPro's overlay behavior.
+                if (detailExerciseId == null && sessionExerciseIds == null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        GlassNavPill(
+                            selected = tab,
+                            onSelect = { tab = it },
+                        )
+                    }
                 }
             }
 
+            // Settings overlay (full screen, above the bar) — a dark scrim
+            // dims the Home screen so it never shows through behind the panel.
             AnimatedVisibility(
-                visible = navVisible,
+                visible = settingsOpen,
                 enter = slideInVertically { it },
                 exit = slideOutVertically { it },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(bottom = 20.dp),
+                modifier = Modifier.fillMaxSize(),
             ) {
-                GlassNavPill(
-                    selected = tab,
-                    onSelect = { tab = it },
-                )
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f))) {
+                    SettingsOverlay(onClose = { settingsOpen = false })
+                }
             }
-
         }
     }
 }
 
-/**
- * Settings tab content (06-02): the former gear overlay, now with its own
- * launchers and the shared engine-backed view model.
- */
+/** Settings as a full-screen overlay (GetFitPro-style) with a back header. */
 @Composable
-private fun SettingsTab() {
+private fun SettingsOverlay(onClose: () -> Unit) {
     val context = LocalContext.current
     val app = context.applicationContext as FlowtimerApp
     val viewModel: TimerViewModel = viewModel(
@@ -170,6 +201,8 @@ private fun SettingsTab() {
     val vibrationDurationMs by viewModel.vibrationDurationMs.collectAsStateWithLifecycle()
     val soundEnabled by viewModel.soundEnabled.collectAsStateWithLifecycle()
     val duckAudio by viewModel.duckAudio.collectAsStateWithLifecycle()
+    val darkMode by app.timerPreferences.darkMode.collectAsStateWithLifecycle(initialValue = false)
+    val autoMode by app.timerPreferences.autoMode.collectAsStateWithLifecycle(initialValue = true)
     val soundUri by app.timerEngine.soundUri.collectAsStateWithLifecycle()
 
     val systemSoundLauncher = rememberLauncherForActivityResult(
@@ -185,8 +218,6 @@ private fun SettingsTab() {
     val customSoundLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent(),
     ) { uri ->
-        // POL-02: SoundStore replaces the previously imported chime instead
-        // of accumulating copies in filesDir/sounds.
         uri?.let { src ->
             SoundStore.import(context, src)?.let { imported ->
                 viewModel.selectSound(imported.toString())
@@ -222,12 +253,20 @@ private fun SettingsTab() {
         onVibrationPreview = { durationMs ->
             RestFeedback.previewVibration(context, durationMs.toLong())
         },
+        darkMode = darkMode,
+        onDarkModeChanged = app::setDarkMode,
+        autoMode = autoMode,
+        onAutoModeChanged = app::setAutoMode,
+        onDeleteAllData = app::deleteAllTrainingData,
+        modifier = Modifier.background(FlowtimerColors.ScaffoldBackground),
+        onBack = onClose,
     )
 }
 
 /**
- * Floating glass bottom navigation (v1.1): three items in one glass pill;
- * the selected item is an ink pill for contrast.
+ * Always-visible glass bottom navigation pill. Four labeled items; the
+ * selected item sits on an ink pill with lime icon + label (Flowtimer
+ * accent), the rest stay muted.
  */
 @Composable
 private fun GlassNavPill(
@@ -241,26 +280,12 @@ private fun GlassNavPill(
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            NavItem(
-                iconRes = R.drawable.ic_tab_timer,
-                label = stringResource(R.string.tab_timer),
-                selected = selected == AppTab.Timer,
-                onClick = { onSelect(AppTab.Timer) },
-            )
-            NavItem(
-                iconRes = R.drawable.ic_tab_history,
-                label = stringResource(R.string.tab_history),
-                selected = selected == AppTab.History,
-                onClick = { onSelect(AppTab.History) },
-            )
-            NavItem(
-                iconRes = R.drawable.ic_settings,
-                label = stringResource(R.string.settings_title),
-                selected = selected == AppTab.Settings,
-                onClick = { onSelect(AppTab.Settings) },
-            )
+            NavItem(R.drawable.ic_tab_home, stringResource(R.string.tab_home), selected == AppTab.Home) { onSelect(AppTab.Home) }
+            NavItem(R.drawable.ic_tab_exercises, stringResource(R.string.tab_exercises), selected == AppTab.Exercises) { onSelect(AppTab.Exercises) }
+            NavItem(R.drawable.ic_tab_build, stringResource(R.string.tab_build), selected == AppTab.Build) { onSelect(AppTab.Build) }
+            NavItem(R.drawable.ic_tab_progress, stringResource(R.string.tab_progress), selected == AppTab.Progress) { onSelect(AppTab.Progress) }
         }
     }
 }
@@ -272,32 +297,21 @@ private fun NavItem(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    // UAT: icon-only items — the "Einstellungen" label never fit the pill.
-    // The label lives on as the icon's content description.
-    val content: @Composable () -> Unit = {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-        ) {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = label,
-                tint = if (selected) FlowtimerColors.PureWhite else FlowtimerColors.InkMuted,
-                modifier = Modifier.size(24.dp),
-            )
-        }
-    }
-    if (selected) {
-        Surface(
-            shape = FlowtimerRadius.pill,
-            color = FlowtimerColors.Ink,
-            modifier = Modifier.clickable(onClick = onClick),
-        ) {
-            content()
-        }
-    } else {
-        Box(modifier = Modifier.clickable(onClick = onClick)) {
-            content()
-        }
+    // Equal-sized, identically-shaped pill behind every icon; the selected
+    // one is filled with Ink, the rest stay transparent.
+    Box(
+        modifier = Modifier
+            .size(width = 60.dp, height = 48.dp)
+            .clip(FlowtimerRadius.pill)
+            .background(if (selected) FlowtimerColors.OnPrimary else Color.Transparent)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = label,
+            tint = if (selected) FlowtimerColors.AccentLime else FlowtimerColors.InkMuted,
+            modifier = Modifier.size(24.dp),
+        )
     }
 }

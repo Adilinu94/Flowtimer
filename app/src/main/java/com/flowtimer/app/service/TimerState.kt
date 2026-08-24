@@ -19,4 +19,7 @@ data class TimerState(
     val setInProgress: Boolean = false,
     // True while a session with motion detection is active (APP-02, full wiring in 03-03).
     val sessionActive: Boolean = false,
+    // Phase 13: human label for the current rest (exercise name) shown in the
+    // notification while a training session rests; null in the legacy flow.
+    val restLabel: String? = null,
 )

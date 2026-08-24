@@ -25,4 +25,7 @@ interface SetLogDao {
 
     @Query("DELETE FROM set_logs")
     suspend fun clear()
+
+    @Query("DELETE FROM set_logs WHERE exerciseId = :id")
+    suspend fun deleteForExercise(id: String)
 }

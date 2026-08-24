@@ -22,10 +22,15 @@ import com.flowtimer.app.ui.theme.FlowtimerColors
 fun CountdownRing(
     progress: Float,
     modifier: Modifier = Modifier,
-    strokeWidth: Dp = 20.dp, // D-57: thick Lime arc, ~8% of the 260dp ring box (Kit reference design_screen_2.png)
-    backgroundColor: Color = FlowtimerColors.PureWhite, // UAT: white track under the shrinking arc
-    foregroundColor: Color = FlowtimerColors.AccentLime,
+    strokeWidth: Dp = 12.dp, // V2.1: thin elegant arc (~4% of the ring box) — the stage time is the hero, not the ring
+    backgroundColor: Color = Color.Unspecified, // UAT: track under the shrinking arc (theme Surface)
+    foregroundColor: Color = Color.Unspecified,
 ) {
+    // Resolve theme defaults here — composable getters can't live in default
+    // parameter expressions.
+    val trackColor = if (backgroundColor == Color.Unspecified) FlowtimerColors.Surface else backgroundColor
+    val arcColor = if (foregroundColor == Color.Unspecified) FlowtimerColors.AccentLime else foregroundColor
+
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
         animationSpec = spring(
@@ -37,7 +42,7 @@ fun CountdownRing(
     // UAT: the arc color itself glides (blue with lots of time left → lime
     // towards the end) instead of snapping between recompositions.
     val animatedColor by animateColorAsState(
-        targetValue = foregroundColor,
+        targetValue = arcColor,
         animationSpec = tween(durationMillis = 400),
         label = "ring-color",
     )
@@ -50,7 +55,7 @@ fun CountdownRing(
 
         // Background track: full circle, starting at 12-o'clock.
         drawArc(
-            color = backgroundColor,
+            color = trackColor,
             startAngle = -90f,
             sweepAngle = 360f,
             useCenter = false,
