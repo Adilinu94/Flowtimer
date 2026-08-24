@@ -38,7 +38,7 @@ Detaillierter Bauplan: [.planning/milestones/v2.0-BAUPLAN.md](./milestones/v2.0-
 - [x] **Phase 13: Session** — Gewicht/Wdh-Stepper, PR live, Rest-Timer (Service/Notification), Auto-Modus (A) — implementiert + Build/33 Tests grün (On-Device-UAT ausstehend)
 - [x] **Phase 14: Verlauf/Progress** — PRs, Targets, Wochenziel-Ring, Streak, Historie (ohne Volume-Chart) — implementiert + Build/33 Tests grün (On-Device-UAT ausstehend)
 - [x] **Phase 15: Builder + Settings** — BuilderScreen (Reihenfolge/Set-Stepper/Name/Picker), PlanStore-Draft in TimerPreferences, Auto-Modus-Toggle + „Alle Daten löschen" (2-Tap) in Settings — abgeschlossen 2026-08-24 (Build + Unit-Tests grün)
-- [ ] **Phase 16: Polish + QA** — Bento/Glass/#1D1D1D-Kontrast vereinheitlichen, End-QA, kein Alt-Code-Rest
+- [x] **Phase 16: Polish + QA** — Alt-Code geräumt (TimerScreen/SummaryScreen/PresetSelector/HistoryPlaceholder + tote Strings), statische QA (Permissions unverändert, kein INTERNET) — abgeschlossen 2026-08-24; **Geräte-UAT ausstehend** (kein Gerät verbunden)
 
 ## Phase Details
 
@@ -198,5 +198,7 @@ Detaillierter Bauplan: [.planning/milestones/v2.0-BAUPLAN.md](./milestones/v2.0-
 | 12. Übungsliste + Detail | v2.0 | 0/0 | Complete | 2026-08-19 |
 | 13. Session | v2.0 | 0/0 | Complete | 2026-08-19 |
 | 14. Verlauf/Progress | v2.0 | 0/0 | Complete | 2026-08-19 |
-| 15. Builder + Settings | v2.0 | 0/0 | Complete | 2026-08-24 |
-| 16. Polish + QA | v2.0 | 0/0 | Not started | — |
+| 15. Builder + Settings | v2.0 | 0/0 | Complete* | 2026-08-24 |
+| 16. Polish + QA | v2.0 | 0/0 | Complete* | 2026-08-24 |
+
+\* Code komplett (Build + Unit-Tests grün); Geräte-UAT ausstehend — kein Gerät verbunden, wird nachgeholt, sobald ein Handy angeschlossen ist.
