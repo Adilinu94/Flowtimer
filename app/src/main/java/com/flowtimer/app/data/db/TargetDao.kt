@@ -24,6 +24,14 @@ interface TargetDao {
     @Query("DELETE FROM targets WHERE id = :id")
     suspend fun delete(id: String)
 
+    /**
+     * Deleting an exercise has to clear its goals too: `targets.exerciseId`
+     * has no foreign key, so orphans would survive and silently vanish from
+     * the history instead of being removed.
+     */
+    @Query("DELETE FROM targets WHERE exerciseId = :exerciseId")
+    suspend fun deleteForExercise(exerciseId: String)
+
     @Query("DELETE FROM targets")
     suspend fun clear()
 }

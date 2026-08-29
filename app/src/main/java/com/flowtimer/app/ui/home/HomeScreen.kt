@@ -35,9 +35,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flowtimer.app.FlowtimerApp
 import com.flowtimer.app.R
 import com.flowtimer.app.domain.Best
-import com.flowtimer.app.domain.LoggedSet
+import com.flowtimer.app.domain.MUSCLE_GROUPS
 import com.flowtimer.app.domain.SessionRecord
-import com.flowtimer.app.domain.bestFor
+import com.flowtimer.app.domain.bestForLogs
 import com.flowtimer.app.domain.fmtDur
 import com.flowtimer.app.domain.fmtVol
 import com.flowtimer.app.domain.fmtW
@@ -46,20 +46,16 @@ import com.flowtimer.app.domain.weekAgg
 import com.flowtimer.app.domain.weekStartLocal
 import com.flowtimer.app.entity.SetLogEntity
 import com.flowtimer.app.ui.components.GlassSurface
+import com.flowtimer.app.ui.components.StreakWeekCard
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
 import com.flowtimer.app.ui.theme.FlowtimerTypography
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Calendar
 import java.util.Locale
 
 private val HOME_DATE = DateTimeFormatter.ofPattern("EEEE, d. MMMM", Locale.GERMAN)
-
-/** German muscle groups (same order as the exercise filter chips). */
-private val MUSCLES = listOf("Brust", "Rücken", "Beine", "Schultern", "Arme", "Core", "Gesäß")
-private val DAY_LABELS = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 
 /**
  * Home (Heute) — the start screen, ported from GetFitPro's HomeScreen layout
@@ -80,33 +76,46 @@ fun HomeScreen(
     val setLogs by viewModel.setLogs.collectAsStateWithLifecycle()
 
     val now = remember { System.currentTimeMillis() }
-    val cal = remember { Calendar.getInstance() }
-    val hour = cal.get(Calendar.HOUR_OF_DAY)
-    val greeting = when {
-        hour < 12 -> "Guten Morgen"
-        hour < 18 -> "Guten Tag"
-        else -> "Guten Abend"
+    val zone = remember { ZoneId.systemDefault() }
+    val todayTime = remember(now, zone) { Instant.ofEpochMilli(now).atZone(zone) }
+    // Derived from the same `now`/`zone` as everything else — this used to read
+    // Calendar.getInstance(), a second clock that could disagree with the date
+    // shown right next to it.
+    val greeting = remember(todayTime) {
+        when {
+            todayTime.hour < 12 -> "Guten Morgen"
+            todayTime.hour < 18 -> "Guten Tag"
+            else -> "Guten Abend"
+        }
     }
-    val dateText = remember(now) {
-        Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).format(HOME_DATE)
-    }
-    val todayIdx = (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7
+    val dateText = remember(todayTime) { todayTime.format(HOME_DATE) }
+    val today = remember(todayTime) { todayTime.toLocalDate() }
 
-    val week = weekAgg(
-        sessions.map {
-            SessionRecord(it.id, it.dateMs, it.name, it.durationSec, it.totalSets, it.volumeKg, it.prs)
-        },
-        weekStartLocal(now),
-    )
-    val streak = streakCount(sessions.map { it.dateMs }, now, ZoneId.systemDefault())
+    // remember(): these two used to run on every recomposition, each allocating
+    // a full list over the whole session history on the UI thread.
+    val week = remember(sessions, now) {
+        weekAgg(
+            sessions.map {
+                SessionRecord(it.id, it.dateMs, it.name, it.durationSec, it.totalSets, it.volumeKg, it.prs)
+            },
+            weekStartLocal(now),
+        )
+    }
+    // The shared WeekStrip works on calendar dates, not on a weekday index —
+    // that index used to come from Calendar.DAY_OF_WEEK with a hand-rolled
+    // Monday-first offset, a second way to get the same week wrong.
+    val sessionDays = remember(sessions, zone) {
+        sessions.map { Instant.ofEpochMilli(it.dateMs).atZone(zone).toLocalDate() }.toSet()
+    }
+    val streak = remember(sessions, now, zone) {
+        streakCount(sessions.map { it.dateMs }, now, zone)
+    }
     val counts = remember(exercises) { exercises.groupingBy { it.muscle }.eachCount() }
     val lastByExercise = remember(setLogs) {
         setLogs.groupBy { it.exerciseId }.mapValues { (_, v) -> v.maxByOrNull { it.dateMs } }
     }
     val bestByExercise = remember(setLogs) {
-        setLogs.groupBy { it.exerciseId }.mapValues { (_, v) ->
-            bestFor(v.map { LoggedSet(it.exerciseId, it.weightKg, it.reps, it.dateMs) })
-        }
+        setLogs.groupBy { it.exerciseId }.mapValues { (_, v) -> bestForLogs(v) }
     }
 
     Column(
@@ -153,7 +162,7 @@ fun HomeScreen(
         HeroCard(onStart = onGoExercises)
 
         Spacer(Modifier.height(16.dp))
-        StreakStrip(streak = streak, dayHit = week.dayHit, todayIdx = todayIdx)
+        StreakWeekCard(streak = streak, today = today, sessionDays = sessionDays)
 
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -241,7 +250,7 @@ fun HomeScreen(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            MUSCLES.forEach { muscle ->
+            MUSCLE_GROUPS.forEach { muscle ->
                 CategoryCard(muscle, counts[muscle] ?: 0, onClick = onGoExercises)
             }
         }
@@ -299,71 +308,6 @@ private fun HeroCard(onStart: () -> Unit) {
                 style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
                 color = FlowtimerColors.OnPrimary,
             )
-        }
-    }
-}
-
-@Composable
-private fun StreakStrip(streak: Int, dayHit: BooleanArray, todayIdx: Int) {
-    GlassSurface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = FlowtimerRadius.card,
-    ) {
-        Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "$streak-Tage-Streak",
-                    style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                    color = FlowtimerColors.TextPrimary,
-                )
-                Text(
-                    text = "Diese Woche",
-                    style = FlowtimerTypography.caption,
-                    color = FlowtimerColors.InkMuted,
-                )
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                DAY_LABELS.forEachIndexed { i, label ->
-                    val done = dayHit.getOrElse(i) { false }
-                    val today = i == todayIdx
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(7.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clip(FlowtimerRadius.pill)
-                                .background(
-                                    when {
-                                        done -> FlowtimerColors.AccentLime
-                                        today -> FlowtimerColors.LimeSoft.copy(alpha = 0.35f)
-                                        else -> FlowtimerColors.CardSurface
-                                    },
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (done) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = FlowtimerColors.OnPrimary,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            }
-                        }
-                        Text(
-                            text = label,
-                            style = FlowtimerTypography.smallLabel.copy(fontSize = 10.5.sp),
-                            color = if (today) FlowtimerColors.TextPrimary else FlowtimerColors.InkMuted,
-                        )
-                    }
-                }
-            }
         }
     }
 }

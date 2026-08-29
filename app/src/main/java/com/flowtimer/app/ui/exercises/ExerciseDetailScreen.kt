@@ -44,8 +44,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flowtimer.app.FlowtimerApp
 import com.flowtimer.app.R
 import com.flowtimer.app.domain.Best
-import com.flowtimer.app.domain.LoggedSet
-import com.flowtimer.app.domain.bestFor
+import com.flowtimer.app.domain.bestForLogs
 import com.flowtimer.app.domain.fmtW
 import com.flowtimer.app.entity.ExerciseEntity
 import com.flowtimer.app.entity.SetLogEntity
@@ -72,7 +71,7 @@ fun ExerciseDetailScreen(
 ) {
     val app = LocalContext.current.applicationContext as FlowtimerApp
     val viewModel: ExercisesViewModel = viewModel {
-        ExercisesViewModel(app.database.exerciseDao(), app.database.setLogDao())
+        ExercisesViewModel(app.database.exerciseDao(), app.database.setLogDao(), app.database.targetDao())
     }
     val exercise by produceState<ExerciseEntity?>(initialValue = null, exerciseId) {
         value = app.database.exerciseDao().byId(exerciseId)
@@ -82,7 +81,7 @@ fun ExerciseDetailScreen(
     }
 
     val ex = exercise ?: return
-    val best = remember(logs) { bestFor(logs.map { LoggedSet(it.exerciseId, it.weightKg, it.reps, it.dateMs) }) }
+    val best = remember(logs) { bestForLogs(logs) }
     val last = remember(logs) { logs.maxByOrNull { it.dateMs } }
     var showDelete by remember { mutableStateOf(false) }
     var showTarget by remember { mutableStateOf(false) }

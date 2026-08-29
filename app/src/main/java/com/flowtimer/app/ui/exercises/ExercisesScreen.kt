@@ -64,7 +64,7 @@ import com.flowtimer.app.ui.theme.FlowtimerTypography
 fun ExercisesScreen(onOpenExercise: (String) -> Unit) {
     val app = LocalContext.current.applicationContext as FlowtimerApp
     val viewModel: ExercisesViewModel = viewModel {
-        ExercisesViewModel(app.database.exerciseDao(), app.database.setLogDao())
+        ExercisesViewModel(app.database.exerciseDao(), app.database.setLogDao(), app.database.targetDao())
     }
     val rows by viewModel.visible.collectAsStateWithLifecycle()
     val query by viewModel.searchQuery.collectAsStateWithLifecycle()

@@ -6,14 +6,14 @@ import com.flowtimer.app.data.TimerPreferences
 import com.flowtimer.app.data.db.FlowtimerDatabase
 import com.flowtimer.app.data.db.SessionWithSets
 import com.flowtimer.app.domain.Best
-import com.flowtimer.app.domain.LoggedSet
-import com.flowtimer.app.domain.bestFor
+import com.flowtimer.app.domain.bestForLogs
 import com.flowtimer.app.entity.TargetEntity
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -52,8 +52,16 @@ class HistoryViewModel(
     val weeklyGoal: StateFlow<Int> = preferences.weeklyGoal
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 3)
 
-    private val _sessions = MutableStateFlow<List<SessionWithSets>>(emptyList())
-    val sessions: StateFlow<List<SessionWithSets>> = _sessions.asStateFlow()
+    /**
+     * Reactive session list. This used to be a MutableStateFlow filled by an
+     * imperative refresh() in init — since the view model outlives a session,
+     * the Fortschritt tab showed stale data after finishing a workout until
+     * something else happened to call refresh().
+     */
+    val sessions: StateFlow<List<SessionWithSets>> = sessionDao.observeSessionsWithSets()
+        .catch { emit(emptyList()) }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Personal bests, one per exercise, sorted by estimated 1RM (desc). */
     val prs: StateFlow<List<PrEntry>> = combine(
@@ -64,11 +72,15 @@ class HistoryViewModel(
         logs.groupBy { it.exerciseId }
             .mapNotNull { (id, sets) ->
                 val exercise = byId[id] ?: return@mapNotNull null
-                val best = bestFor(sets.map { LoggedSet(it.exerciseId, it.weightKg, it.reps, it.dateMs) })
+                val best = bestForLogs(sets)
                 best?.let { PrEntry(id, exercise.name, exercise.muscle, it) }
             }
             .sortedByDescending { it.best.e1rm }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }
+        // Grouping and reducing the whole set_logs table belongs off the main
+        // dispatcher — viewModelScope is Main.immediate.
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Weight targets with the current best weight for progress. */
     val targets: StateFlow<List<TargetEntry>> = combine(
@@ -78,27 +90,15 @@ class HistoryViewModel(
     ) { targets, exercises, logs ->
         val byId = exercises.associateBy { it.id }
         val bestByExercise = logs.groupBy { it.exerciseId }.mapValues { (_, sets) ->
-            bestFor(sets.map { LoggedSet(it.exerciseId, it.weightKg, it.reps, it.dateMs) })?.weightKg ?: 0.0
+            bestForLogs(sets)?.weightKg ?: 0.0
         }
         targets.mapNotNull { target ->
             val exercise = byId[target.exerciseId] ?: return@mapNotNull null
             TargetEntry(target, exercise.name, bestByExercise[target.exerciseId] ?: 0.0)
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
-    init {
-        refresh()
     }
-
-    fun refresh() {
-        viewModelScope.launch {
-            _sessions.value = try {
-                sessionDao.sessionsWithSets()
-            } catch (t: Throwable) {
-                emptyList()
-            }
-        }
-    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** HIST-03: remove a finalized session (sets cascade via FK). */
     fun deleteSession(id: String) {
@@ -106,9 +106,8 @@ class HistoryViewModel(
             try {
                 sessionDao.deleteSession(id)
             } catch (_: Throwable) {
-                // best effort — list refresh below reflects reality
+                // best effort — the reactive list reflects reality
             }
-            refresh()
         }
     }
 

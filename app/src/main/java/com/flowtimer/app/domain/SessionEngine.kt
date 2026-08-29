@@ -72,7 +72,10 @@ fun doneSet(s: SessionState): DoneResult {
     val reps = s.curR
     val log = s.log + LoggedSetFull(it.id, it.name, w, reps)
     val completedSets = minOf(s.totalSets, s.completedSets + 1)
-    val volume = s.volumeKg + w * reps
+    // Volume goes through the core's milli-kg integer arithmetic: `w * reps`
+    // in Double accumulated rounding errors across a session, and the same
+    // formula existed in three places with three different results.
+    val volume = addVolumeKg(s.volumeKg, w, reps)
     val pb = s.preBest[it.id] ?: (0.0 to 0)
     var pr = false
     var preBest = s.preBest

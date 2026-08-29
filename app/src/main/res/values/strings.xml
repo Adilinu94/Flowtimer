@@ -16,9 +16,7 @@
     <string name="sensitivity_low">Niedrig</string>
     <string name="sensitivity_mid">Mittel</string>
     <string name="sensitivity_high">Hoch</string>
-    <string name="session_end">Beenden</string>
     <string name="set_counter">Set %1$d · %2$d s</string>
-    <string name="tab_history">Verlauf</string>
     <string name="tab_home">Heute</string>
     <string name="tab_build">Builder</string>
     <string name="tab_progress">Fortschritt</string>
@@ -29,12 +27,8 @@
     <string name="summary_done">Fertig</string>
     <string name="summary_trigger_sensor">Sensor</string>
     <string name="summary_trigger_manual">Manuell</string>
-    <string name="summary_set_row">Set %1$d · Ziel %2$d s · Ist %3$d s</string>
     <string name="summary_overtime_badge">+%1$d s</string>
-    <string name="summary_seconds_short">%1$d s</string>
     <string name="dashboard_week_goal">Wochenziel</string>
-    <string name="dashboard_total_sessions">Sessions</string>
-    <string name="dashboard_streak">Streak</string>
     <string name="dashboard_empty_stats">Starte eine Session — deine Statistiken erscheinen nach dem ersten Workout.</string>
     <!-- V2.1 M6: Verlauf-Metrics (design/V2.1-STAGE-MOTION-REDESIGN.md Teil F1) -->
     <string name="dashboard_streak_day">Tag</string>
@@ -50,6 +44,12 @@
     <string name="dashboard_weekday_session_a11y">%1$s · Session</string>
     <string name="dashboard_streak_a11y">Streak: %1$d Tage, beste Serie %2$d Tage</string>
     <string name="dashboard_weekbar_a11y">Woche ab %1$s: %2$d Sessions</string>
+    <!-- Home (Heute) — streak headline above the shared week strip -->
+    <plurals name="home_streak_days">
+        <item quantity="one">%1$d-Tag-Streak</item>
+        <item quantity="other">%1$d-Tage-Streak</item>
+    </plurals>
+    <string name="home_this_week">Diese Woche</string>
     <string name="history_list_header">Sessions</string>
     <string name="history_card_line">%1$d Sätze · %2$s · Ø %3$d s</string>
     <string name="history_delete">Session löschen</string>
@@ -116,13 +116,8 @@
     <string name="session_reps">Wiederholungen</string>
     <string name="session_reps_unit">Wdh</string>
     <string name="session_log_set">Satz loggen</string>
-    <string name="session_auto_hint">Handy ablegen = Set läuft · aufheben = Satz loggen</string>
-    <string name="session_rest_title">Rest</string>
-    <string name="session_next_set">Nächster Satz: %1$s kg × %2$d</string>
     <string name="session_skip_rest">Rest überspringen</string>
-    <string name="session_done_title">Session abgeschlossen</string>
     <string name="session_add_set">Weiteren Satz hinzufügen</string>
-    <string name="session_pr_celebrate">PR! %1$s — %2$s</string>
     <string name="session_volume">Volumen</string>
     <string name="session_set_counter">Set %1$d / %2$d</string>
     <string name="session_pr_live">PR %1$s kg</string>
@@ -187,5 +182,4 @@
     <string name="settings_delete_first">Wirklich löschen?</string>
     <string name="settings_delete_second">Endgültig löschen</string>
     <string name="settings_delete_cancel">Abbrechen</string>
-    <string name="settings_delete_done">Daten gelöscht</string>
 </resources>

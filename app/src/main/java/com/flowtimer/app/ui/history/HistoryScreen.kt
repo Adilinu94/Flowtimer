@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,17 +39,21 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flowtimer.app.FlowtimerApp
 import com.flowtimer.app.R
 import com.flowtimer.app.data.db.SessionWithSets
+import com.flowtimer.app.domain.fmtClock
 import com.flowtimer.app.domain.fmtW
 import com.flowtimer.app.domain.targetPct
 import com.flowtimer.app.ui.dashboard.DashboardSection
+import com.flowtimer.app.ui.components.FlowtimerCard
+import com.flowtimer.app.ui.theme.FlowtimerAlpha
 import com.flowtimer.app.ui.theme.FlowtimerColors
+import com.flowtimer.app.ui.theme.FlowtimerMotion
 import com.flowtimer.app.ui.theme.FlowtimerRadius
+import com.flowtimer.app.ui.theme.FlowtimerSize
 import com.flowtimer.app.ui.theme.FlowtimerSpacing
 import com.flowtimer.app.ui.theme.FlowtimerTypography
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
 private val HISTORY_DATE = DateTimeFormatter.ofPattern("EEE, dd. MMM · HH:mm")
@@ -199,38 +205,40 @@ private fun SectionHeader(text: String) {
 @Composable
 private fun PrCard(entry: PrEntry, zone: ZoneId) {
     val date = Instant.ofEpochMilli(entry.best.dateMs).atZone(zone).format(PR_DATE)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(FlowtimerColors.CardSurface, FlowtimerRadius.card)
-            .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.md),
+    FlowtimerCard(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(
+            horizontal = FlowtimerSpacing.base,
+            vertical = FlowtimerSpacing.md,
+        ),
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = entry.name,
-                style = FlowtimerTypography.bodyLarge,
-                color = FlowtimerColors.TextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = stringResource(R.string.history_pr_sub, entry.muscle, date),
-                style = FlowtimerTypography.caption,
-                color = FlowtimerColors.InkMuted,
-            )
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(
-                text = "${fmtW(entry.best.weightKg)} kg × ${entry.best.reps}",
-                style = FlowtimerTypography.bodyLarge,
-                color = FlowtimerColors.TextPrimary,
-            )
-            Text(
-                text = stringResource(R.string.exercise_e1rm, entry.best.e1rm),
-                style = FlowtimerTypography.caption,
-                color = FlowtimerColors.InkMuted,
-            )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = entry.name,
+                    style = FlowtimerTypography.bodyLarge,
+                    color = FlowtimerColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = stringResource(R.string.history_pr_sub, entry.muscle, date),
+                    style = FlowtimerTypography.caption,
+                    color = FlowtimerColors.InkMuted,
+                )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = "${fmtW(entry.best.weightKg)} kg × ${entry.best.reps}",
+                    style = FlowtimerTypography.bodyLarge,
+                    color = FlowtimerColors.TextPrimary,
+                )
+                Text(
+                    text = stringResource(R.string.exercise_e1rm, entry.best.e1rm),
+                    style = FlowtimerTypography.caption,
+                    color = FlowtimerColors.InkMuted,
+                )
+            }
         }
     }
 }
@@ -239,48 +247,58 @@ private fun PrCard(entry: PrEntry, zone: ZoneId) {
 private fun TargetCard(entry: TargetEntry, onDelete: () -> Unit) {
     val t = entry.target
     val pct = targetPct(entry.currentKg, t.startKg, t.targetKg)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(FlowtimerColors.CardSurface, FlowtimerRadius.card)
-            .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.md),
+    // Animated so the bar behaves like every other progress element in the app.
+    val animatedPct by animateFloatAsState(
+        targetValue = pct.toFloat(),
+        animationSpec = FlowtimerMotion.smooth(),
+        label = "target-progress",
+    )
+    FlowtimerCard(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(
+            start = FlowtimerSpacing.base,
+            end = FlowtimerSpacing.sm,
+            top = FlowtimerSpacing.md,
+            bottom = FlowtimerSpacing.md,
+        ),
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = entry.name,
-                style = FlowtimerTypography.bodyLarge,
-                color = FlowtimerColors.TextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = stringResource(
-                    R.string.history_target_progress,
-                    fmtW(entry.currentKg),
-                    fmtW(t.targetKg),
-                    t.targetReps,
-                ),
-                style = FlowtimerTypography.caption,
-                color = FlowtimerColors.InkMuted,
-            )
-            Spacer(Modifier.height(FlowtimerSpacing.sm))
-            LinearProgressIndicator(
-                progress = { pct.toFloat() },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp),
-                color = FlowtimerColors.AccentLime,
-                trackColor = FlowtimerColors.BlueGrey.copy(alpha = 0.4f),
-            )
-        }
-        IconButton(onClick = onDelete) {
-            Icon(
-                painter = painterResource(R.drawable.ic_delete),
-                contentDescription = stringResource(R.string.history_target_delete),
-                tint = FlowtimerColors.InkMuted,
-                modifier = Modifier.size(22.dp),
-            )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = entry.name,
+                    style = FlowtimerTypography.bodyLarge,
+                    color = FlowtimerColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = stringResource(
+                        R.string.history_target_progress,
+                        fmtW(entry.currentKg),
+                        fmtW(t.targetKg),
+                        t.targetReps,
+                    ),
+                    style = FlowtimerTypography.caption,
+                    color = FlowtimerColors.InkMuted,
+                )
+                Spacer(Modifier.height(FlowtimerSpacing.sm))
+                LinearProgressIndicator(
+                    progress = { animatedPct },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp),
+                    color = FlowtimerColors.AccentLime,
+                    trackColor = FlowtimerColors.Track.copy(alpha = FlowtimerAlpha.Muted),
+                )
+            }
+            IconButton(onClick = onDelete) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_delete),
+                    contentDescription = stringResource(R.string.history_target_delete),
+                    tint = FlowtimerColors.InkMuted,
+                    modifier = Modifier.size(FlowtimerSize.iconMd),
+                )
+            }
         }
     }
 }
@@ -302,38 +320,42 @@ private fun SessionCard(
         ?.roundToInt()
         ?: 0
 
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(FlowtimerColors.CardSurface, FlowtimerRadius.card)
-            .clickable(onClick = onClick)
-            .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.md),
+    FlowtimerCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
+        contentPadding = PaddingValues(
+            start = FlowtimerSpacing.base,
+            end = FlowtimerSpacing.sm,
+            top = FlowtimerSpacing.md,
+            bottom = FlowtimerSpacing.md,
+        ),
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = started.format(HISTORY_DATE),
-                style = FlowtimerTypography.bodyLarge,
-                color = FlowtimerColors.TextPrimary,
-            )
-            Text(
-                text = stringResource(
-                    R.string.history_card_line,
-                    entry.sets.size,
-                    formatDuration(durationSec),
-                    avgRest,
-                ),
-                style = FlowtimerTypography.caption,
-                color = FlowtimerColors.InkMuted,
-            )
-        }
-        IconButton(onClick = onDelete) {
-            Icon(
-                painter = painterResource(R.drawable.ic_delete),
-                contentDescription = stringResource(R.string.history_delete),
-                tint = FlowtimerColors.InkMuted,
-                modifier = Modifier.size(22.dp),
-            )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = started.format(HISTORY_DATE),
+                    style = FlowtimerTypography.bodyLarge,
+                    color = FlowtimerColors.TextPrimary,
+                )
+                Text(
+                    text = stringResource(
+                        R.string.history_card_line,
+                        entry.sets.size,
+                        fmtClock(durationSec.toInt()),
+                        avgRest,
+                    ),
+                    style = FlowtimerTypography.caption,
+                    color = FlowtimerColors.InkMuted,
+                )
+            }
+            IconButton(onClick = onDelete) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_delete),
+                    contentDescription = stringResource(R.string.history_delete),
+                    tint = FlowtimerColors.InkMuted,
+                    modifier = Modifier.size(FlowtimerSize.iconMd),
+                )
+            }
         }
     }
 }
@@ -368,8 +390,3 @@ private fun EmptyHistory() {
     }
 }
 
-private fun formatDuration(seconds: Long): String {
-    val minutes = TimeUnit.SECONDS.toMinutes(seconds)
-    val secs = seconds - TimeUnit.MINUTES.toSeconds(minutes)
-    return "%d:%02d".format(minutes, secs)
-}

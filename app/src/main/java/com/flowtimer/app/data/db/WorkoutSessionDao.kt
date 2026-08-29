@@ -41,6 +41,9 @@ interface WorkoutSessionDao {
     @Query("SELECT * FROM sessions WHERE endedAt IS NULL")
     suspend fun openSessions(): List<WorkoutSessionEntity>
 
+    @Query("SELECT * FROM sessions WHERE id = :id")
+    suspend fun sessionById(id: String): WorkoutSessionEntity?
+
     /** Approximate completion of the last recorded set (its log timestamp). */
     @Query("SELECT MAX(dateMs) FROM session_sets WHERE sessionId = :sessionId")
     suspend fun lastSetAt(sessionId: String): Long?
@@ -63,8 +66,13 @@ interface WorkoutSessionDao {
     @Query("SELECT * FROM sessions WHERE endedAt IS NOT NULL ORDER BY dateMs DESC")
     fun observeSessionsWithSets(): Flow<List<SessionWithSets>>
 
-    @Query("SELECT * FROM sessions ORDER BY dateMs DESC")
-    fun observeAll(): Flow<List<WorkoutSessionEntity>>
+    /**
+     * Finalized sessions only. Home used to observe every row including the
+     * currently open (ACTIVE) one — so Home counted a running session in its
+     * week/streak numbers while the Fortschritt tab did not.
+     */
+    @Query("SELECT * FROM sessions WHERE endedAt IS NOT NULL ORDER BY dateMs DESC")
+    fun observeCompleted(): Flow<List<WorkoutSessionEntity>>
 
     /** HIST-03: deleting a session cascades to its sets (FK). */
     @Query("DELETE FROM sessions WHERE id = :id")

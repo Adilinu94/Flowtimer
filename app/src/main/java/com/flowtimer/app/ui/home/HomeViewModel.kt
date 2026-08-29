@@ -18,8 +18,13 @@ import kotlinx.coroutines.flow.stateIn
  */
 class HomeViewModel(db: FlowtimerDatabase) : ViewModel() {
 
+    /**
+     * Finalized sessions only — the same source the Fortschritt tab reads.
+     * With observeAll() the currently open session was counted here but not
+     * there, so the two tabs disagreed on week count and streak.
+     */
     val sessions: StateFlow<List<WorkoutSessionEntity>> =
-        db.sessionDao().observeAll()
+        db.sessionDao().observeCompleted()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val exercises: StateFlow<List<ExerciseEntity>> =

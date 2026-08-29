@@ -49,5 +49,48 @@ class StatsTest {
         assertThat(stats.totalVolumeKg).isEqualTo(0.0)
         assertThat(stats.avgDurationSec).isEqualTo(0)
         assertThat(stats.totalSessions).isEqualTo(0)
+        assertThat(stats.currentStreak).isEqualTo(0)
+        assertThat(stats.bestStreak).isEqualTo(0)
+    }
+
+    /**
+     * The dashboard used to compute streaks itself with different rules than
+     * domain/Streak.kt (only sessions with >= 2 sets, today mandatory), so Home
+     * and Fortschritt showed different numbers. Both now read the same source.
+     */
+    @Test fun streaks_match_the_shared_domain_definition() {
+        val stats = Stats.from(
+            listOf(
+                session("today", daysAgo = 0, volumeKg = 100.0, durationSec = 600),
+                session("yesterday", daysAgo = 1, volumeKg = 100.0, durationSec = 600),
+            ),
+            zone,
+            today,
+        )
+        assertThat(stats.currentStreak).isEqualTo(2)
+        assertThat(stats.bestStreak).isEqualTo(2)
+    }
+
+    /** A session without sets still counts — the old rule silently dropped it. */
+    @Test fun a_single_set_session_counts_towards_the_streak() {
+        val stats = Stats.from(
+            listOf(session("today", daysAgo = 0, volumeKg = 50.0, durationSec = 300)),
+            zone,
+            today,
+        )
+        assertThat(stats.currentStreak).isEqualTo(1)
+    }
+
+    /** No session today: counting starts yesterday (streakCount contract). */
+    @Test fun missing_today_starts_counting_yesterday() {
+        val stats = Stats.from(
+            listOf(
+                session("yesterday", daysAgo = 1, volumeKg = 100.0, durationSec = 600),
+                session("before", daysAgo = 2, volumeKg = 100.0, durationSec = 600),
+            ),
+            zone,
+            today,
+        )
+        assertThat(stats.currentStreak).isEqualTo(2)
     }
 }

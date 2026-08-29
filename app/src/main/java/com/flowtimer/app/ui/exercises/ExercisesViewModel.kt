@@ -4,17 +4,20 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.flowtimer.app.data.db.ExerciseDao
 import com.flowtimer.app.data.db.SetLogDao
+import com.flowtimer.app.data.db.TargetDao
 import com.flowtimer.app.domain.Best
-import com.flowtimer.app.domain.LoggedSet
-import com.flowtimer.app.domain.bestFor
+import com.flowtimer.app.domain.MUSCLE_GROUPS
+import com.flowtimer.app.domain.bestForLogs
 import com.flowtimer.app.entity.ExerciseEntity
 import com.flowtimer.app.entity.SetLogEntity
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -35,10 +38,11 @@ data class ExerciseRow(
 class ExercisesViewModel(
     private val exerciseDao: ExerciseDao,
     private val setLogDao: SetLogDao,
+    private val targetDao: TargetDao,
 ) : ViewModel() {
 
     /** Muscle groups in German (v2 custom library, filter + picker). */
-    val muscles = listOf("Brust", "Rücken", "Beine", "Schultern", "Arme", "Core", "Gesäß")
+    val muscles = MUSCLE_GROUPS
 
     private val query = MutableStateFlow("")
     private val muscle = MutableStateFlow<String?>(null)
@@ -52,18 +56,25 @@ class ExercisesViewModel(
             val sets = byExercise[ex.id].orEmpty()
             ExerciseRow(
                 exercise = ex,
-                best = bestFor(sets.map { LoggedSet(it.exerciseId, it.weightKg, it.reps, it.dateMs) }),
+                best = bestForLogs(sets),
                 last = sets.maxByOrNull { it.dateMs },
             )
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }
+        // viewModelScope is Dispatchers.Main.immediate: without this the whole
+        // set_logs table was grouped and reduced on the UI thread on every
+        // emission, which gets worse the longer the history grows.
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val visible: StateFlow<List<ExerciseRow>> = combine(all, query, muscle) { rows, q, m ->
         rows.filter { row ->
             (m == null || row.exercise.muscle == m) &&
                 (q.isBlank() || row.exercise.name.contains(q.trim(), ignoreCase = true))
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Whether any exercise exists at all (distinguishes empty vs. filtered-empty). */
     val hasExercises: StateFlow<Boolean> = all
@@ -86,20 +97,31 @@ class ExercisesViewModel(
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
-            exerciseDao.insert(
-                ExerciseEntity(
-                    id = UUID.randomUUID().toString(),
-                    name = trimmed,
-                    muscle = muscle,
-                ),
-            )
+            // A failed insert must not take the process down — an uncaught
+            // exception in launch reaches the default handler even under
+            // SupervisorJob.
+            runCatching {
+                exerciseDao.insert(
+                    ExerciseEntity(
+                        id = UUID.randomUUID().toString(),
+                        name = trimmed,
+                        muscle = muscle,
+                    ),
+                )
+            }
         }
     }
 
     fun delete(id: String) {
         viewModelScope.launch {
-            setLogDao.deleteForExercise(id)
-            exerciseDao.delete(id)
+            runCatching {
+                setLogDao.deleteForExercise(id)
+                // Goals reference the exercise without a foreign key, so they
+                // have to be cleaned up explicitly — otherwise they linger as
+                // orphans that the history silently skips.
+                targetDao.deleteForExercise(id)
+                exerciseDao.delete(id)
+            }
         }
     }
 }

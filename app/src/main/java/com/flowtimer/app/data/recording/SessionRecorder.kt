@@ -1,8 +1,10 @@
 package com.flowtimer.app.data.recording
 
 import android.util.Log
+import androidx.room3.withWriteTransaction
 import com.flowtimer.app.data.db.DebugDump
 import com.flowtimer.app.data.db.FlowtimerDatabase
+import com.flowtimer.app.domain.sessionVolumeKg
 import com.flowtimer.app.entity.SessionSetEntity
 import com.flowtimer.app.entity.SetLogEntity
 import com.flowtimer.app.entity.WorkoutSessionEntity
@@ -139,19 +141,28 @@ class SessionRecorder(
         }
     }
 
-    /** Aggregates (sets, weighted volume, PRs, duration) come from the recorded sets. */
+    /**
+     * Aggregates (sets, weighted volume, PRs, duration) come from the recorded
+     * sets. Runs in one write transaction so a process kill between the reads
+     * and the UPDATE cannot leave a half-finalized row behind.
+     */
     private suspend fun finalize(id: String, endedAt: Long, status: String) {
-        val startMs = dao.openSessions().firstOrNull { it.id == id }?.dateMs ?: endedAt
-        val sets = dao.setsFor(id)
-        dao.finalizeSession(
-            id = id,
-            endedAt = endedAt,
-            status = status,
-            durationSec = ((endedAt - startMs) / 1000L).toInt().coerceAtLeast(0),
-            totalSets = sets.size,
-            volumeKg = sets.sumOf { if (it.weightKg > 0) it.weightKg * it.reps else 0.0 },
-            prs = sets.count { it.isPr },
-        )
+        db.withWriteTransaction {
+            // sessionById instead of scanning openSessions(): the old code
+            // re-queried every open session for each finalize call.
+            val startMs = dao.sessionById(id)?.dateMs ?: endedAt
+            val sets = dao.setsFor(id)
+            dao.finalizeSession(
+                id = id,
+                endedAt = endedAt,
+                status = status,
+                durationSec = ((endedAt - startMs) / 1000L).toInt().coerceAtLeast(0),
+                // One shared, gram-exact volume implementation (domain/Volume.kt).
+                volumeKg = sessionVolumeKg(sets),
+                totalSets = sets.size,
+                prs = sets.count { s -> s.isPr },
+            )
+        }
     }
 
     private companion object {

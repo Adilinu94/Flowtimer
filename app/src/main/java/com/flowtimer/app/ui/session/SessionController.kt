@@ -7,7 +7,6 @@ import com.flowtimer.app.data.recording.SessionEnded
 import com.flowtimer.app.data.recording.SessionStarted
 import com.flowtimer.app.data.recording.SetCompleted
 import com.flowtimer.app.data.recording.TriggerSource
-import com.flowtimer.app.domain.LoggedSet
 import com.flowtimer.app.domain.Phase
 import com.flowtimer.app.domain.SessionItem
 import com.flowtimer.app.domain.SessionState
@@ -15,7 +14,7 @@ import com.flowtimer.app.domain.addSet
 import com.flowtimer.app.domain.advanceFromRest
 import com.flowtimer.app.domain.adjustR
 import com.flowtimer.app.domain.adjustW
-import com.flowtimer.app.domain.bestFor
+import com.flowtimer.app.domain.bestForLogs
 import com.flowtimer.app.domain.doneSet
 import com.flowtimer.app.domain.setRest
 import com.flowtimer.app.domain.startSession
@@ -136,7 +135,7 @@ class SessionController(
         val preBest = mutableMapOf<String, Pair<Double, Int>>()
         val items = exercises.map { ex ->
             val sets = setLogDao.forExercise(ex.id)
-            val best = bestFor(sets.map { LoggedSet(it.exerciseId, it.weightKg, it.reps, it.dateMs) })
+            val best = bestForLogs(sets)
             if (best != null) preBest[ex.id] = best.weightKg to best.reps
             val last = sets.maxByOrNull { it.dateMs }
             SessionItem(

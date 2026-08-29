@@ -1,5 +1,6 @@
 package com.flowtimer.app.domain
 
+import com.flowtimer.app.entity.SetLogEntity
 import com.training.core.PrCalculator
 import com.training.core.TrainedSegment
 import com.training.core.WorkoutMath
@@ -41,3 +42,15 @@ data class Best(
     val e1rm: Int,
     val dateMs: Long,
 )
+
+/**
+ * The persisted row as the domain type. This mapping was spelled out inline at
+ * seven call sites (Home, Übungen, Detail, Verlauf ×2, SessionController) —
+ * identical every time, and one of them getting the argument order wrong would
+ * silently swap weight and reps.
+ */
+fun SetLogEntity.toLoggedSet(): LoggedSet =
+    LoggedSet(exerciseId, weightKg, reps, dateMs)
+
+/** Convenience for the common "all logs of one exercise" case. */
+fun bestForLogs(logs: List<SetLogEntity>): Best? = bestFor(logs.map { it.toLoggedSet() })

@@ -42,7 +42,9 @@ import com.flowtimer.app.R
 import com.flowtimer.app.data.db.SessionWithSets
 import com.flowtimer.app.domain.fmtClock
 import com.flowtimer.app.domain.fmtDur
+import com.flowtimer.app.domain.bestStreakCount
 import com.flowtimer.app.domain.fmtVol
+import com.flowtimer.app.domain.streakCount
 import com.flowtimer.app.ui.components.AnimatedCountUp
 import com.flowtimer.app.ui.components.GlassSurface
 import com.flowtimer.app.ui.components.StatRow
@@ -366,38 +368,20 @@ data class Stats(
                 ?.roundToInt()
                 ?: 0
 
-            // A valid session has >= 2 sets; streaks are local calendar days
-            // with no grace days — the current streak must include today.
-            val validDates = sessions
-                .filter { it.sets.size >= 2 }
-                .map { Instant.ofEpochMilli(it.session.dateMs).atZone(zone).toLocalDate() }
-                .toSortedSet()
-
-            var current = 0
-            if (validDates.contains(today)) {
-                var day = today
-                while (validDates.contains(day)) {
-                    current++
-                    day = day.minusDays(1)
-                }
-            }
-
-            var best = 0
-            var run = 0
-            var previous: LocalDate? = null
-            for (day in validDates) {
-                run = if (previous != null && day == previous.plusDays(1)) run + 1 else 1
-                if (run > best) best = run
-                previous = day
-            }
+            // Streaks come from domain/Streak.kt so Home and Fortschritt can
+            // never disagree. This block used to re-implement them with its own
+            // rules (only sessions with >= 2 sets, today mandatory), which
+            // produced two different numbers for the same user.
+            val sessionDates = sessions.map { it.session.dateMs }
+            val nowMs = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1
 
             return Stats(
                 weekSessions = weekSessions,
                 totalSessions = sessions.size,
                 avgRestSec = avgRest,
                 totalOvertimeSec = totalOvertime,
-                currentStreak = current,
-                bestStreak = best,
+                currentStreak = streakCount(sessionDates, nowMs, zone),
+                bestStreak = bestStreakCount(sessionDates, zone),
                 totalVolumeKg = totalVolumeKg,
                 avgDurationSec = avgDurationSec,
             )
