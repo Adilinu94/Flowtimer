@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,49 +40,59 @@ fun SetDots(
     modifier: Modifier = Modifier,
 ) {
     val reduced = rememberReducedMotion()
-    val a11y = stringResource(R.string.session_set_a11y, currentSet.coerceAtLeast(1), totalSets)
+    val a11y = stringResource(
+        R.string.session_set_a11y,
+        currentSet.coerceAtLeast(1),
+        totalSets,
+        completedSets,
+    )
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.semantics { contentDescription = a11y },
     ) {
         repeat(totalSets) { index ->
-            val setNum = index + 1
-            val isDone = setNum <= completedSets
-            val isCurrent = setNum == currentSet
+            // key(): without it the per-dot Animatable/LaunchedEffect state is
+            // positional, so changing totalSets shifted remembered state onto
+            // the wrong dot and popped dots that had not just completed.
+            key(index) {
+                val setNum = index + 1
+                val isDone = setNum <= completedSets
+                val isCurrent = setNum == currentSet
 
-            val pop = remember { Animatable(1f) }
-            LaunchedEffect(isDone) {
-                if (isDone && !reduced) {
-                    pop.snapTo(1.35f)
-                    pop.animateTo(1f, FlowtimerMotion.expressive())
-                }
-            }
-            val color by animateColorAsState(
-                targetValue = when {
-                    isDone -> FlowtimerColors.AccentLime
-                    isCurrent -> FlowtimerColors.PureWhite.copy(alpha = 0.40f)
-                    else -> FlowtimerColors.PureWhite.copy(alpha = 0.25f)
-                },
-                animationSpec = FlowtimerMotion.snap(),
-                label = "set-dot-color",
-            )
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .graphicsLayer {
-                        scaleX = pop.value
-                        scaleY = pop.value
+                val pop = remember { Animatable(1f) }
+                LaunchedEffect(isDone) {
+                    if (isDone && !reduced) {
+                        pop.snapTo(1.35f)
+                        pop.animateTo(1f, FlowtimerMotion.expressive())
                     }
-                    .background(color, CircleShape)
-                    .then(
-                        if (isCurrent) {
-                            Modifier.border(1.5.dp, FlowtimerColors.PureWhite, CircleShape)
-                        } else {
-                            Modifier
-                        },
-                    ),
-            )
+                }
+                val color by animateColorAsState(
+                    targetValue = when {
+                        isDone -> FlowtimerColors.AccentLime
+                        isCurrent -> FlowtimerColors.PureWhite.copy(alpha = 0.40f)
+                        else -> FlowtimerColors.PureWhite.copy(alpha = 0.25f)
+                    },
+                    animationSpec = FlowtimerMotion.snap(),
+                    label = "set-dot-color",
+                )
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .graphicsLayer {
+                            scaleX = pop.value
+                            scaleY = pop.value
+                        }
+                        .background(color, CircleShape)
+                        .then(
+                            if (isCurrent) {
+                                Modifier.border(1.5.dp, FlowtimerColors.PureWhite, CircleShape)
+                            } else {
+                                Modifier
+                            },
+                        ),
+                )
+            }
         }
     }
 }

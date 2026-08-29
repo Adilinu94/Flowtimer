@@ -198,8 +198,16 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
     /** Called by the app when the UI leaves the foreground. */
     fun onAppBackgrounded() {
         appInForeground = false
-        val phase = _state.value.phase
-        if (phase == TimerPhase.Running || phase == TimerPhase.Overtime) {
+        val state = _state.value
+        // The service must also anchor a running SET, not just a running rest
+        // countdown: while the phone lies on the bench the timer phase is Idle,
+        // and without a foreground service sensor delivery is not guaranteed —
+        // the pick-up trigger (the core value) could be missed. Any active
+        // session therefore keeps the service alive.
+        val needsService = state.sessionActive ||
+            state.phase == TimerPhase.Running ||
+            state.phase == TimerPhase.Overtime
+        if (needsService) {
             // Foreground-service start right after leaving the visible UI;
             // guarded because some OEMs reject background FGS starts.
             startServiceIfBackground(ACTION_START)
@@ -228,12 +236,24 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
         if (appInForeground) return
         try {
             context.startForegroundService(Intent(context, TimerService::class.java).setAction(action))
+            _backgroundAnchorFailed.value = false
         } catch (_: Exception) {
             // ForegroundServiceStartNotAllowedException on exotic OEMs: the
             // timer keeps ticking in-process; only the background notification
-            // is lost. Logged upstream via the state flow, not crashed on.
+            // is lost. Surfaced through backgroundAnchorFailed so the UI can
+            // warn instead of failing silently (auto-detection may miss the
+            // pick-up while the screen is off).
+            _backgroundAnchorFailed.value = true
         }
     }
+
+    /**
+     * True after a foreground-service start was rejected by the system. In that
+     * state the countdown only survives as an in-process coroutine and motion
+     * detection is not reliable with the screen off — the UI shows a hint.
+     */
+    private val _backgroundAnchorFailed = MutableStateFlow(false)
+    val backgroundAnchorFailed: StateFlow<Boolean> = _backgroundAnchorFailed.asStateFlow()
 
     fun pause() {
         tickJob?.cancel()

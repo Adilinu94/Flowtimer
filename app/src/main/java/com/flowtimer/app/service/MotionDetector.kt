@@ -75,6 +75,21 @@ class MotionDetector(
          * that expose it (returns null otherwise, which falls back gracefully).
          */
         private const val PICK_UP_GESTURE_SENSOR_TYPE = 25
+
+        /**
+         * Accelerometer sampling period. 50 ms is plenty for detecting a phone
+         * being set down or lifted (both take >200 ms) while costing a quarter
+         * of SENSOR_DELAY_GAME. Passed in microseconds.
+         */
+        private const val ACCEL_SAMPLING_US = 50_000
+
+        /**
+         * Hardware FIFO batching window. The sensor hub buffers events and wakes
+         * the CPU once per window instead of ~20x/s, which is where the battery
+         * saving actually comes from. 200 ms keeps put-down/pick-up latency
+         * imperceptible; devices without a FIFO ignore this and stream directly.
+         */
+        private const val ACCEL_BATCH_LATENCY_US = 200_000
     }
 
     private val sensorManager: SensorManager? =
@@ -124,21 +139,24 @@ class MotionDetector(
             } ?: magnitude
             val deviation = abs(filteredMagnitude!! - GRAVITY)
             val profile = currentProfile()
+            // Batched delivery hands over a burst of events at once, so wall
+            // time at callback would be identical for all of them. The event's
+            // own timestamp (ns since boot) is the only correct clock here.
+            val eventMs = event.timestamp / 1_000_000L
 
             if (putDownActive) {
                 // Waiting for a pick-up: a strong deviation from gravity means motion.
                 if (!useTriggerPickUp && deviation >= profile.pickUpDeviation) {
-                    handlePickUp()
+                    handlePickUp(eventMs)
                 }
             } else if (!useTriggerPutDown) {
                 // Waiting for a put-down: magnitude must stay near gravity for the
                 // sensitivity-dependent still duration.
                 if (deviation <= profile.stillTolerance) {
-                    val now = SystemClock.elapsedRealtime()
                     if (stillSinceMs == 0L) {
-                        stillSinceMs = now
-                    } else if (now - stillSinceMs >= profile.stillDurationMs) {
-                        handlePutDown()
+                        stillSinceMs = eventMs
+                    } else if (eventMs - stillSinceMs >= profile.stillDurationMs) {
+                        handlePutDown(eventMs)
                     }
                 } else {
                     stillSinceMs = 0L
@@ -156,13 +174,14 @@ class MotionDetector(
         running = true
         resetTracking()
 
-        // Put-down: prefer the hardware stationary trigger on API 34+.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            val sensor = manager.getDefaultSensor(Sensor.TYPE_STATIONARY_DETECT)
-            if (sensor != null && manager.requestTriggerSensor(stationaryTriggerListener, sensor)) {
-                stationarySensor = sensor
-                useTriggerPutDown = true
-            }
+        // Put-down: prefer the hardware stationary trigger. TYPE_STATIONARY_DETECT
+        // exists since API 24 — gating it on API 34 pushed practically every
+        // device in the field into the accelerometer fallback, which is exactly
+        // the permanent polling the project set out to avoid.
+        val stationary = manager.getDefaultSensor(Sensor.TYPE_STATIONARY_DETECT)
+        if (stationary != null && manager.requestTriggerSensor(stationaryTriggerListener, stationary)) {
+            stationarySensor = stationary
+            useTriggerPutDown = true
         }
 
         // Pick-up: prefer the hardware pick-up gesture trigger on API 30+.
@@ -192,19 +211,24 @@ class MotionDetector(
         resetTracking()
     }
 
-    private fun handlePutDown() {
-        if (putDownActive) return
+    /**
+     * @param atMs when the motion actually happened (elapsedRealtime ms). With
+     *   batched sensor delivery this differs from "now", so callers pass the
+     *   event's own timestamp; trigger sensors fire live and pass null.
+     */
+    private fun handlePutDown(atMs: Long? = null) {
+        if (!running || putDownActive) return
         putDownActive = true
-        putDownAtMs = SystemClock.elapsedRealtime()
+        putDownAtMs = atMs ?: SystemClock.elapsedRealtime()
         stillSinceMs = 0L
         listener?.onPutDown()
     }
 
-    private fun handlePickUp() {
-        if (!putDownActive) return
+    private fun handlePickUp(atMs: Long? = null) {
+        if (!running || !putDownActive) return
         putDownActive = false
         stillSinceMs = 0L
-        val heldMs = SystemClock.elapsedRealtime() - putDownAtMs
+        val heldMs = (atMs ?: SystemClock.elapsedRealtime()) - putDownAtMs
         // D-40: a pick-up before the minimum set duration is treated as noise
         // and dropped (default 0 forwards every pick-up).
         if (heldMs >= engine.minSetDurationSec.value * 1000L) {
@@ -242,7 +266,16 @@ class MotionDetector(
         if (useTriggerPutDown && useTriggerPickUp) return
         val manager = sensorManager ?: return
         val sensor = manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
-        if (manager.registerListener(accelerometerListener, sensor, SensorManager.SENSOR_DELAY_NORMAL)) {
+        // Batched registration: the sensor hub fills its FIFO and wakes the CPU
+        // once per latency window instead of on every sample. Falls back to the
+        // unbatched overload if the device rejects batching.
+        val registered = manager.registerListener(
+            accelerometerListener,
+            sensor,
+            ACCEL_SAMPLING_US,
+            ACCEL_BATCH_LATENCY_US,
+        ) || manager.registerListener(accelerometerListener, sensor, ACCEL_SAMPLING_US)
+        if (registered) {
             accelerometer = sensor
         }
     }

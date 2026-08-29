@@ -131,7 +131,7 @@ fun HomeScreen(
                 Text(
                     text = dateText,
                     style = FlowtimerTypography.h2,
-                    color = FlowtimerColors.Ink,
+                    color = FlowtimerColors.TextPrimary,
                 )
             }
             GlassSurface(
@@ -144,7 +144,7 @@ fun HomeScreen(
                 Icon(
                     painter = painterResource(R.drawable.ic_settings),
                     contentDescription = "Einstellungen",
-                    tint = FlowtimerColors.Ink,
+                    tint = FlowtimerColors.TextPrimary,
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -171,12 +171,12 @@ fun HomeScreen(
             Text(
                 text = "Deine Übungen",
                 style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                color = FlowtimerColors.Ink,
+                color = FlowtimerColors.TextPrimary,
             )
             Text(
                 text = "Alle",
                 style = FlowtimerTypography.caption.copy(fontWeight = FontWeight.Bold),
-                color = FlowtimerColors.Ink,
+                color = FlowtimerColors.TextPrimary,
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
                     .clickable(onClick = onGoExercises),
@@ -200,7 +200,7 @@ fun HomeScreen(
                 Text(
                     text = "Übung anlegen",
                     style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                    color = FlowtimerColors.Ink,
+                    color = FlowtimerColors.OnPrimary,
                 )
             }
         } else {
@@ -226,12 +226,12 @@ fun HomeScreen(
             Text(
                 text = "Nach Muskelgruppe",
                 style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                color = FlowtimerColors.Ink,
+                color = FlowtimerColors.TextPrimary,
             )
             Text(
                 text = "Alle",
                 style = FlowtimerTypography.caption.copy(fontWeight = FontWeight.Bold),
-                color = FlowtimerColors.Ink,
+                color = FlowtimerColors.TextPrimary,
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
                     .clickable(onClick = onGoExercises),
@@ -288,14 +288,16 @@ private fun HeroCard(onStart: () -> Unit) {
             Icon(
                 painter = painterResource(R.drawable.ic_play),
                 contentDescription = null,
-                tint = FlowtimerColors.Ink,
+                // OnPrimary: lime is identical in both schemes, so content on
+                // it must stay dark — TextPrimary flips to near-white.
+                tint = FlowtimerColors.OnPrimary,
                 modifier = Modifier.size(22.dp),
             )
             Spacer(Modifier.width(8.dp))
             Text(
                 text = "Training starten",
                 style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                color = FlowtimerColors.Ink,
+                color = FlowtimerColors.OnPrimary,
             )
         }
     }
@@ -316,7 +318,7 @@ private fun StreakStrip(streak: Int, dayHit: BooleanArray, todayIdx: Int) {
                 Text(
                     text = "$streak-Tage-Streak",
                     style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                    color = FlowtimerColors.Ink,
+                    color = FlowtimerColors.TextPrimary,
                 )
                 Text(
                     text = "Diese Woche",
@@ -340,7 +342,7 @@ private fun StreakStrip(streak: Int, dayHit: BooleanArray, todayIdx: Int) {
                                     when {
                                         done -> FlowtimerColors.AccentLime
                                         today -> FlowtimerColors.LimeSoft.copy(alpha = 0.35f)
-                                        else -> FlowtimerColors.PureWhite
+                                        else -> FlowtimerColors.CardSurface
                                     },
                                 ),
                             contentAlignment = Alignment.Center,
@@ -349,7 +351,7 @@ private fun StreakStrip(streak: Int, dayHit: BooleanArray, todayIdx: Int) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_check),
                                     contentDescription = null,
-                                    tint = FlowtimerColors.Ink,
+                                    tint = FlowtimerColors.OnPrimary,
                                     modifier = Modifier.size(16.dp),
                                 )
                             }
@@ -357,7 +359,7 @@ private fun StreakStrip(streak: Int, dayHit: BooleanArray, todayIdx: Int) {
                         Text(
                             text = label,
                             style = FlowtimerTypography.smallLabel.copy(fontSize = 10.5.sp),
-                            color = if (today) FlowtimerColors.Ink else FlowtimerColors.InkMuted,
+                            color = if (today) FlowtimerColors.TextPrimary else FlowtimerColors.InkMuted,
                         )
                     }
                 }
@@ -379,7 +381,7 @@ private fun StatCard(value: String, label: String, modifier: Modifier = Modifier
             Text(
                 text = value,
                 style = FlowtimerTypography.h2,
-                color = FlowtimerColors.Ink,
+                color = FlowtimerColors.TextPrimary,
             )
             Text(
                 text = label,
@@ -412,7 +414,7 @@ private fun CategoryCard(name: String, count: Int, onClick: () -> Unit) {
             Text(
                 text = name,
                 style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold, fontSize = 14.sp),
-                color = FlowtimerColors.Ink,
+                color = FlowtimerColors.TextPrimary,
             )
             Text(
                 text = "$count Übungen",
@@ -430,7 +432,7 @@ private fun ExerciseCard(name: String, muscle: String, last: SetLogEntity?, best
         modifier = Modifier
             .fillMaxWidth()
             .clip(FlowtimerRadius.card)
-            .background(FlowtimerColors.PureWhite.copy(alpha = 0.72f))
+            .background(FlowtimerColors.CardSurface)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
@@ -438,7 +440,7 @@ private fun ExerciseCard(name: String, muscle: String, last: SetLogEntity?, best
             Text(
                 text = name,
                 style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                color = FlowtimerColors.Ink,
+                color = FlowtimerColors.TextPrimary,
             )
             Text(
                 text = muscle,
@@ -449,7 +451,7 @@ private fun ExerciseCard(name: String, muscle: String, last: SetLogEntity?, best
         Text(
             text = if (last != null) "${fmtW(last.weightKg)} kg × ${last.reps}" else "—",
             style = FlowtimerTypography.bodyLarge,
-            color = if (last != null) FlowtimerColors.Ink else FlowtimerColors.InkMuted,
+            color = if (last != null) FlowtimerColors.TextPrimary else FlowtimerColors.InkMuted,
         )
         if (best != null) {
             Spacer(Modifier.width(8.dp))
@@ -462,7 +464,7 @@ private fun ExerciseCard(name: String, muscle: String, last: SetLogEntity?, best
                 Text(
                     text = "PR",
                     style = FlowtimerTypography.smallLabel.copy(fontWeight = FontWeight.Bold),
-                    color = FlowtimerColors.Ink,
+                    color = FlowtimerColors.OnPrimary,
                 )
             }
         }

@@ -46,7 +46,12 @@ data class SetLogEntity(
  * killed process never loses the workout (Flowtimer write-ahead pattern
  * carried over from v1; Bauplan §5 risk table).
  */
-@Entity(tableName = "sessions")
+@Entity(
+    tableName = "sessions",
+    // dateMs: every history/dashboard query orders by it. endedAt: the
+    // write-ahead recovery filters `endedAt IS NULL` on every app start.
+    indices = [Index("dateMs"), Index("endedAt")],
+)
 data class WorkoutSessionEntity(
     @PrimaryKey val id: String,
     val dateMs: Long,          // epoch ms — session start

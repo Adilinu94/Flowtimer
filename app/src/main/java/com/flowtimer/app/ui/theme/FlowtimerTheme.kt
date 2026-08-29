@@ -69,7 +69,7 @@ private fun lightColorSchemeOf(c: FlowtimerColorScheme) = lightColorScheme(
     surfaceContainerHigh = c.Surface,
     outline = c.BlueGrey,
     outlineVariant = c.BlueGrey.copy(alpha = 0.4f),
-    error = Color(0xFFB3261E),
+    error = c.Danger,
 )
 
 private fun darkColorSchemeOf(c: FlowtimerColorScheme) = darkColorScheme(
@@ -93,7 +93,7 @@ private fun darkColorSchemeOf(c: FlowtimerColorScheme) = darkColorScheme(
     surfaceContainerHigh = c.InkSurfaceSoft,
     outline = c.BlueGrey,
     outlineVariant = c.InkMuted.copy(alpha = 0.4f),
-    error = Color(0xFFF2B8B5),
+    error = c.Danger,
 )
 
 /**

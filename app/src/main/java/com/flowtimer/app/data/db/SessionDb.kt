@@ -11,10 +11,13 @@ import com.flowtimer.app.entity.TargetEntity
 import com.flowtimer.app.entity.WorkoutSessionEntity
 
 /**
- * Flowtimer database — schema v3 (v2 custom exercises): the
- * training-tracking model (exercises/set_logs/sessions/session_sets/
- * targets). Exercises are user-created (no seeded library); v1 rest-timing
- * and the v2 seeded library are discarded via destructive migration.
+ * Flowtimer database — schema v5: the training-tracking model
+ * (exercises/set_logs/sessions/session_sets/targets). Exercises are
+ * user-created (no seeded library).
+ *
+ * Migrations: v3 onward migrate for real (see Migrations.kt) so an app update
+ * never destroys the training history. Only v1/v2 remain destructive — they
+ * predate the current data model and carry nothing worth keeping.
  *
  * Room 3 namespace: imports are androidx.room3.* (04-05 convention).
  */
@@ -26,7 +29,7 @@ import com.flowtimer.app.entity.WorkoutSessionEntity
         SessionSetEntity::class,
         TargetEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class FlowtimerDatabase : RoomDatabase() {
@@ -38,7 +41,13 @@ abstract class FlowtimerDatabase : RoomDatabase() {
     companion object {
         fun build(context: Context): FlowtimerDatabase =
             Room.databaseBuilder(context, FlowtimerDatabase::class.java, "flowtimer.db")
-                .fallbackToDestructiveMigration(true)
+                .addMigrations(*FLOWTIMER_MIGRATIONS)
+                // Only the pre-v3 schemas may be wiped; v3+ have real
+                // migrations, so a missing path must fail loudly instead of
+                // silently deleting the user's history. dropAllTables = true
+                // because v1 shipped a `sets` table that no longer exists in
+                // the current model — without it that orphan would survive.
+                .fallbackToDestructiveMigrationFrom(true, 1, 2)
                 .build()
     }
 }

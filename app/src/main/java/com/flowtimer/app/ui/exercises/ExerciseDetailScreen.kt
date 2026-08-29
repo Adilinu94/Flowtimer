@@ -104,14 +104,14 @@ fun ExerciseDetailScreen(
                 Icon(
                     painter = painterResource(R.drawable.ic_back),
                     contentDescription = stringResource(R.string.back),
-                    tint = FlowtimerColors.Ink,
+                    tint = FlowtimerColors.TextPrimary,
                 )
             }
             Spacer(Modifier.width(FlowtimerSpacing.sm))
             Text(
                 text = ex.name,
                 style = FlowtimerTypography.h2,
-                color = FlowtimerColors.Ink,
+                color = FlowtimerColors.TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -126,10 +126,10 @@ fun ExerciseDetailScreen(
         }
         Box(
             modifier = Modifier
-                .background(FlowtimerColors.PureWhite.copy(alpha = 0.72f), FlowtimerRadius.pill)
+                .background(FlowtimerColors.CardSurface, FlowtimerRadius.pill)
                 .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.sm),
         ) {
-            Text(ex.muscle, style = FlowtimerTypography.caption, color = FlowtimerColors.Ink)
+            Text(ex.muscle, style = FlowtimerTypography.caption, color = FlowtimerColors.TextPrimary)
         }
         Spacer(Modifier.height(FlowtimerSpacing.md))
         BestCard(best = best, last = last)
@@ -160,7 +160,7 @@ fun ExerciseDetailScreen(
                         viewModel.delete(ex.id)
                         onBack()
                     },
-                    colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.Ink),
+                    colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.TextPrimary),
                 ) { Text(stringResource(R.string.exercise_delete_confirm)) }
             },
             dismissButton = {
@@ -253,7 +253,7 @@ private fun TargetDialog(
             TextButton(
                 onClick = { targetKg?.let { onCreate(it, targetReps ?: 0) } },
                 enabled = targetKg != null && targetKg > 0 && targetReps != null && targetReps > 0,
-                colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.Ink),
+                colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.TextPrimary),
             ) { Text(stringResource(R.string.target_create_confirm)) }
         },
         dismissButton = {

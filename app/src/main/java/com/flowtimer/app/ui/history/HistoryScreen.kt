@@ -94,7 +94,7 @@ fun HistoryScreen() {
                         deleteCandidate = null
                     },
                     colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
-                        contentColor = FlowtimerColors.Ink,
+                        contentColor = FlowtimerColors.TextPrimary,
                     ),
                 ) { Text(stringResource(R.string.history_delete_confirm)) }
             },
@@ -121,7 +121,7 @@ fun HistoryScreen() {
                         deleteTargetCandidate = null
                     },
                     colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
-                        contentColor = FlowtimerColors.Ink,
+                        contentColor = FlowtimerColors.TextPrimary,
                     ),
                 ) { Text(stringResource(R.string.history_delete_confirm)) }
             },
@@ -191,7 +191,7 @@ private fun SectionHeader(text: String) {
     Text(
         text = text,
         style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-        color = FlowtimerColors.Ink,
+        color = FlowtimerColors.TextPrimary,
         modifier = Modifier.padding(horizontal = FlowtimerSpacing.base),
     )
 }
@@ -203,14 +203,14 @@ private fun PrCard(entry: PrEntry, zone: ZoneId) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .background(FlowtimerColors.PureWhite.copy(alpha = 0.72f), FlowtimerRadius.card)
+            .background(FlowtimerColors.CardSurface, FlowtimerRadius.card)
             .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.md),
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = entry.name,
                 style = FlowtimerTypography.bodyLarge,
-                color = FlowtimerColors.Ink,
+                color = FlowtimerColors.TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -224,7 +224,7 @@ private fun PrCard(entry: PrEntry, zone: ZoneId) {
             Text(
                 text = "${fmtW(entry.best.weightKg)} kg × ${entry.best.reps}",
                 style = FlowtimerTypography.bodyLarge,
-                color = FlowtimerColors.Ink,
+                color = FlowtimerColors.TextPrimary,
             )
             Text(
                 text = stringResource(R.string.exercise_e1rm, entry.best.e1rm),
@@ -243,14 +243,14 @@ private fun TargetCard(entry: TargetEntry, onDelete: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .background(FlowtimerColors.PureWhite.copy(alpha = 0.72f), FlowtimerRadius.card)
+            .background(FlowtimerColors.CardSurface, FlowtimerRadius.card)
             .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.md),
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = entry.name,
                 style = FlowtimerTypography.bodyLarge,
-                color = FlowtimerColors.Ink,
+                color = FlowtimerColors.TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -306,7 +306,7 @@ private fun SessionCard(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .background(FlowtimerColors.PureWhite.copy(alpha = 0.72f), FlowtimerRadius.card)
+            .background(FlowtimerColors.CardSurface, FlowtimerRadius.card)
             .clickable(onClick = onClick)
             .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.md),
     ) {
@@ -314,7 +314,7 @@ private fun SessionCard(
             Text(
                 text = started.format(HISTORY_DATE),
                 style = FlowtimerTypography.bodyLarge,
-                color = FlowtimerColors.Ink,
+                color = FlowtimerColors.TextPrimary,
             )
             Text(
                 text = stringResource(
@@ -357,7 +357,7 @@ private fun EmptyHistory() {
         Text(
             text = stringResource(R.string.history_empty_title),
             style = FlowtimerTypography.h2,
-            color = FlowtimerColors.Ink,
+            color = FlowtimerColors.TextPrimary,
         )
         Spacer(modifier = Modifier.height(FlowtimerSpacing.sm))
         Text(

@@ -131,7 +131,10 @@
     <string name="session_phase_over">Über</string>
     <string name="session_nudge_minus">15 Sekunden abziehen</string>
     <string name="session_nudge_plus">30 Sekunden dazugeben</string>
-    <string name="session_set_a11y">Satz %1$d von %2$d</string>
+    <string name="session_time_a11y_min_sec">%1$d Minuten %2$d Sekunden</string>
+    <string name="session_time_a11y_sec">%1$d Sekunden</string>
+    <string name="session_time_a11y_over">%1$s über der Zielzeit</string>
+    <string name="session_set_a11y">Satz %1$d von %2$d, %3$d abgeschlossen</string>
     <string name="session_pr_card_label">Neuer Rekord</string>
     <string name="session_done_subtitle">%1$s · %2$d Sätze</string>
     <string-array name="session_done_headlines">
@@ -183,5 +186,6 @@
     <string name="settings_delete_data_hint">Löscht alle Übungen, Sessions und Ziele endgültig.</string>
     <string name="settings_delete_first">Wirklich löschen?</string>
     <string name="settings_delete_second">Endgültig löschen</string>
+    <string name="settings_delete_cancel">Abbrechen</string>
     <string name="settings_delete_done">Daten gelöscht</string>
 </resources>

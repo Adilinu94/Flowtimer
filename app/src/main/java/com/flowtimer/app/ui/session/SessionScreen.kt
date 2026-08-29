@@ -141,7 +141,10 @@ fun SessionScreen(
     val controller = remember(key, sessionName) {
         SessionController(exerciseIds, sessionName, app.database, app.timerEngine, app.timerPreferences, app)
     }
-    DisposableEffect(Unit) {
+    // Keyed on the controller itself: with DisposableEffect(Unit) a controller
+    // replaced by a key change was never disposed — its scope kept collecting
+    // engine.state and stayed attached to the app-scoped TimerEngine as a leak.
+    DisposableEffect(controller) {
         onDispose { controller.dispose() }
     }
 
@@ -203,6 +206,21 @@ private fun restTarget(st: SessionState): Pair<SessionItem, Int> {
         cur to st.setNum + 1
     } else {
         (st.items.getOrNull(st.idx + 1) ?: cur) to 1
+    }
+}
+
+/**
+ * Spoken form of a countdown value. The visual "2:14" would be read digit by
+ * digit; TalkBack needs "2 Minuten 14 Sekunden" (V2.1 Teil G).
+ */
+@Composable
+private fun spokenClock(seconds: Int): String {
+    val minutes = seconds / 60
+    val secs = seconds % 60
+    return if (minutes > 0) {
+        stringResource(R.string.session_time_a11y_min_sec, minutes, secs)
+    } else {
+        stringResource(R.string.session_time_a11y_sec, secs)
     }
 }
 
@@ -548,7 +566,11 @@ private fun RestView(
     val targetLabel = targetItem.name.uppercase() +
         " · " +
         stringResource(R.string.session_set_counter, targetSet, targetItem.sets).uppercase()
-    val targetCompleted = if (targetItem.id == st.current.id) st.setNum else st.current.sets
+    // The dots describe the exercise we are resting TOWARDS. Same exercise:
+    // the sets already logged. Next exercise: none yet — the previous code
+    // showed st.current.sets here, so switching exercises briefly rendered a
+    // fully completed strip for an untouched exercise.
+    val targetCompleted = if (targetItem.id == st.current.id) st.setNum else 0
 
     Column(
         modifier = Modifier
@@ -592,6 +614,14 @@ private fun RestView(
                     "+" + fmtClock(engineState.overtimeSeconds)
                 } else {
                     fmtClock(remaining)
+                },
+                a11yText = if (isOvertime) {
+                    stringResource(
+                        R.string.session_time_a11y_over,
+                        spokenClock(engineState.overtimeSeconds),
+                    )
+                } else {
+                    spokenClock(remaining)
                 },
                 // Overtime runs one char wider — it drops a step to keep the
                 // same visual width inside the ring.
@@ -654,8 +684,10 @@ private fun RestView(
 
         with(sharedScope) {
             SetDots(
-                totalSets = st.current.sets,
-                currentSet = 0,
+                // The dots belong to the exercise being rested towards, not to
+                // the one just finished — those differ on an exercise switch.
+                totalSets = targetItem.sets,
+                currentSet = targetSet,
                 completedSets = targetCompleted,
                 modifier = Modifier.sharedElement(
                     rememberSharedContentState(key = "session-setdots"),

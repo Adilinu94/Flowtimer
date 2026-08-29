@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -23,6 +24,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -338,8 +341,11 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(FlowtimerSpacing.xl))
 
-        // --- Data block (Phase 15): two-tap "Alle Daten löschen" ---
-        var deleteArmed by remember { mutableStateOf(false) }
+        // --- Data block: destructive, so it goes through a real dialog ---
+        // The old two-tap "arm then tap again" pattern rendered lime-on-white
+        // (~1.2:1) and could wipe everything on a stray second tap; the rest of
+        // the app already confirms deletes with a dialog.
+        var showDeleteDialog by remember { mutableStateOf(false) }
         Surface(
             shape = FlowtimerRadius.card,
             color = FlowtimerColors.Surface,
@@ -351,23 +357,13 @@ fun SettingsScreen(
                 ),
             ) {
                 Text(
-                    text = if (deleteArmed) {
-                        stringResource(R.string.settings_delete_first)
-                    } else {
-                        stringResource(R.string.settings_delete_data)
-                    },
+                    text = stringResource(R.string.settings_delete_data),
                     style = FlowtimerTypography.bodyLarge,
-                    color = if (deleteArmed) FlowtimerColors.AccentLime else FlowtimerColors.Ink,
+                    color = FlowtimerColors.Danger,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable {
-                            if (deleteArmed) {
-                                deleteArmed = false
-                                onDeleteAllData()
-                            } else {
-                                deleteArmed = true
-                            }
-                        }
+                        .minimumInteractiveComponentSize()
+                        .clickable { showDeleteDialog = true }
                         .padding(vertical = FlowtimerSpacing.sm),
                 )
                 Text(
@@ -377,6 +373,33 @@ fun SettingsScreen(
                 )
             }
         }
+
+        if (showDeleteDialog) {
+            AlertDialog(
+                onDismissRequest = { showDeleteDialog = false },
+                title = { Text(stringResource(R.string.settings_delete_first)) },
+                text = { Text(stringResource(R.string.settings_delete_data_hint)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showDeleteDialog = false
+                            onDeleteAllData()
+                        },
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = FlowtimerColors.Danger,
+                        ),
+                    ) { Text(stringResource(R.string.settings_delete_second)) }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { showDeleteDialog = false },
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = FlowtimerColors.TextSecondary,
+                        ),
+                    ) { Text(stringResource(R.string.settings_delete_cancel)) }
+                },
+            )
+        }
     }
 }
 
@@ -385,7 +408,7 @@ private fun SettingsSectionLabel(text: String) {
     Text(
         text = text,
         style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-        color = FlowtimerColors.Ink,
+        color = FlowtimerColors.TextPrimary,
         modifier = Modifier.padding(bottom = FlowtimerSpacing.sm),
     )
 }

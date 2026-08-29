@@ -32,11 +32,20 @@ class FlowtimerColorScheme(
     val Background: Color,
     val ScaffoldBackground: Color,
     val Surface: Color,
+    /**
+     * Translucent list/card fill. Exists because ~9 call sites used
+     * `PureWhite.copy(alpha = 0.72f)` directly — and `PureWhite` is literal
+     * white in BOTH schemes, so those cards rendered near-white text on a
+     * near-white fill in dark mode. This role flips with the theme.
+     */
+    val CardSurface: Color,
     val ContrastSurface: Color,
     val Primary: Color,
     val OnPrimary: Color,
     val TextPrimary: Color,
     val TextSecondary: Color,
+    /** Destructive actions (delete). Readable on Surface in both schemes. */
+    val Danger: Color,
     val Track: Color,
     /** Whether this scheme is the dark variant (component branching). */
     val isDark: Boolean,
@@ -67,11 +76,13 @@ val LightFlowtimerColors = FlowtimerColorScheme(
     Background = Color(0xFFB7D0F9),
     ScaffoldBackground = Color(0xFFE3EBF5),
     Surface = Color(0xFFFDFDFD),
+    CardSurface = Color(0xB8FDFDFD), // PureWhite @ 72% — the historical look
     ContrastSurface = Color(0xFF1D1D1D),
     Primary = Color(0xFFDFFE24),
     OnPrimary = Color(0xFF0D0E10),
     TextPrimary = Color(0xFF0D0E10),
     TextSecondary = Color(0xFF5C6B87),
+    Danger = Color(0xFFB3261E),
     Track = Color(0xFFA4B4CE),
     isDark = false,
 )
@@ -101,11 +112,14 @@ val DarkFlowtimerColors = FlowtimerColorScheme(
     Background = Color(0xFF0E0F11),
     ScaffoldBackground = Color(0xFF1B1D20),
     Surface = Color(0xFF16181C),
+    // Lifted above the scaffold so cards stay readable with light Ink text.
+    CardSurface = Color(0xFF212429),
     ContrastSurface = Color(0xFF1D1D1D),
     Primary = Color(0xFFDFFE24),
     OnPrimary = Color(0xFF0D0E10),
     TextPrimary = Color(0xFFE9EDF3),
     TextSecondary = Color(0xFF98A4B8),
+    Danger = Color(0xFFF2B8B5),
     Track = Color(0xFF3A4353),
     isDark = true,
 )

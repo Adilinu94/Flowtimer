@@ -293,7 +293,19 @@ class SessionController(
         RestFeedback.tick(context)
         engine.emitTrainingEvent(SessionEnded(timestamp = System.currentTimeMillis()))
         engine.endSession()
-        engine.trainingListener = null
+        detachListener()
+    }
+
+    /**
+     * Only clear the engine's listener when it is still ours. A replaced
+     * controller (session key change) can attach itself before the outgoing one
+     * is disposed — unconditionally nulling here would silently detach the new
+     * session from the engine.
+     */
+    private fun detachListener() {
+        if (engine.trainingListener === trainingListener) {
+            engine.trainingListener = null
+        }
     }
 
     /**
@@ -305,6 +317,7 @@ class SessionController(
      */
     fun dispose() {
         finish()
+        detachListener()
         scope.cancel()
     }
 
