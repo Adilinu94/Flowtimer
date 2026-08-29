@@ -379,20 +379,21 @@ private fun WorkView(
 @Composable
 private fun SetRunningCard() {
     val reduced = rememberReducedMotion()
-    var ringScale by remember { mutableStateOf(1f) }
-    if (!reduced) {
-        val breath = rememberInfiniteTransition(label = "set-breath")
-        val scale by breath.animateFloat(
-            initialValue = 1f,
-            targetValue = 1.06f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1000, easing = LinearEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "set-breath-scale",
-        )
-        ringScale = scale
-    }
+    // Derived, not a state written during composition: the previous version did
+    // `var ringScale by remember { mutableStateOf(1f) }` and then assigned to it
+    // inside the composable body, which is a write-during-composition (and boxed
+    // the Float on every frame).
+    val breath = rememberInfiniteTransition(label = "set-breath")
+    val breathScale by breath.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.06f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1000, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "set-breath-scale",
+    )
+    val ringScale = if (reduced) 1f else breathScale
     GlassSurface(
         shape = FlowtimerRadius.card,
         surfaceAlpha = 0.10f,

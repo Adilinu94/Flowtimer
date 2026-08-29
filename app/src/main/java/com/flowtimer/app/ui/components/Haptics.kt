@@ -18,7 +18,12 @@ class StageHaptics(private val view: View) {
     /** Discrete selection change: preset pill, stepper, segment. */
     fun select() {
         view.performHapticFeedback(
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // SEGMENT_FREQUENT_TICK exists from API 34, not from R (30). Because
+            // it is an inlined int constant the old R gate compiled fine, but on
+            // API 30..33 it passed a constant the platform does not know — and
+            // performHapticFeedback silently does nothing for those, so the
+            // selection tick was simply missing on Android 11..13.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
             } else {
                 HapticFeedbackConstants.CLOCK_TICK

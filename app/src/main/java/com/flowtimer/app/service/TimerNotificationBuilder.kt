@@ -39,8 +39,11 @@ object TimerNotificationBuilder {
             .setColor(LIME)
             .setContentTitle(state.restLabel ?: context.getString(R.string.set_counter, state.currentSet, state.selectedPreset))
             .setOngoing(false)
-            .setCategory(Notification.CATEGORY_ALARM)
-            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            // NotificationCompat constants on a NotificationCompat.Builder: the
+            // platform Notification.* values are numerically identical, so this
+            // worked, but lint rejects the mismatched annotation domain.
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(tapIntent(context))
 
         when (state.phase) {

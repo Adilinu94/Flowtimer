@@ -7,7 +7,6 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.ToneGenerator
-import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -15,6 +14,7 @@ import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import androidx.core.net.toUri
 
 object RestFeedback {
 
@@ -182,8 +182,15 @@ object RestFeedback {
 
     /**
      * UAT: explicit waveform amplitude instead of DEFAULT_AMPLITUDE (some
-     * devices map DEFAULT to a near-imperceptible pulse) and USAGE_ALARM
-     * vibration attributes on S+ so Doze cannot defer it.
+     * devices map DEFAULT to a near-imperceptible pulse) and alarm-usage
+     * attributes so Doze cannot defer the pulse.
+     *
+     * The usage hint travels via VibrationAttributes on API 33+ and via
+     * AudioAttributes below that. The version gate matters: the
+     * `vibrate(VibrationEffect, VibrationAttributes)` overload only exists
+     * from API 33, but this was gated on S (31) — on Android 12/12L that
+     * raises NoSuchMethodError, which is an Error and would have sailed past
+     * the `catch (Exception)` below straight into a crash.
      */
     private fun vibrate(context: Context, durationMs: Long) {
         val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -198,7 +205,7 @@ object RestFeedback {
         // timing/amplitude arrays and crashed on mismatch (UAT regression).
         val effect = VibrationEffect.createOneShot(duration, 255)
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 vibrator.vibrate(
                     effect,
                     VibrationAttributes.Builder()
@@ -206,10 +213,19 @@ object RestFeedback {
                         .build(),
                 )
             } else {
-                vibrator.vibrate(effect)
+                @Suppress("DEPRECATION")
+                vibrator.vibrate(
+                    effect,
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build(),
+                )
             }
-        } catch (_: Exception) {
-            // A rejected vibration (e.g. OEM policy) must not take the chime down.
+        } catch (_: Throwable) {
+            // A rejected vibration (OEM policy, missing overload) must not take
+            // the chime down — Throwable, not Exception, so a linkage error on
+            // an unexpected OEM build is contained too.
         }
     }
 
@@ -263,7 +279,7 @@ object RestFeedback {
      */
     private fun buildPlayer(context: Context, soundUri: String, volume: Float): MediaPlayer {
         return MediaPlayer().apply {
-            setDataSource(context, Uri.parse(soundUri))
+            setDataSource(context, soundUri.toUri())
             setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_MEDIA)

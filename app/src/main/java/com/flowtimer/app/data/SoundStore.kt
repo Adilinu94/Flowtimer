@@ -2,6 +2,7 @@ package com.flowtimer.app.data
 
 import android.content.Context
 import android.net.Uri
+import androidx.core.net.toUri
 import java.io.File
 
 /**
@@ -45,7 +46,7 @@ object SoundStore {
 
     /** Deletes every stored file except the one [activeUri] references. */
     fun cleanup(context: Context, activeUri: String) {
-        val activePath = if (activeUri.isNotEmpty()) Uri.parse(activeUri).path else null
+        val activePath = if (activeUri.isNotEmpty()) activeUri.toUri().path else null
         soundsDir(context).listFiles()?.forEach { file ->
             if (file.absolutePath != activePath) file.delete()
         }

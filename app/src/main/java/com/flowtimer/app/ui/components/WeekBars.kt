@@ -48,7 +48,10 @@ data class WeekBar(
  * (V2.1 Teil D6).
  */
 object WeekBars {
-    private val WEEK_LABEL = DateTimeFormatter.ofPattern("d.M.", Locale.getDefault())
+    // Locale.GERMAN, not getDefault(): the app is German-only (see HOME_DATE),
+    // and a static field holding getDefault() freezes whatever locale was
+    // active at class-load time, so it would not follow a locale change.
+    private val WEEK_LABEL = DateTimeFormatter.ofPattern("d.M.", Locale.GERMAN)
 
     fun from(sessions: List<SessionWithSets>, zone: ZoneId, today: LocalDate): List<WeekBar> {
         val thisMonday = today.with(DayOfWeek.MONDAY)
