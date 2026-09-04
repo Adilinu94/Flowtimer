@@ -8,17 +8,38 @@
     <string name="action_next_set">Nächster Satz</string>
     <string name="sound_system">System-Sound</string>
     <string name="sound_custom">Eigene Datei</string>
+    <string name="sound_picker_title">Flowtimer Signalton</string>
     <string name="set_in_progress">Set läuft</string>
     <string name="back">Zurück</string>
     <string name="settings_title">Einstellungen</string>
     <string name="settings_sound">Sound</string>
-    <string name="settings_sensitivity">Sensitivität</string>
+    <string name="settings_sensitivity">Bewegungserkennung</string>
+    <string name="settings_sensitivity_hint">Wie leicht Flowtimer eine Bewegung als Aufheben wertet.</string>
     <string name="sensitivity_low">Niedrig</string>
     <string name="sensitivity_mid">Mittel</string>
     <string name="sensitivity_high">Hoch</string>
+    <string name="sensitivity_low_hint">Niedrig — löst am seltensten versehentlich aus. Empfohlen.</string>
+    <string name="sensitivity_mid_hint">Mittel — reagiert schneller, gelegentlich auch auf Erschütterungen.</string>
+    <string name="sensitivity_high_hint">Hoch — reagiert sofort, auch auf Vibrationen der Umgebung.</string>
+    <string name="settings_volume_state">%1$d Prozent</string>
+    <string name="settings_vibration_state">%1$d Millisekunden</string>
+    <string name="settings_toggle_on">An</string>
+    <string name="settings_toggle_off">Aus</string>
+    <string name="settings_sound_active">Aktiv: %1$s</string>
+    <string name="settings_sound_default">Standardton</string>
+    <string name="settings_sound_custom_active">Eigene Datei</string>
+    <string name="settings_delete_scope">Betrifft: %1$s und %2$s. Das lässt sich nicht rückgängig machen.</string>
+    <plurals name="settings_delete_exercises">
+        <item quantity="one">%1$d Übung</item>
+        <item quantity="other">%1$d Übungen</item>
+    </plurals>
+    <plurals name="settings_delete_sessions">
+        <item quantity="one">%1$d Session</item>
+        <item quantity="other">%1$d Sessions</item>
+    </plurals>
     <string name="set_counter">Set %1$d · %2$d s</string>
     <string name="tab_home">Heute</string>
-    <string name="tab_build">Builder</string>
+    <string name="tab_build">Bauen</string>
     <string name="tab_progress">Fortschritt</string>
     <string name="history_empty_title">Noch keine Sessions</string>
     <string name="history_empty_body">Starte dein erstes Training über eine Übung — Sätze, Sessions und Fortschritte erscheinen dann hier.</string>
@@ -69,7 +90,7 @@
     <string name="onboarding_start">Los geht\'s</string>
     <!-- UAT-Fix-Runde -->
     <string name="settings_rest_trigger">Rest-Start</string>
-    <string name="settings_rest_trigger_hint">Wann soll der Countdown bei Motion-Kontrol starten?</string>
+    <string name="settings_rest_trigger_hint">Wann soll der Countdown im Auto-Modus starten?</string>
     <string name="settings_rest_pick_up">Aufheben</string>
     <string name="settings_rest_put_down">Ablegen</string>
     <string name="settings_volume_value">Lautstärke: %1$d %%</string>
@@ -159,7 +180,9 @@
     <string name="dialog_confirm">Übernehmen</string>
     <!-- Phase 15: Builder -->
     <string name="builder_title">Workout bauen</string>
+    <string name="builder_name_label">Workout-Name</string>
     <string name="builder_name_hint">Name des Workouts (optional)</string>
+    <string name="builder_row_name">%1$d. %2$s</string>
     <string name="builder_sets_label">Sätze:</string>
     <string name="builder_sets_minus">Einen Satz weniger</string>
     <string name="builder_sets_plus">Einen Satz mehr</string>
@@ -171,13 +194,29 @@
     <string name="builder_empty_body">Stelle dein Workout zusammen — Reihenfolge und Satzanzahl legst du hier fest.</string>
     <string name="builder_pick_title">Übungen auswählen</string>
     <string name="builder_in_plan">Im Plan</string>
+    <string name="builder_not_in_plan">Nicht im Plan</string>
+    <string name="builder_pick_empty_library">Du hast noch keine Übungen. Leg im Tab „Übungen" deine erste an.</string>
+    <string name="builder_pick_no_matches">Keine Übung passt zu „%1$s".</string>
     <string name="builder_done">Fertig</string>
-    <string name="builder_summary">%1$d Übungen · %2$d Sätze</string>
+    <plurals name="builder_dropped_items">
+        <item quantity="one">1 Übung aus dem Plan wurde gelöscht und entfernt.</item>
+        <item quantity="other">%1$d Übungen aus dem Plan wurden gelöscht und entfernt.</item>
+    </plurals>
+    <plurals name="builder_exercise_count">
+        <item quantity="one">%1$d Übung</item>
+        <item quantity="other">%1$d Übungen</item>
+    </plurals>
+    <plurals name="builder_set_count">
+        <item quantity="one">%1$d Satz</item>
+        <item quantity="other">%1$d Sätze</item>
+    </plurals>
+    <string name="builder_summary">%1$s · %2$s</string>
     <!-- Phase 15: Settings -->
     <string name="settings_training">Training</string>
     <string name="settings_auto_mode">Auto-Modus</string>
     <string name="settings_auto_mode_hint">Handy aufheben = Satz loggen + Rest startet. Aus: alles per Buttons.</string>
     <string name="settings_delete_data">Alle Daten löschen</string>
+    <string name="settings_data">Daten</string>
     <string name="settings_delete_data_hint">Löscht alle Übungen, Sessions und Ziele endgültig.</string>
     <string name="settings_delete_first">Wirklich löschen?</string>
     <string name="settings_delete_second">Endgültig löschen</string>

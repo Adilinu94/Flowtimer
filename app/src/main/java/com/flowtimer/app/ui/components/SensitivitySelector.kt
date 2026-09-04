@@ -3,6 +3,7 @@ package com.flowtimer.app.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -10,10 +11,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import com.flowtimer.app.R
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
+import com.flowtimer.app.ui.theme.FlowtimerSize
 import com.flowtimer.app.ui.theme.FlowtimerSpacing
 import com.flowtimer.app.ui.theme.FlowtimerTypography
 
@@ -56,15 +61,29 @@ private fun SensitivityPill(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    val isSelected = selected
     Button(
         onClick = onClick,
         shape = FlowtimerRadius.pill,
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (selected) FlowtimerColors.AccentLime else FlowtimerColors.PureWhite,
-            contentColor = if (selected) FlowtimerColors.Ink else FlowtimerColors.InkMuted,
+            // BlueWhite (not PureWhite): PureWhite is literal #FDFDFD in BOTH
+            // schemes, so the unselected pills used to glow as pure white
+            // plates in dark mode with 2.5:1 label contrast.
+            containerColor = if (isSelected) FlowtimerColors.AccentLime else FlowtimerColors.BlueWhite,
+            // OnPrimary (not Ink): lime is identical in both schemes, so its
+            // content must stay dark. Ink flips to near-white in dark mode,
+            // which rendered the SELECTED level at 1.03:1 — invisible.
+            contentColor = if (isSelected) FlowtimerColors.OnPrimary else FlowtimerColors.TextSecondary,
         ),
         contentPadding = PaddingValues(horizontal = FlowtimerSpacing.lg, vertical = FlowtimerSpacing.sm),
-        modifier = Modifier.height(40.dp),
+        modifier = Modifier
+            // Visual pill height stays 40 dp, the hit area is the 48 dp floor.
+            .defaultMinSize(minHeight = FlowtimerSize.touchTarget)
+            .height(FlowtimerSize.touchTarget)
+            .semantics {
+                role = Role.RadioButton
+                this.selected = isSelected
+            },
     ) {
         Text(
             text = label,

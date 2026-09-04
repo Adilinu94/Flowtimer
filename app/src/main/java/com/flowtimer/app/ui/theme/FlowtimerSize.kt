@@ -50,6 +50,12 @@ object FlowtimerSize {
 
     /** Set-progress dot. */
     val dot = 10.dp
+
+    /** Scrollable list inside a dialog — tall enough to show ~6 rows. */
+    val pickerMaxHeight = 320.dp
+
+    /** Bottom-nav item width (icon over label). */
+    val navItemWidth = 72.dp
 }
 
 /**
@@ -75,4 +81,7 @@ object FlowtimerAlpha {
 
     /** Translucent card fill (baked into CardSurface for the light scheme). */
     const val Card = 0.72f
+
+    /** Modal scrim behind a full-screen overlay. */
+    const val Scrim = 0.60f
 }

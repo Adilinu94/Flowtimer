@@ -18,10 +18,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,8 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flowtimer.app.FlowtimerApp
@@ -52,8 +54,11 @@ import com.flowtimer.app.ui.history.HistoryScreen
 import com.flowtimer.app.ui.components.LocalGlassBackdrop
 import com.flowtimer.app.ui.components.SettingsScreen
 import com.flowtimer.app.ui.theme.AmbientBackground
+import com.flowtimer.app.ui.theme.FlowtimerAlpha
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
+import com.flowtimer.app.ui.theme.FlowtimerSize
+import com.flowtimer.app.ui.theme.FlowtimerSpacing
 import com.flowtimer.app.ui.theme.FlowtimerTypography
 import com.flowtimer.app.data.recording.FREE_TRAINING
 import com.flowtimer.app.ui.exercises.ExerciseDetailScreen
@@ -79,6 +84,10 @@ fun AppRoot() {
     var tab by rememberSaveable { mutableStateOf(AppTab.Home) }
     var detailExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
     var sessionExerciseIds by remember { mutableStateOf<List<String>?>(null) }
+    // The Builder lets the user name a workout; that name has to survive the
+    // trip into the session, otherwise every session lands in the history as
+    // "Freies Training" and the name field is decoration.
+    var sessionName by rememberSaveable { mutableStateOf(FREE_TRAINING) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
 
     // Back priority: session > detail > settings > non-Home tab.
@@ -124,7 +133,7 @@ fun AppRoot() {
                     when {
                         sessionIds != null -> SessionScreen(
                             exerciseIds = sessionIds,
-                            sessionName = FREE_TRAINING,
+                            sessionName = sessionName,
                             onExit = { sessionExerciseIds = null },
                         )
 
@@ -133,6 +142,7 @@ fun AppRoot() {
                             onBack = { detailExerciseId = null },
                             onStartSession = { id ->
                                 detailExerciseId = null
+                                sessionName = FREE_TRAINING
                                 sessionExerciseIds = listOf(id)
                             },
                         )
@@ -145,7 +155,8 @@ fun AppRoot() {
                             )
 
                             AppTab.Exercises -> ExercisesScreen(onOpenExercise = { detailExerciseId = it })
-                            AppTab.Build -> BuilderScreen(onStartSession = { ids, _ ->
+                            AppTab.Build -> BuilderScreen(onStartSession = { ids, workoutName ->
+                                sessionName = workoutName.ifBlank { FREE_TRAINING }
                                 sessionExerciseIds = ids
                             })
                             AppTab.Progress -> HistoryScreen()
@@ -160,7 +171,10 @@ fun AppRoot() {
                         modifier = Modifier
                             .fillMaxWidth()
                             .navigationBarsPadding()
-                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                            .padding(
+                                horizontal = FlowtimerSpacing.base,
+                                vertical = FlowtimerSpacing.md,
+                            ),
                         contentAlignment = Alignment.Center,
                     ) {
                         GlassNavPill(
@@ -179,7 +193,7 @@ fun AppRoot() {
                 exit = slideOutVertically { it },
                 modifier = Modifier.fillMaxSize(),
             ) {
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f))) {
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = FlowtimerAlpha.Scrim))) {
                     SettingsOverlay(onClose = { settingsOpen = false })
                 }
             }
@@ -204,6 +218,13 @@ private fun SettingsOverlay(onClose: () -> Unit) {
     val darkMode by app.timerPreferences.darkMode.collectAsStateWithLifecycle(initialValue = false)
     val autoMode by app.timerPreferences.autoMode.collectAsStateWithLifecycle(initialValue = true)
     val soundUri by app.timerEngine.soundUri.collectAsStateWithLifecycle()
+    // Which sound source is active — the two buttons used to look identical
+    // no matter what was selected.
+    val soundIsCustom = remember(soundUri) { SoundStore.isImported(soundUri) }
+    // Counts for the delete dialog, so it can name what is about to go.
+    val exercises by app.database.exerciseDao().observeAll().collectAsStateWithLifecycle(emptyList())
+    val sessions by app.database.sessionDao().observeCompleted()
+        .collectAsStateWithLifecycle(emptyList())
 
     val systemSoundLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -232,11 +253,12 @@ private fun SettingsOverlay(onClose: () -> Unit) {
             systemSoundLauncher.launch(
                 Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
                     putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION)
-                    putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Flowtimer Chime")
+                    putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, context.getString(R.string.sound_picker_title))
                 },
             )
         },
         onPickCustomSound = { customSoundLauncher.launch("audio/*") },
+        soundIsCustom = soundIsCustom,
         restStartsOnPutDown = restStartsOnPutDown,
         onRestTriggerSelected = viewModel::selectRestStartsOnPutDown,
         soundVolume = soundVolume,
@@ -257,6 +279,8 @@ private fun SettingsOverlay(onClose: () -> Unit) {
         onDarkModeChanged = app::setDarkMode,
         autoMode = autoMode,
         onAutoModeChanged = app::setAutoMode,
+        exerciseCount = exercises.size,
+        sessionCount = sessions.size,
         onDeleteAllData = app::deleteAllTrainingData,
         modifier = Modifier.background(FlowtimerColors.ScaffoldBackground),
         onBack = onClose,
@@ -279,8 +303,11 @@ private fun GlassNavPill(
         surfaceAlpha = 0.38f,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.padding(
+                horizontal = FlowtimerSpacing.md,
+                vertical = FlowtimerSpacing.sm,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(FlowtimerSpacing.sm),
         ) {
             NavItem(R.drawable.ic_tab_home, stringResource(R.string.tab_home), selected == AppTab.Home) { onSelect(AppTab.Home) }
             NavItem(R.drawable.ic_tab_exercises, stringResource(R.string.tab_exercises), selected == AppTab.Exercises) { onSelect(AppTab.Exercises) }
@@ -297,21 +324,33 @@ private fun NavItem(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    // Equal-sized, identically-shaped pill behind every icon; the selected
-    // one is filled with Ink, the rest stay transparent.
-    Box(
+    // Equal-sized, identically-shaped pill behind every item; the selected one
+    // is filled with Ink, the rest stay transparent. The label is always
+    // visible: four unlabeled glyphs forced users to recall what "Bauen" and
+    // "Fortschritt" looked like instead of reading it (Nielsen #6).
+    Column(
         modifier = Modifier
-            .size(width = 60.dp, height = 48.dp)
+            .width(FlowtimerSize.navItemWidth)
+            .heightIn(min = FlowtimerSize.touchTarget)
             .clip(FlowtimerRadius.pill)
             .background(if (selected) FlowtimerColors.OnPrimary else Color.Transparent)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(vertical = FlowtimerSpacing.sm),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(
             painter = painterResource(iconRes),
-            contentDescription = label,
+            // The label right below already names the destination; announcing
+            // it twice makes every tab read itself out two times.
+            contentDescription = null,
             tint = if (selected) FlowtimerColors.AccentLime else FlowtimerColors.InkMuted,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(FlowtimerSize.icon),
+        )
+        Text(
+            text = label,
+            style = FlowtimerTypography.smallLabel,
+            color = if (selected) FlowtimerColors.AccentLime else FlowtimerColors.InkMuted,
+            maxLines = 1,
         )
     }
 }

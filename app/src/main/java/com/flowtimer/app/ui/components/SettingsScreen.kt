@@ -1,23 +1,28 @@
 package com.flowtimer.app.ui.components
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -25,7 +30,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -34,24 +38,35 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.flowtimer.app.R
+import com.flowtimer.app.ui.theme.FlowtimerAlpha
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
+import com.flowtimer.app.ui.theme.FlowtimerSize
 import com.flowtimer.app.ui.theme.FlowtimerSpacing
 import com.flowtimer.app.ui.theme.FlowtimerTypography
 
 /**
  * Settings content (D-39). Rendered as the third tab since 06-02 — pass
  * onBack = null for the tab variant (no back arrow); a non-null callback
- * restores the old overlay header. Blocks: sound selection with volume
- * slider and live preview, motion sensitivity (D-44), and the rest-start
- * trigger (UAT). The minimum set duration block was removed on user
- * request — the engine keeps its default (0 = off).
+ * restores the old overlay header.
+ *
+ * Block order follows how central each setting is to the app's core value,
+ * not the order in which the features were built: motion detection first
+ * (that IS the product), then training, then the alarm signals, then
+ * appearance, then the destructive data block last.
  */
 @Composable
 fun SettingsScreen(
@@ -59,6 +74,7 @@ fun SettingsScreen(
     onSensitivitySelected: (Int) -> Unit,
     onPickSystemSound: () -> Unit,
     onPickCustomSound: () -> Unit,
+    soundIsCustom: Boolean,
     restStartsOnPutDown: Boolean,
     onRestTriggerSelected: (Boolean) -> Unit,
     soundVolume: Float,
@@ -75,6 +91,8 @@ fun SettingsScreen(
     onDarkModeChanged: (Boolean) -> Unit,
     autoMode: Boolean,
     onAutoModeChanged: (Boolean) -> Unit,
+    exerciseCount: Int,
+    sessionCount: Int,
     onDeleteAllData: () -> Unit,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
@@ -91,7 +109,7 @@ fun SettingsScreen(
                     Icon(
                         painter = painterResource(R.drawable.ic_back),
                         contentDescription = stringResource(R.string.back),
-                        tint = FlowtimerColors.Ink,
+                        tint = FlowtimerColors.TextPrimary,
                     )
                 }
                 Spacer(modifier = Modifier.width(FlowtimerSpacing.sm))
@@ -99,277 +117,288 @@ fun SettingsScreen(
             Text(
                 text = stringResource(R.string.settings_title),
                 style = FlowtimerTypography.h2,
-                color = FlowtimerColors.Ink,
+                color = FlowtimerColors.TextPrimary,
+                modifier = Modifier.semantics { heading() },
             )
         }
 
         Spacer(modifier = Modifier.height(FlowtimerSpacing.xl))
 
-        // --- Appearance block: dark mode toggle (default light) ---
-        Surface(
-            shape = FlowtimerRadius.card,
-            color = FlowtimerColors.Surface,
-        ) {
-            Column(
-                modifier = Modifier.padding(
-                    horizontal = FlowtimerSpacing.base,
-                    vertical = FlowtimerSpacing.lg,
-                ),
-            ) {
-                SettingsSectionLabel(text = stringResource(R.string.settings_appearance))
-                SettingsToggle(
-                    title = stringResource(R.string.settings_dark_mode),
-                    hint = stringResource(R.string.settings_dark_mode_hint),
-                    checked = darkMode,
-                    onCheckedChange = onDarkModeChanged,
+        // --- Motion detection: rest trigger + sensitivity ------------------
+        // These two used to sit in separate cards in positions 4 and 5, below
+        // Dark Mode. They are the same decision ("how does the app read my
+        // movement?") and they are the reason the app exists, so they lead.
+        SettingsCard {
+            SettingsSectionLabel(text = stringResource(R.string.settings_rest_trigger))
+            Text(
+                text = stringResource(R.string.settings_rest_trigger_hint),
+                style = FlowtimerTypography.caption,
+                color = FlowtimerColors.TextSecondary,
+                modifier = Modifier.padding(bottom = FlowtimerSpacing.md),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(FlowtimerSpacing.sm)) {
+                SettingsActionButton(
+                    label = stringResource(R.string.settings_rest_pick_up),
+                    onClick = { onRestTriggerSelected(false) },
+                    selected = !restStartsOnPutDown,
+                    modifier = Modifier.weight(1f),
+                )
+                SettingsActionButton(
+                    label = stringResource(R.string.settings_rest_put_down),
+                    onClick = { onRestTriggerSelected(true) },
+                    selected = restStartsOnPutDown,
+                    modifier = Modifier.weight(1f),
                 )
             }
-        }
 
-        Spacer(modifier = Modifier.height(FlowtimerSpacing.xl))
+            Spacer(modifier = Modifier.height(FlowtimerSpacing.lg))
 
-        // --- Sound block: source, volume and live preview (UAT) ---
-        Surface(
-            shape = FlowtimerRadius.card,
-            color = FlowtimerColors.Surface,
-        ) {
-            Column(
-                modifier = Modifier.padding(
-                    horizontal = FlowtimerSpacing.base,
-                    vertical = FlowtimerSpacing.lg,
-                ),
-            ) {
-                SettingsSectionLabel(text = stringResource(R.string.settings_sound))
-                Row(horizontalArrangement = Arrangement.spacedBy(FlowtimerSpacing.sm)) {
-                    SettingsActionButton(
-                        label = stringResource(R.string.sound_system),
-                        onClick = onPickSystemSound,
-                        modifier = Modifier.weight(1f),
-                    )
-                    SettingsActionButton(
-                        label = stringResource(R.string.sound_custom),
-                        onClick = onPickCustomSound,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Text(
-                    text = stringResource(
-                        R.string.settings_volume_value,
-                        (soundVolume * 100).toInt(),
-                    ),
-                    style = FlowtimerTypography.caption,
-                    color = FlowtimerColors.Ink,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = FlowtimerSpacing.md),
-                )
-                // Local drag state: preview fires once when the thumb is
-                // released, so sweeping the slider doesn't machine-gun the
-                // chime.
-                var dragVolume by remember { mutableFloatStateOf(soundVolume) }
-                Slider(
-                    value = dragVolume,
-                    onValueChange = { dragVolume = it },
-                    onValueChangeFinished = {
-                        onSoundVolumeChanged(dragVolume)
-                        onSoundVolumePreview(dragVolume)
+            SettingsSectionLabel(text = stringResource(R.string.settings_sensitivity))
+            Text(
+                text = stringResource(R.string.settings_sensitivity_hint),
+                style = FlowtimerTypography.caption,
+                color = FlowtimerColors.TextSecondary,
+                modifier = Modifier.padding(bottom = FlowtimerSpacing.md),
+            )
+            SensitivitySelector(
+                selected = sensitivity,
+                onSelect = onSensitivitySelected,
+            )
+            // The consequence of each level was documented in Kotlin only —
+            // the user saw three bare words and had to guess which direction
+            // "high" pushed the false-positive rate.
+            Text(
+                text = stringResource(
+                    when (sensitivity) {
+                        1 -> R.string.sensitivity_mid_hint
+                        2 -> R.string.sensitivity_high_hint
+                        else -> R.string.sensitivity_low_hint
                     },
-                    colors = SliderDefaults.colors(
-                        thumbColor = FlowtimerColors.TextPrimary,
-                        activeTrackColor = FlowtimerColors.AccentLime,
-                        inactiveTrackColor = FlowtimerColors.BlueWhiteDeep,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Text(
-                    text = stringResource(R.string.settings_volume_hint),
-                    style = FlowtimerTypography.caption,
-                    color = FlowtimerColors.TextSecondary,
-                )
-                Spacer(modifier = Modifier.height(FlowtimerSpacing.md))
-                SettingsToggle(
-                    title = stringResource(R.string.settings_sound_enabled),
-                    hint = stringResource(R.string.settings_sound_enabled_hint),
-                    checked = soundEnabled,
-                    onCheckedChange = onSoundEnabledChanged,
-                )
-                SettingsToggle(
-                    title = stringResource(R.string.settings_duck_audio),
-                    hint = stringResource(R.string.settings_duck_audio_hint),
-                    checked = duckAudio,
-                    onCheckedChange = onDuckAudioChanged,
-                )
-            }
+                ),
+                style = FlowtimerTypography.caption,
+                color = FlowtimerColors.TextSecondary,
+                modifier = Modifier.padding(top = FlowtimerSpacing.sm),
+            )
         }
 
         Spacer(modifier = Modifier.height(FlowtimerSpacing.xl))
 
-        // --- Vibration block (UAT): duration slider with direct test ---
-        Surface(
-            shape = FlowtimerRadius.card,
-            color = FlowtimerColors.Surface,
-        ) {
-            Column(
-                modifier = Modifier.padding(
-                    horizontal = FlowtimerSpacing.base,
-                    vertical = FlowtimerSpacing.lg,
-                ),
-            ) {
-                SettingsSectionLabel(text = stringResource(R.string.settings_vibration))
-                Text(
-                    text = stringResource(
-                        R.string.settings_vibration_value,
-                        vibrationDurationMs,
-                    ),
-                    style = FlowtimerTypography.caption,
-                    color = FlowtimerColors.Ink,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = FlowtimerSpacing.sm),
+        // --- Training block: auto-mode toggle ------------------------------
+        SettingsCard {
+            SettingsSectionLabel(text = stringResource(R.string.settings_training))
+            SettingsToggle(
+                title = stringResource(R.string.settings_auto_mode),
+                hint = stringResource(R.string.settings_auto_mode_hint),
+                checked = autoMode,
+                onCheckedChange = onAutoModeChanged,
+            )
+        }
+
+        Spacer(modifier = Modifier.height(FlowtimerSpacing.xl))
+
+        // --- Alarm block: master switch first, then everything it governs --
+        SettingsCard {
+            SettingsSectionLabel(text = stringResource(R.string.settings_sound))
+            // The master switch used to sit BELOW the slider it silences, and
+            // source/volume/ducking stayed fully live while the alarm was off.
+            SettingsToggle(
+                title = stringResource(R.string.settings_sound_enabled),
+                hint = stringResource(R.string.settings_sound_enabled_hint),
+                checked = soundEnabled,
+                onCheckedChange = onSoundEnabledChanged,
+            )
+            Spacer(modifier = Modifier.height(FlowtimerSpacing.md))
+            Row(horizontalArrangement = Arrangement.spacedBy(FlowtimerSpacing.sm)) {
+                SettingsActionButton(
+                    label = stringResource(R.string.sound_system),
+                    onClick = onPickSystemSound,
+                    selected = soundEnabled && !soundIsCustom,
+                    enabled = soundEnabled,
+                    modifier = Modifier.weight(1f),
                 )
-                // Same drag pattern as the volume slider: the test vibration
-                // fires once on release, not on every step of the sweep.
-                var dragDuration by remember { mutableFloatStateOf(vibrationDurationMs.toFloat()) }
-                Slider(
-                    value = dragDuration,
-                    onValueChange = { dragDuration = it },
-                    valueRange = 100f..2000f,
-                    steps = 18,
-                    onValueChangeFinished = {
-                        onVibrationDurationChanged(dragDuration.toInt())
-                        onVibrationPreview(dragDuration.toInt())
+                SettingsActionButton(
+                    label = stringResource(R.string.sound_custom),
+                    onClick = onPickCustomSound,
+                    selected = soundEnabled && soundIsCustom,
+                    enabled = soundEnabled,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Text(
+                text = stringResource(
+                    R.string.settings_sound_active,
+                    stringResource(
+                        if (soundIsCustom) {
+                            R.string.settings_sound_custom_active
+                        } else {
+                            R.string.settings_sound_default
+                        },
+                    ),
+                ),
+                style = FlowtimerTypography.caption,
+                color = FlowtimerColors.TextSecondary,
+                modifier = Modifier.padding(top = FlowtimerSpacing.sm),
+            )
+
+            // remember(soundVolume): without the key this read the DataStore
+            // default once and then never caught up, so the thumb and the
+            // label showed two different volumes.
+            var dragVolume by remember(soundVolume) { mutableFloatStateOf(soundVolume) }
+            val volumePercent = (dragVolume * 100).toInt()
+            Text(
+                // Reads the DRAG value, not the committed one: the label used
+                // to freeze while the thumb moved, so a sweep gave no feedback.
+                text = stringResource(R.string.settings_volume_value, volumePercent),
+                style = FlowtimerTypography.caption,
+                color = if (soundEnabled) FlowtimerColors.TextPrimary else FlowtimerColors.InkMuted,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = FlowtimerSpacing.md),
+            )
+            val volumeLabel = stringResource(R.string.settings_volume_value, volumePercent)
+            Slider(
+                value = dragVolume,
+                onValueChange = { dragVolume = it },
+                enabled = soundEnabled,
+                // Preview fires once on release, so sweeping the slider does
+                // not machine-gun the chime.
+                onValueChangeFinished = {
+                    onSoundVolumeChanged(dragVolume)
+                    onSoundVolumePreview(dragVolume)
+                },
+                colors = SliderDefaults.colors(
+                    thumbColor = FlowtimerColors.TextPrimary,
+                    activeTrackColor = FlowtimerColors.AccentLime,
+                    inactiveTrackColor = FlowtimerColors.BlueWhiteDeep,
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics {
+                        contentDescription = volumeLabel
+                        stateDescription = "$volumePercent %"
                     },
-                    colors = SliderDefaults.colors(
-                        thumbColor = FlowtimerColors.TextPrimary,
-                        activeTrackColor = FlowtimerColors.AccentLime,
-                        inactiveTrackColor = FlowtimerColors.BlueWhiteDeep,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                GhostButton(
-                    text = stringResource(R.string.settings_vibration_test),
-                    onClick = { onVibrationPreview(dragDuration.toInt()) },
-                )
-                Text(
-                    text = stringResource(R.string.settings_vibration_hint),
-                    style = FlowtimerTypography.caption,
-                    color = FlowtimerColors.TextSecondary,
-                    modifier = Modifier.padding(top = FlowtimerSpacing.md),
-                )
-            }
+            )
+            Text(
+                text = stringResource(R.string.settings_volume_hint),
+                style = FlowtimerTypography.caption,
+                color = FlowtimerColors.TextSecondary,
+            )
+            Spacer(modifier = Modifier.height(FlowtimerSpacing.md))
+            SettingsToggle(
+                title = stringResource(R.string.settings_duck_audio),
+                hint = stringResource(R.string.settings_duck_audio_hint),
+                checked = duckAudio,
+                enabled = soundEnabled,
+                onCheckedChange = onDuckAudioChanged,
+            )
         }
 
         Spacer(modifier = Modifier.height(FlowtimerSpacing.xl))
 
-        // --- Rest-start trigger (UAT): pick-up or put-down ---
-        Surface(
-            shape = FlowtimerRadius.card,
-            color = FlowtimerColors.Surface,
-        ) {
-            Column(
-                modifier = Modifier.padding(
-                    horizontal = FlowtimerSpacing.base,
-                    vertical = FlowtimerSpacing.lg,
+        // --- Vibration block: duration slider with direct test -------------
+        SettingsCard {
+            SettingsSectionLabel(text = stringResource(R.string.settings_vibration))
+            var dragDuration by remember(vibrationDurationMs) {
+                mutableFloatStateOf(vibrationDurationMs.toFloat())
+            }
+            val durationMs = dragDuration.toInt()
+            Text(
+                text = stringResource(R.string.settings_vibration_value, durationMs),
+                style = FlowtimerTypography.caption,
+                color = FlowtimerColors.TextPrimary,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = FlowtimerSpacing.sm),
+            )
+            val durationLabel = stringResource(R.string.settings_vibration_value, durationMs)
+            val durationState = stringResource(R.string.settings_vibration_state, durationMs)
+            Slider(
+                value = dragDuration,
+                onValueChange = { dragDuration = it },
+                valueRange = VIBRATION_MIN_MS..VIBRATION_MAX_MS,
+                steps = VIBRATION_STEPS,
+                onValueChangeFinished = {
+                    onVibrationDurationChanged(durationMs)
+                    onVibrationPreview(durationMs)
+                },
+                colors = SliderDefaults.colors(
+                    thumbColor = FlowtimerColors.TextPrimary,
+                    activeTrackColor = FlowtimerColors.AccentLime,
+                    inactiveTrackColor = FlowtimerColors.BlueWhiteDeep,
                 ),
-            ) {
-                SettingsSectionLabel(text = stringResource(R.string.settings_rest_trigger))
-                Text(
-                    text = stringResource(R.string.settings_rest_trigger_hint),
-                    style = FlowtimerTypography.caption,
-                    color = FlowtimerColors.TextSecondary,
-                    modifier = Modifier.padding(bottom = FlowtimerSpacing.md),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(FlowtimerSpacing.sm)) {
-                    SettingsActionButton(
-                        label = stringResource(R.string.settings_rest_pick_up),
-                        onClick = { onRestTriggerSelected(false) },
-                        selected = !restStartsOnPutDown,
-                        modifier = Modifier.weight(1f),
-                    )
-                    SettingsActionButton(
-                        label = stringResource(R.string.settings_rest_put_down),
-                        onClick = { onRestTriggerSelected(true) },
-                        selected = restStartsOnPutDown,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics {
+                        contentDescription = durationLabel
+                        // The M3 default announces the fraction of the range,
+                        // so 1000 ms was read out as "47 %".
+                        stateDescription = durationState
+                    },
+            )
+            GhostButton(
+                text = stringResource(R.string.settings_vibration_test),
+                onClick = { onVibrationPreview(durationMs) },
+            )
+            Text(
+                text = stringResource(R.string.settings_vibration_hint),
+                style = FlowtimerTypography.caption,
+                color = FlowtimerColors.TextSecondary,
+                modifier = Modifier.padding(top = FlowtimerSpacing.md),
+            )
         }
 
         Spacer(modifier = Modifier.height(FlowtimerSpacing.xl))
 
-        // --- Sensitivity block (D-44) ---
-        Surface(
-            shape = FlowtimerRadius.card,
-            color = FlowtimerColors.Surface,
-        ) {
-            Column(
-                modifier = Modifier.padding(
-                    horizontal = FlowtimerSpacing.base,
-                    vertical = FlowtimerSpacing.lg,
-                ),
-            ) {
-                SettingsSectionLabel(text = stringResource(R.string.settings_sensitivity))
-                SensitivitySelector(
-                    selected = sensitivity,
-                    onSelect = onSensitivitySelected,
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(FlowtimerSpacing.xl))
-
-        // --- Training block (Phase 15): auto-mode toggle ---
-        Surface(
-            shape = FlowtimerRadius.card,
-            color = FlowtimerColors.Surface,
-        ) {
-            Column(
-                modifier = Modifier.padding(
-                    horizontal = FlowtimerSpacing.base,
-                    vertical = FlowtimerSpacing.lg,
-                ),
-            ) {
-                SettingsSectionLabel(text = stringResource(R.string.settings_training))
-                SettingsToggle(
-                    title = stringResource(R.string.settings_auto_mode),
-                    hint = stringResource(R.string.settings_auto_mode_hint),
-                    checked = autoMode,
-                    onCheckedChange = onAutoModeChanged,
-                )
-            }
+        // --- Appearance block ---------------------------------------------
+        SettingsCard {
+            SettingsSectionLabel(text = stringResource(R.string.settings_appearance))
+            SettingsToggle(
+                title = stringResource(R.string.settings_dark_mode),
+                hint = stringResource(R.string.settings_dark_mode_hint),
+                checked = darkMode,
+                onCheckedChange = onDarkModeChanged,
+            )
         }
 
         Spacer(modifier = Modifier.height(FlowtimerSpacing.xl))
 
-        // --- Data block: destructive, so it goes through a real dialog ---
-        // The old two-tap "arm then tap again" pattern rendered lime-on-white
-        // (~1.2:1) and could wipe everything on a stray second tap; the rest of
-        // the app already confirms deletes with a dialog.
+        // --- Data block: destructive, so it goes through a real dialog -----
         var showDeleteDialog by remember { mutableStateOf(false) }
-        Surface(
-            shape = FlowtimerRadius.card,
-            color = FlowtimerColors.Surface,
-        ) {
-            Column(
-                modifier = Modifier.padding(
-                    horizontal = FlowtimerSpacing.base,
-                    vertical = FlowtimerSpacing.lg,
+        SettingsCard {
+            SettingsSectionLabel(text = stringResource(R.string.settings_data))
+            Text(
+                text = stringResource(R.string.settings_delete_data_hint),
+                style = FlowtimerTypography.caption,
+                color = FlowtimerColors.TextSecondary,
+                modifier = Modifier.padding(bottom = FlowtimerSpacing.md),
+            )
+            // Used to be a full-width red Text with no button chrome: it did
+            // not read as an action, yet the whole row width invited a stray tap.
+            OutlinedButton(
+                onClick = { showDeleteDialog = true },
+                shape = FlowtimerRadius.pill,
+                border = BorderStroke(
+                    width = FlowtimerSize.strokeThin,
+                    brush = SolidColor(FlowtimerColors.Danger),
                 ),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = FlowtimerColors.Danger,
+                ),
+                contentPadding = PaddingValues(
+                    horizontal = FlowtimerSpacing.base,
+                    vertical = FlowtimerSpacing.sm,
+                ),
+                modifier = Modifier.heightIn(min = FlowtimerSize.touchTarget),
             ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_delete),
+                    contentDescription = null,
+                    modifier = Modifier.size(FlowtimerSize.iconSm),
+                )
+                Spacer(modifier = Modifier.width(FlowtimerSpacing.sm))
                 Text(
                     text = stringResource(R.string.settings_delete_data),
-                    style = FlowtimerTypography.bodyLarge,
-                    color = FlowtimerColors.Danger,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
-                        .clickable { showDeleteDialog = true }
-                        .padding(vertical = FlowtimerSpacing.sm),
-                )
-                Text(
-                    text = stringResource(R.string.settings_delete_data_hint),
                     style = FlowtimerTypography.caption,
-                    color = FlowtimerColors.TextSecondary,
                 )
             }
         }
@@ -378,8 +407,39 @@ fun SettingsScreen(
             AlertDialog(
                 onDismissRequest = { showDeleteDialog = false },
                 title = { Text(stringResource(R.string.settings_delete_first)) },
-                text = { Text(stringResource(R.string.settings_delete_data_hint)) },
+                text = {
+                    // The dialog used to repeat the hint text verbatim, so it
+                    // added no information to the decision. Naming the actual
+                    // amount does.
+                    Text(
+                        stringResource(
+                            R.string.settings_delete_scope,
+                            pluralStringResource(
+                                R.plurals.settings_delete_exercises,
+                                exerciseCount,
+                                exerciseCount,
+                            ),
+                            pluralStringResource(
+                                R.plurals.settings_delete_sessions,
+                                sessionCount,
+                                sessionCount,
+                            ),
+                        ),
+                    )
+                },
+                // Cancel is the emphasized button here: on an irreversible
+                // wipe the safe path deserves the strong slot.
                 confirmButton = {
+                    Button(
+                        onClick = { showDeleteDialog = false },
+                        shape = FlowtimerRadius.pill,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = FlowtimerColors.AccentLime,
+                            contentColor = FlowtimerColors.OnPrimary,
+                        ),
+                    ) { Text(stringResource(R.string.settings_delete_cancel)) }
+                },
+                dismissButton = {
                     TextButton(
                         onClick = {
                             showDeleteDialog = false
@@ -390,16 +450,28 @@ fun SettingsScreen(
                         ),
                     ) { Text(stringResource(R.string.settings_delete_second)) }
                 },
-                dismissButton = {
-                    TextButton(
-                        onClick = { showDeleteDialog = false },
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = FlowtimerColors.TextSecondary,
-                        ),
-                    ) { Text(stringResource(R.string.settings_delete_cancel)) }
-                },
             )
         }
+    }
+}
+
+private const val VIBRATION_MIN_MS = 100f
+private const val VIBRATION_MAX_MS = 2000f
+private const val VIBRATION_STEPS = 18
+
+@Composable
+private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        shape = FlowtimerRadius.card,
+        color = FlowtimerColors.Surface,
+    ) {
+        Column(
+            modifier = Modifier.padding(
+                horizontal = FlowtimerSpacing.base,
+                vertical = FlowtimerSpacing.lg,
+            ),
+            content = content,
+        )
     }
 }
 
@@ -409,7 +481,11 @@ private fun SettingsSectionLabel(text: String) {
         text = text,
         style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
         color = FlowtimerColors.TextPrimary,
-        modifier = Modifier.padding(bottom = FlowtimerSpacing.sm),
+        // heading(): with seven blocks a screen reader user needs section
+        // jumps instead of swiping through every control linearly.
+        modifier = Modifier
+            .padding(bottom = FlowtimerSpacing.sm)
+            .semantics { heading() },
     )
 }
 
@@ -419,22 +495,33 @@ private fun SettingsActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     selected: Boolean = false,
+    enabled: Boolean = true,
 ) {
+    val isSelected = selected
     Button(
         onClick = onClick,
+        enabled = enabled,
         shape = FlowtimerRadius.pill,
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (selected) FlowtimerColors.AccentLime else FlowtimerColors.BlueWhite,
-            contentColor = if (selected) FlowtimerColors.OnPrimary else FlowtimerColors.TextPrimary,
+            containerColor = if (isSelected) FlowtimerColors.AccentLime else FlowtimerColors.BlueWhite,
+            contentColor = if (isSelected) FlowtimerColors.OnPrimary else FlowtimerColors.TextPrimary,
+            disabledContainerColor = FlowtimerColors.BlueWhite.copy(alpha = FlowtimerAlpha.Muted),
+            disabledContentColor = FlowtimerColors.InkMuted,
         ),
         contentPadding = PaddingValues(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.sm),
-        modifier = modifier.height(48.dp),
+        modifier = modifier
+            .height(FlowtimerSize.touchTarget)
+            .semantics {
+                role = Role.RadioButton
+                this.selected = isSelected
+            },
     ) {
         Text(
             text = label,
+            // fontSize was hardcoded to 14.sp here — which is exactly what
+            // caption already is.
             style = FlowtimerTypography.caption.copy(
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                fontSize = 14.sp,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             ),
         )
     }
@@ -443,6 +530,11 @@ private fun SettingsActionButton(
 /**
  * A labelled on/off toggle with a caption hint; the whole row is tappable.
  * Lime track when on, matching the rest of the signal color system.
+ *
+ * The row owns the toggle semantics and the [Switch] is inert. It used to be
+ * the other way around AND the row was separately clickable, so a screen
+ * reader announced every setting twice: once as a stateless "button", once
+ * as the switch.
  */
 @Composable
 private fun SettingsToggle(
@@ -450,19 +542,29 @@ private fun SettingsToggle(
     hint: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
 ) {
+    val onText = stringResource(R.string.settings_toggle_on)
+    val offText = stringResource(R.string.settings_toggle_off)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
+            .heightIn(min = FlowtimerSize.touchTarget)
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            )
+            .semantics { stateDescription = if (checked) onText else offText }
             .padding(vertical = FlowtimerSpacing.sm),
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 style = FlowtimerTypography.bodyLarge,
-                color = FlowtimerColors.Ink,
+                color = if (enabled) FlowtimerColors.TextPrimary else FlowtimerColors.InkMuted,
             )
             Text(
                 text = hint,
@@ -473,7 +575,9 @@ private fun SettingsToggle(
         Spacer(modifier = Modifier.width(FlowtimerSpacing.base))
         Switch(
             checked = checked,
-            onCheckedChange = onCheckedChange,
+            // null: the row above already carries the toggle action.
+            onCheckedChange = null,
+            enabled = enabled,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = FlowtimerColors.OnPrimary,
                 checkedTrackColor = FlowtimerColors.AccentLime,

@@ -51,4 +51,12 @@ object SoundStore {
             if (file.absolutePath != activePath) file.delete()
         }
     }
+
+    /**
+     * Whether [uri] points at a file this store imported. Lets the UI show
+     * which of the two sound sources is actually active — the two buttons
+     * used to render identically regardless of the selection.
+     */
+    fun isImported(uri: String): Boolean =
+        uri.isNotEmpty() && uri.toUri().path?.contains("/$DIR_NAME/$FILE_PREFIX") == true
 }

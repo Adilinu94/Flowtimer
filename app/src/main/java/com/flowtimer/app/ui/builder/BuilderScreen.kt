@@ -9,11 +9,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -26,37 +29,38 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flowtimer.app.FlowtimerApp
 import com.flowtimer.app.R
-import com.flowtimer.app.data.recording.FREE_TRAINING
 import com.flowtimer.app.entity.ExerciseEntity
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
+import com.flowtimer.app.ui.theme.FlowtimerSize
 import com.flowtimer.app.ui.theme.FlowtimerSpacing
 import com.flowtimer.app.ui.theme.FlowtimerTypography
-
-private const val MAX_SETS_PER_EXERCISE = 10
 
 /**
  * Phase 15 Builder tab: assemble a multi-exercise workout — order (up/down),
  * set stepper per exercise, optional workout name. The draft persists across
- * restarts (PlanStore-Wiring); "Training starten" launches the guided
- * session over all listed exercises.
+ * restarts and configuration changes (state lives in [BuilderViewModel]);
+ * "Training starten" launches the guided session over all listed exercises.
  */
 @Composable
 fun BuilderScreen(onStartSession: (List<String>, String) -> Unit) {
@@ -65,27 +69,10 @@ fun BuilderScreen(onStartSession: (List<String>, String) -> Unit) {
         BuilderViewModel(app.database.exerciseDao(), app.timerPreferences)
     }
     val library by viewModel.allExercises.collectAsStateWithLifecycle()
-
-    var items by remember { mutableStateOf(listOf<BuilderViewModel.DraftItem>()) }
-    var name by remember { mutableStateOf("") }
-    var restored by rememberSaveable { mutableStateOf(false) }
+    val items by viewModel.items.collectAsStateWithLifecycle()
+    val name by viewModel.name.collectAsStateWithLifecycle()
+    val dropped by viewModel.droppedOnRestore.collectAsStateWithLifecycle()
     var showPicker by remember { mutableStateOf(false) }
-
-    // One-shot restore of the persisted draft (PlanStore-Wiring).
-    LaunchedEffect(Unit) {
-        if (!restored) {
-            val (draftItems, draftName) = viewModel.loadDraft()
-            items = draftItems
-            name = draftName
-            restored = true
-        }
-    }
-
-    fun applyDraft(transform: (MutableList<BuilderViewModel.DraftItem>) -> Unit) {
-        val next = items.toMutableList().also(transform)
-        items = next
-        viewModel.persist(next, name)
-    }
 
     Column(
         modifier = Modifier
@@ -95,26 +82,36 @@ fun BuilderScreen(onStartSession: (List<String>, String) -> Unit) {
         Text(
             text = stringResource(R.string.builder_title),
             style = FlowtimerTypography.h2,
-            color = FlowtimerColors.Ink,
-            modifier = Modifier.padding(top = FlowtimerSpacing.base, bottom = FlowtimerSpacing.md),
+            color = FlowtimerColors.TextPrimary,
+            modifier = Modifier
+                .padding(top = FlowtimerSpacing.base, bottom = FlowtimerSpacing.md)
+                .semantics { heading() },
         )
 
         OutlinedTextField(
             value = name,
-            onValueChange = {
-                name = it
-                viewModel.persist(items, it)
-            },
+            onValueChange = viewModel::setName,
+            label = { Text(stringResource(R.string.builder_name_label)) },
             placeholder = { Text(stringResource(R.string.builder_name_hint)) },
             singleLine = true,
             shape = FlowtimerRadius.card,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = FlowtimerColors.AccentLime,
-                unfocusedBorderColor = FlowtimerColors.BlueWhiteDeep,
-                cursorColor = FlowtimerColors.Ink,
-            ),
+            colors = flowtimerFieldColors(),
             modifier = Modifier.fillMaxWidth(),
         )
+
+        // Draft entries whose exercise was deleted meanwhile are dropped on
+        // restore. Saying so beats a plan that silently came back shorter.
+        if (dropped > 0) {
+            Text(
+                text = pluralStringResource(R.plurals.builder_dropped_items, dropped, dropped),
+                style = FlowtimerTypography.caption,
+                color = FlowtimerColors.Danger,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = viewModel::acknowledgeDropped)
+                    .padding(top = FlowtimerSpacing.sm),
+            )
+        }
 
         Spacer(Modifier.height(FlowtimerSpacing.md))
 
@@ -130,36 +127,13 @@ fun BuilderScreen(onStartSession: (List<String>, String) -> Unit) {
                         index = index,
                         total = items.size,
                         item = item,
-                        onSetsChanged = { sets ->
-                            val next = items.toMutableList()
-                            next[index] = item.copy(sets = sets.coerceIn(1, MAX_SETS_PER_EXERCISE))
-                            items = next
-                            viewModel.persist(next, name)
-                        },
-                        onMoveUp = {
-                            if (index > 0) {
-                                val next = items.toMutableList()
-                                val moved = next.removeAt(index)
-                                next.add(index - 1, moved)
-                                items = next
-                                viewModel.persist(next, name)
-                            }
-                        },
-                        onMoveDown = {
-                            if (index < items.size - 1) {
-                                val next = items.toMutableList()
-                                val moved = next.removeAt(index)
-                                next.add(index + 1, moved)
-                                items = next
-                                viewModel.persist(next, name)
-                            }
-                        },
-                        onRemove = {
-                            val next = items.toMutableList()
-                            next.removeAt(index)
-                            items = next
-                            viewModel.persist(next, name)
-                        },
+                        // animateItem(): without it the list jumps on every
+                        // reorder tap, and reordering is this screen's job.
+                        modifier = Modifier.animateItem(),
+                        onSetsChanged = { viewModel.setSets(index, it) },
+                        onMoveUp = { viewModel.moveUp(index) },
+                        onMoveDown = { viewModel.moveDown(index) },
+                        onRemove = { viewModel.removeAt(index) },
                     )
                 }
                 item {
@@ -171,26 +145,29 @@ fun BuilderScreen(onStartSession: (List<String>, String) -> Unit) {
 
             val totalSets = items.sumOf { it.sets }
             Text(
-                text = stringResource(R.string.builder_summary, items.size, totalSets),
+                text = stringResource(
+                    R.string.builder_summary,
+                    pluralStringResource(R.plurals.builder_exercise_count, items.size, items.size),
+                    pluralStringResource(R.plurals.builder_set_count, totalSets, totalSets),
+                ),
                 style = FlowtimerTypography.caption,
                 color = FlowtimerColors.TextSecondary,
                 modifier = Modifier.padding(bottom = FlowtimerSpacing.sm),
             )
             Button(
-                onClick = { onStartSession(items.map { it.exerciseId }, name.trim().ifBlank { FREE_TRAINING }) },
-                enabled = items.isNotEmpty(),
+                onClick = { onStartSession(items.map { it.exerciseId }, name.trim()) },
                 shape = FlowtimerRadius.pill,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = FlowtimerColors.AccentLime,
                     contentColor = FlowtimerColors.OnPrimary,
-                    disabledContainerColor = FlowtimerColors.BlueWhite,
-                    disabledContentColor = FlowtimerColors.InkMuted,
                 ),
-                modifier = Modifier.fillMaxWidth().height(52.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(FlowtimerSize.buttonHeight),
             ) {
                 Text(
                     text = stringResource(R.string.training_start),
-                    style = FlowtimerTypography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+                    style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
                 )
             }
             Spacer(Modifier.height(FlowtimerSpacing.lg))
@@ -201,14 +178,7 @@ fun BuilderScreen(onStartSession: (List<String>, String) -> Unit) {
         ExercisePickerDialog(
             library = library,
             selectedIds = items.map { it.exerciseId }.toSet(),
-            onToggle = { exercise ->
-                val existing = items.indexOfFirst { it.exerciseId == exercise.id }
-                if (existing >= 0) {
-                    applyDraft { it.removeAt(existing) }
-                } else {
-                    applyDraft { it.add(BuilderViewModel.DraftItem(exercise.id, exercise.name, 3)) }
-                }
-            },
+            onToggle = { viewModel.toggle(it.id, it.name) },
             onDismiss = { showPicker = false },
         )
     }
@@ -224,11 +194,12 @@ private fun DraftRow(
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
     onRemove: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Surface(
         shape = FlowtimerRadius.card,
         color = FlowtimerColors.Surface,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -236,9 +207,9 @@ private fun DraftRow(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "${index + 1}. ${item.name}",
+                    text = stringResource(R.string.builder_row_name, index + 1, item.name),
                     style = FlowtimerTypography.bodyLarge,
-                    color = FlowtimerColors.Ink,
+                    color = FlowtimerColors.TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -257,19 +228,32 @@ private fun DraftRow(
                     Text(
                         text = item.sets.toString(),
                         style = FlowtimerTypography.bodyLarge,
-                        color = FlowtimerColors.Ink,
+                        color = FlowtimerColors.TextPrimary,
                         modifier = Modifier.padding(horizontal = FlowtimerSpacing.xs),
                     )
                     StepIcon(
                         iconRes = R.drawable.ic_add,
                         desc = stringResource(R.string.builder_sets_plus),
-                        enabled = item.sets < MAX_SETS_PER_EXERCISE,
+                        enabled = item.sets < BuilderViewModel.MAX_SETS_PER_EXERCISE,
                         onClick = { onSetsChanged(item.sets + 1) },
                     )
                 }
             }
-            OrderGlyph(text = "↑", desc = stringResource(R.string.builder_move_up), enabled = index > 0, onClick = onMoveUp)
-            OrderGlyph(text = "↓", desc = stringResource(R.string.builder_move_down), enabled = index < total - 1, onClick = onMoveDown)
+            // Vector arrows instead of "↑"/"↓" glyphs: Satoshi has no arrow
+            // cuts, so those fell back to a system font mid-row — and the
+            // screen reader read the raw character instead of the action.
+            OrderButton(
+                iconRes = R.drawable.ic_arrow_up,
+                desc = stringResource(R.string.builder_move_up),
+                enabled = index > 0,
+                onClick = onMoveUp,
+            )
+            OrderButton(
+                iconRes = R.drawable.ic_arrow_down,
+                desc = stringResource(R.string.builder_move_down),
+                enabled = index < total - 1,
+                onClick = onMoveDown,
+            )
             IconButton(onClick = onRemove) {
                 Icon(
                     painter = painterResource(R.drawable.ic_close),
@@ -283,22 +267,34 @@ private fun DraftRow(
 
 @Composable
 private fun StepIcon(iconRes: Int, desc: String, enabled: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.height(28.dp)) {
+    // The hit area is the 48 dp floor; only the glyph inside is small. This
+    // used to be a 28 dp button with a 4 dp neighbour gap — two mis-taps wide.
+    IconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(FlowtimerSize.touchTarget),
+    ) {
         Icon(
             painter = painterResource(iconRes),
             contentDescription = desc,
-            tint = if (enabled) FlowtimerColors.Ink else FlowtimerColors.InkMuted,
-            modifier = Modifier.height(16.dp),
+            tint = if (enabled) FlowtimerColors.TextPrimary else FlowtimerColors.InkMuted,
+            modifier = Modifier.size(FlowtimerSize.iconSm),
         )
     }
 }
 
 @Composable
-private fun OrderGlyph(text: String, desc: String, enabled: Boolean, onClick: () -> Unit) {
-    TextButton(onClick = onClick, enabled = enabled) {
-        Text(
-            text = text,
-            color = if (enabled) FlowtimerColors.Ink else FlowtimerColors.InkMuted,
+private fun OrderButton(iconRes: Int, desc: String, enabled: Boolean, onClick: () -> Unit) {
+    IconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(FlowtimerSize.touchTarget),
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = desc,
+            tint = if (enabled) FlowtimerColors.TextPrimary else FlowtimerColors.InkMuted,
+            modifier = Modifier.size(FlowtimerSize.icon),
         )
     }
 }
@@ -310,7 +306,7 @@ private fun AddExerciseCard(onClick: () -> Unit) {
         color = FlowtimerColors.Surface,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick, role = Role.Button),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -320,13 +316,13 @@ private fun AddExerciseCard(onClick: () -> Unit) {
             Icon(
                 painter = painterResource(R.drawable.ic_add),
                 contentDescription = null,
-                tint = FlowtimerColors.Ink,
+                tint = FlowtimerColors.TextPrimary,
             )
             Spacer(Modifier.width(FlowtimerSpacing.sm))
             Text(
                 text = stringResource(R.string.builder_add_exercise),
                 style = FlowtimerTypography.bodyLarge,
-                color = FlowtimerColors.Ink,
+                color = FlowtimerColors.TextPrimary,
             )
         }
     }
@@ -339,7 +335,7 @@ private fun EmptyBuilder(onAdd: () -> Unit) {
             Text(
                 text = stringResource(R.string.builder_empty_title),
                 style = FlowtimerTypography.h2,
-                color = FlowtimerColors.Ink,
+                color = FlowtimerColors.TextPrimary,
             )
             Spacer(Modifier.height(FlowtimerSpacing.sm))
             Text(
@@ -356,6 +352,7 @@ private fun EmptyBuilder(onAdd: () -> Unit) {
                     containerColor = FlowtimerColors.AccentLime,
                     contentColor = FlowtimerColors.OnPrimary,
                 ),
+                modifier = Modifier.heightIn(min = FlowtimerSize.touchTarget),
             ) {
                 Text(stringResource(R.string.builder_add_exercise))
             }
@@ -379,6 +376,9 @@ private fun ExercisePickerDialog(
             library.filter { it.name.contains(query.trim(), ignoreCase = true) }
         }
     }
+    val inPlan = stringResource(R.string.builder_in_plan)
+    val notInPlan = stringResource(R.string.builder_not_in_plan)
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.builder_pick_title)) },
@@ -389,32 +389,59 @@ private fun ExercisePickerDialog(
                     onValueChange = { query = it },
                     placeholder = { Text(stringResource(R.string.exercises_search_hint)) },
                     singleLine = true,
+                    // Without this the cursor inherits the M3 primary color —
+                    // lime on white, ~1.2:1, effectively invisible.
+                    colors = flowtimerFieldColors(),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(FlowtimerSpacing.sm))
-                LazyColumn(modifier = Modifier.height(320.dp)) {
-                    items(visible, key = { it.id }) { exercise ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onToggle(exercise) }
-                                .padding(vertical = FlowtimerSpacing.sm),
-                        ) {
-                            Text(
-                                text = exercise.name,
-                                style = FlowtimerTypography.bodyLarge,
-                                color = FlowtimerColors.Ink,
-                                modifier = Modifier.weight(1f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            if (exercise.id in selectedIds) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_check),
-                                    contentDescription = stringResource(R.string.builder_in_plan),
-                                    tint = FlowtimerColors.AccentLime,
+                if (visible.isEmpty()) {
+                    // Used to be a 320 dp blank rectangle: a dead end for
+                    // every new user and after "delete all data".
+                    Text(
+                        text = if (library.isEmpty()) {
+                            stringResource(R.string.builder_pick_empty_library)
+                        } else {
+                            stringResource(R.string.builder_pick_no_matches, query.trim())
+                        },
+                        style = FlowtimerTypography.body,
+                        color = FlowtimerColors.TextSecondary,
+                        modifier = Modifier.padding(vertical = FlowtimerSpacing.lg),
+                    )
+                } else {
+                    LazyColumn(modifier = Modifier.heightIn(max = PICKER_MAX_HEIGHT)) {
+                        items(visible, key = { it.id }) { exercise ->
+                            val isSelected = exercise.id in selectedIds
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = FlowtimerSize.touchTarget)
+                                    .toggleable(
+                                        value = isSelected,
+                                        role = Role.Checkbox,
+                                        onValueChange = { onToggle(exercise) },
+                                    )
+                                    .semantics {
+                                        stateDescription = if (isSelected) inPlan else notInPlan
+                                    }
+                                    .padding(vertical = FlowtimerSpacing.sm),
+                            ) {
+                                Text(
+                                    text = exercise.name,
+                                    style = FlowtimerTypography.bodyLarge,
+                                    color = FlowtimerColors.TextPrimary,
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
+                                if (isSelected) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_check),
+                                        contentDescription = null,
+                                        tint = FlowtimerColors.TextPrimary,
+                                    )
+                                }
                             }
                         }
                     }
@@ -428,3 +455,18 @@ private fun ExercisePickerDialog(
         },
     )
 }
+
+@Composable
+private fun flowtimerFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedBorderColor = FlowtimerColors.TextPrimary,
+    unfocusedBorderColor = FlowtimerColors.InkMuted,
+    focusedLabelColor = FlowtimerColors.TextSecondary,
+    unfocusedLabelColor = FlowtimerColors.TextSecondary,
+    focusedPlaceholderColor = FlowtimerColors.InkMuted,
+    unfocusedPlaceholderColor = FlowtimerColors.InkMuted,
+    cursorColor = FlowtimerColors.TextPrimary,
+    focusedTextColor = FlowtimerColors.TextPrimary,
+    unfocusedTextColor = FlowtimerColors.TextPrimary,
+)
+
+private val PICKER_MAX_HEIGHT = FlowtimerSize.pickerMaxHeight
