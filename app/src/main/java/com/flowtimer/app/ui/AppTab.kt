@@ -246,6 +246,8 @@ private fun SettingsOverlay(onClose: () -> Unit) {
         }
     }
 
+    val soundPickerTitle = stringResource(R.string.sound_picker_title)
+
     SettingsScreen(
         sensitivity = sensitivity,
         onSensitivitySelected = viewModel::selectSensitivity,
@@ -253,7 +255,7 @@ private fun SettingsOverlay(onClose: () -> Unit) {
             systemSoundLauncher.launch(
                 Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
                     putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION)
-                    putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, context.getString(R.string.sound_picker_title))
+                    putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, soundPickerTitle)
                 },
             )
         },
