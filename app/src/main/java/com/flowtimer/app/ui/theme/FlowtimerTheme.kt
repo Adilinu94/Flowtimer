@@ -14,11 +14,9 @@ import androidx.compose.ui.unit.dp
 object FlowtimerRadius {
     // Shape lock (anti-slop "shape lock"): one stated radius scale, no ad-hoc
     // RoundedCornerShape values at call sites. Pill for actions, card/floating
-    // for containers, xs..lg for inner tiles.
+    // for containers, xs..sm for inner tiles (v3: lg dropped, card covers it).
     val xs = RoundedCornerShape(8.dp)
     val sm = RoundedCornerShape(12.dp)
-    val md = RoundedCornerShape(16.dp)
-    val lg = RoundedCornerShape(20.dp)
     val card = RoundedCornerShape(24.dp)
     val floating = RoundedCornerShape(32.dp)
     val pill = RoundedCornerShape(999.dp)
@@ -35,7 +33,7 @@ object FlowtimerSpacing {
     val xxxl = 64.dp
 }
 
-val LocalFlowtimerColors = staticCompositionLocalOf<FlowtimerColorScheme> { LightFlowtimerColors }
+val LocalFlowtimerColors = staticCompositionLocalOf<FlowtimerColorScheme> { DarkFlowtimerColors }
 
 /**
  * Composable accessor so the ~280 existing `FlowtimerColors.X` call sites
@@ -97,11 +95,12 @@ private fun darkColorSchemeOf(c: FlowtimerColorScheme) = darkColorScheme(
 )
 
 /**
- * Theme root. Light is the default; pass isDark=true (from the Settings
- * "Dark Mode" preference) to switch the whole tree to the dark scheme.
+ * Theme root. v3 is Dark-First: dark is the default presentation; pass
+ * isDark=false (from the Settings "Dark Mode" preference) for the light
+ * scheme.
  */
 @Composable
-fun FlowtimerTheme(isDark: Boolean = false, content: @Composable () -> Unit) {
+fun FlowtimerTheme(isDark: Boolean = true, content: @Composable () -> Unit) {
     val scheme = if (isDark) DarkFlowtimerColors else LightFlowtimerColors
     val colorScheme = if (isDark) darkColorSchemeOf(scheme) else lightColorSchemeOf(scheme)
     MaterialTheme(colorScheme = colorScheme) {

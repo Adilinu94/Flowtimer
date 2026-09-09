@@ -152,7 +152,7 @@ fun SessionScreen(
     val engineState by controller.engineState.collectAsStateWithLifecycle()
     val autoMode by controller.autoMode.collectAsStateWithLifecycle()
     val startedAt by controller.startedAt.collectAsStateWithLifecycle()
-    val darkMode by app.timerPreferences.darkMode.collectAsStateWithLifecycle(initialValue = false)
+    val darkMode by app.timerPreferences.darkMode.collectAsStateWithLifecycle(initialValue = true)
 
     // D-M3: dark system bars while on the stage; restore the app theme on exit.
     val view = LocalView.current

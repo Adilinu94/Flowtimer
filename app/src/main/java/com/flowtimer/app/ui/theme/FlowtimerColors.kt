@@ -3,10 +3,18 @@ package com.flowtimer.app.ui.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * Flowtimer Kit color tokens (see design/BRAND-SYSTEM.md, v1.1 Kit redesign).
- * One neutral grey family + Accent Lime as the single signal color. Light is
- * the default (D-51); a dark variant ships behind the Settings "Dark Mode"
- * toggle. `FlowtimerColorScheme` is provided through [LocalFlowtimerColors];
+ * Flowtimer Kit color tokens (see design/V3-REDESIGN.md).
+ *
+ * v3 is Dark-First: the dark scheme is the primary brand expression ("Stage"
+ * near-black surfaces, one grey family, Lime as the single signal color,
+ * Danger for overtime + destructive). Light is the secondary option with the
+ * same semantics.
+ *
+ * All text pairs are AA-verified (contrast script in repo history):
+ * dark T1/T2 on S1/S2/Stage pass 4.5:1; InkMuted intentionally maps to T2
+ * (not T3) because it is used at small text sizes in ~100 call sites.
+ *
+ * `FlowtimerColorScheme` is provided through [LocalFlowtimerColors];
  * screens read it via the `FlowtimerColors` composable accessor so the same
  * call site resolves light or dark automatically.
  */
@@ -52,12 +60,51 @@ class FlowtimerColorScheme(
 )
 
 /**
- * Kit-Light palette (default, D-51). Light blue surfaces, near-black ink,
- * lime accent. All darks are one neutral grey family (#1D1D1D) — no warm/cool
- * mixing (anti-slop "one grey family").
+ * v3 dark palette — the primary scheme. Elevation ladder:
+ * Stage #08090B (screen floor) < S1 #15171B (scaffold) < S2 #22252B
+ * (cards) < S3 #2E323A (elevated). Fill deltas stay small (1.11–1.19) —
+ * separation comes from hairlines (#3A3F49) and elevation, not color jumps.
+ * Text: T1 #F5F6F8 / T2 #A2A9B5. Lime #D8FF3E is the only signal color;
+ * Danger #FF7A6B marks overtime + destructive.
+ */
+val DarkFlowtimerColors = FlowtimerColorScheme(
+    AccentLime = Color(0xFFD8FF3E),
+    LimeSoft = Color(0xFFE4FF70),
+    LimeSofter = Color(0xFFDFFFA3),
+    LightBlue = Color(0xFF08090B), // Stage
+    BlueWhite = Color(0xFF15171B), // S1
+    BlueWhiteDeep = Color(0xFF22252B), // S2
+    BlueWhiteSoft = Color(0xFF101114),
+    BlueGrey = Color(0xFFA2A9B5), // T2 — safe at small text sizes
+    PureWhite = Color(0xFFFDFDFD),
+    Ink = Color(0xFFF5F6F8), // T1
+    InkSurface = Color(0xFF15171B),
+    InkSurfaceSoft = Color(0xFF22252B),
+    InkMuted = Color(0xFFA2A9B5), // T2, not T3: used at small sizes
+    BentoInk = Color(0xFF15171B),
+    GradientLime = Color(0xFFD8FF3E),
+    GradientBlue = Color(0xFF101114),
+    Background = Color(0xFF08090B), // Stage
+    ScaffoldBackground = Color(0xFF15171B), // S1
+    Surface = Color(0xFF22252B), // S2
+    CardSurface = Color(0xFF22252B),
+    ContrastSurface = Color(0xFF08090B),
+    Primary = Color(0xFFD8FF3E),
+    OnPrimary = Color(0xFF08090B),
+    TextPrimary = Color(0xFFF5F6F8), // T1
+    TextSecondary = Color(0xFFA2A9B5), // T2
+    Danger = Color(0xFFFF7A6B),
+    Track = Color(0xFF3A3F49), // Hair
+    isDark = true,
+)
+
+/**
+ * Light palette — secondary option, same semantics as dark. Secondary text
+ * uses #54647E (AA 4.99:1 on the scaffold, 5.90:1 on card surfaces — the old
+ * #5C6B87 sat at 4.47 and failed). Lime and Ink stay the signal/ink pair.
  */
 val LightFlowtimerColors = FlowtimerColorScheme(
-    AccentLime = Color(0xFFDFFE24),
+    AccentLime = Color(0xFFD8FF3E),
     LimeSoft = Color(0xFFE6FB5E),
     LimeSofter = Color(0xFFE2F68B),
     LightBlue = Color(0xFFB7D0F9),
@@ -69,57 +116,20 @@ val LightFlowtimerColors = FlowtimerColorScheme(
     Ink = Color(0xFF0D0E10),
     InkSurface = Color(0xFF1D1D1D),
     InkSurfaceSoft = Color(0xFF1D1D1D),
-    InkMuted = Color(0xFF5C6B87),
+    InkMuted = Color(0xFF54647E),
     BentoInk = Color(0xFF1D1D1D),
-    GradientLime = Color(0xFFE6F940),
+    GradientLime = Color(0xFFD8FF3E),
     GradientBlue = Color(0xFFE6F0FF),
     Background = Color(0xFFB7D0F9),
     ScaffoldBackground = Color(0xFFE3EBF5),
     Surface = Color(0xFFFDFDFD),
     CardSurface = Color(0xB8FDFDFD), // PureWhite @ 72% — the historical look
     ContrastSurface = Color(0xFF1D1D1D),
-    Primary = Color(0xFFDFFE24),
+    Primary = Color(0xFFD8FF3E),
     OnPrimary = Color(0xFF0D0E10),
     TextPrimary = Color(0xFF0D0E10),
-    TextSecondary = Color(0xFF5C6B87),
+    TextSecondary = Color(0xFF54647E),
     Danger = Color(0xFFB3261E),
     Track = Color(0xFFA4B4CE),
     isDark = false,
-)
-
-/**
- * Dark palette. Same neutral grey family (near-neutral surfaces), lime accent
- * unchanged, primary text flips to light. `PureWhite` stays literal white for
- * text on the #1D1D1D bento boxes; card surfaces use `Surface` instead.
- */
-val DarkFlowtimerColors = FlowtimerColorScheme(
-    AccentLime = Color(0xFFDFFE24),
-    LimeSoft = Color(0xFFE6FB5E),
-    LimeSofter = Color(0xFFE2F68B),
-    LightBlue = Color(0xFF0E0F11),
-    BlueWhite = Color(0xFF1B1D20),
-    BlueWhiteDeep = Color(0xFF232529),
-    BlueWhiteSoft = Color(0xFF181A1E),
-    BlueGrey = Color(0xFF64718A),
-    PureWhite = Color(0xFFFDFDFD),
-    Ink = Color(0xFFE9EDF3),
-    InkSurface = Color(0xFF16181C),
-    InkSurfaceSoft = Color(0xFF1E2025),
-    InkMuted = Color(0xFF98A4B8),
-    BentoInk = Color(0xFF1D1D1D),
-    GradientLime = Color(0xFFE6F940),
-    GradientBlue = Color(0xFF121417),
-    Background = Color(0xFF0E0F11),
-    ScaffoldBackground = Color(0xFF1B1D20),
-    Surface = Color(0xFF16181C),
-    // Lifted above the scaffold so cards stay readable with light Ink text.
-    CardSurface = Color(0xFF212429),
-    ContrastSurface = Color(0xFF1D1D1D),
-    Primary = Color(0xFFDFFE24),
-    OnPrimary = Color(0xFF0D0E10),
-    TextPrimary = Color(0xFFE9EDF3),
-    TextSecondary = Color(0xFF98A4B8),
-    Danger = Color(0xFFF2B8B5),
-    Track = Color(0xFF3A4353),
-    isDark = true,
 )

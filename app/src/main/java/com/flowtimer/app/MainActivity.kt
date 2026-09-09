@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val app = applicationContext as FlowtimerApp
             val darkMode by app.timerPreferences.darkMode
-                .collectAsStateWithLifecycle(initialValue = false)
+                .collectAsStateWithLifecycle(initialValue = true)
 
             // System bars follow the theme: dark icons on light, light icons
             // on dark (edge-to-edge keeps the backgrounds transparent).

@@ -215,7 +215,7 @@ private fun SettingsOverlay(onClose: () -> Unit) {
     val vibrationDurationMs by viewModel.vibrationDurationMs.collectAsStateWithLifecycle()
     val soundEnabled by viewModel.soundEnabled.collectAsStateWithLifecycle()
     val duckAudio by viewModel.duckAudio.collectAsStateWithLifecycle()
-    val darkMode by app.timerPreferences.darkMode.collectAsStateWithLifecycle(initialValue = false)
+    val darkMode by app.timerPreferences.darkMode.collectAsStateWithLifecycle(initialValue = true)
     val autoMode by app.timerPreferences.autoMode.collectAsStateWithLifecycle(initialValue = true)
     val soundUri by app.timerEngine.soundUri.collectAsStateWithLifecycle()
     // Which sound source is active — the two buttons used to look identical

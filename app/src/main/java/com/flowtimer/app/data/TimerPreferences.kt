@@ -152,9 +152,9 @@ class TimerPreferences(private val context: Context) {
         decodeRestMap(preferences[REST_PER_EXERCISE_KEY])
     }
 
-    /** Dark mode toggle (Settings). Default false = light. */
+    /** Dark mode toggle (Settings). v3 is Dark-First: default true = dark. */
     val darkMode: Flow<Boolean> = context.dataStore.data.map { preferences ->
-        preferences[DARK_MODE_KEY] ?: false
+        preferences[DARK_MODE_KEY] ?: true
     }
 
     suspend fun saveSelectedPreset(seconds: Int) {

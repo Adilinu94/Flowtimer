@@ -288,7 +288,7 @@ private fun HeroCard(onStart: () -> Unit) {
                 .fillMaxWidth()
                 .padding(top = 18.dp)
                 .height(52.dp)
-                .clip(FlowtimerRadius.md)
+                .clip(FlowtimerRadius.sm)
                 .background(FlowtimerColors.AccentLime)
                 .clickable(onClick = onStart),
             horizontalArrangement = Arrangement.Center,
@@ -342,7 +342,7 @@ private fun CategoryCard(name: String, count: Int, onClick: () -> Unit) {
         modifier = Modifier
             .width(120.dp)
             .height(96.dp)
-            .clip(FlowtimerRadius.lg)
+            .clip(FlowtimerRadius.card)
             .background(FlowtimerColors.Surface.copy(alpha = 0.72f))
             .clickable(onClick = onClick)
             .padding(14.dp),
