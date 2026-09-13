@@ -65,6 +65,14 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
     private val _state = MutableStateFlow(TimerState())
     val state: StateFlow<TimerState> = _state.asStateFlow()
 
+    /** One-shot physical signals for the visible session stage. */
+    private val _sensorSignals = MutableSharedFlow<SensorSignal>(
+        replay = 0,
+        extraBufferCapacity = 8,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    val sensorSignals: SharedFlow<SensorSignal> = _sensorSignals.asSharedFlow()
+
     private val _soundUri = MutableStateFlow("")
     val soundUri: StateFlow<String> = _soundUri.asStateFlow()
 
@@ -424,6 +432,8 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
     }
 
     override fun onPutDown() {
+        _sensorSignals.tryEmit(SensorSignal.PutDown)
+        if (_restStartsOnPutDown.value) RestFeedback.sensorTrigger(context)
         // UAT: the roles of the two motion events simply swap when the rest
         // should start on put-down — symmetric to the zero-tap default, the
         // recording hooks keep firing at the same branch points.
@@ -435,6 +445,8 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
     }
 
     override fun onPickUp() {
+        _sensorSignals.tryEmit(SensorSignal.PickUp)
+        if (!_restStartsOnPutDown.value) RestFeedback.sensorTrigger(context)
         if (_restStartsOnPutDown.value) {
             onSetStarted()
         } else {

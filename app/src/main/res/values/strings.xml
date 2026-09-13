@@ -137,6 +137,8 @@
     <string name="session_reps">Wiederholungen</string>
     <string name="session_reps_unit">Wdh</string>
     <string name="session_log_set">Satz loggen</string>
+    <string name="session_sensor_ready">Sensor bereit</string>
+    <string name="session_sensor_watch">Ablegen zum Starten</string>
     <string name="session_skip_rest">Rest überspringen</string>
     <string name="session_add_set">Weiteren Satz hinzufügen</string>
     <string name="session_volume">Volumen</string>

@@ -25,6 +25,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -169,8 +170,31 @@ fun SessionScreen(
 
     val st = sessionState ?: return // still loading prefill — blank frame
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        val reduced = rememberReducedMotion()
+    val reduced = rememberReducedMotion()
+    val sensorFlash = remember { Animatable(0f) }
+    val sensorFlashColor = FlowtimerColors.AccentLime
+    LaunchedEffect(controller) {
+        controller.sensorSignals.collect {
+            if (reduced) {
+                sensorFlash.snapTo(0f)
+            } else {
+                sensorFlash.snapTo(1f)
+                sensorFlash.animateTo(0f, tween(200, easing = LinearEasing))
+            }
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .drawBehind {
+                if (sensorFlash.value > 0f) {
+                    drawRect(
+                        color = sensorFlashColor.copy(alpha = sensorFlash.value * 0.18f),
+                    )
+                }
+        },
+    ) {
         SharedTransitionLayout {
             AnimatedContent(
                 targetState = st.phase,
@@ -347,6 +371,10 @@ private fun WorkView(
                 }
             }
         }
+
+        if (autoMode && !engineState.setInProgress) {
+            ArmedIndicator()
+        }
     }
 
     // Tap-to-edit dialogs (weight = decimal, reps = integer).
@@ -420,6 +448,49 @@ private fun SetRunningCard() {
                 text = stringResource(R.string.set_in_progress),
                 style = FlowtimerTypography.h2,
                 color = StageTextPrimary,
+            )
+        }
+    }
+}
+
+/** Persistent low-noise proof that the session is armed and watching. */
+@Composable
+private fun ArmedIndicator() {
+    val reduced = rememberReducedMotion()
+    val transition = rememberInfiniteTransition(label = "armed-indicator")
+    val alpha by transition.animateFloat(
+        initialValue = 0.40f,
+        targetValue = 0.60f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1000, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "armed-indicator-alpha",
+    )
+    val dotAlpha = if (reduced) 0.50f else alpha
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = FlowtimerSpacing.xxl, bottom = FlowtimerSpacing.sm),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .background(FlowtimerColors.AccentLime.copy(alpha = dotAlpha), CircleShape),
+        )
+        Spacer(Modifier.width(FlowtimerSpacing.sm))
+        Column {
+            Text(
+                text = stringResource(R.string.session_sensor_ready),
+                style = FlowtimerTypography.caption.copy(fontWeight = FontWeight.Bold),
+                color = StageTextPrimary,
+            )
+            Text(
+                text = stringResource(R.string.session_sensor_watch),
+                style = FlowtimerTypography.smallLabel,
+                color = StageTextSecondary,
             )
         }
     }

@@ -120,6 +120,47 @@ object RestFeedback {
         }
     }
 
+    /**
+     * Distinct double-tick for a sensor-triggered transition. The paired pulse
+     * makes the otherwise invisible automation legible when the user is
+     * holding the phone at the moment the rest begins.
+     */
+    fun sensorTrigger(context: Context) {
+        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+        }
+        if (!vibrator.hasVibrator()) return
+        val effect = VibrationEffect.createWaveform(
+            longArrayOf(0L, 16L, 55L, 16L),
+            intArrayOf(0, 128, 0, 180),
+            -1,
+        )
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                vibrator.vibrate(
+                    effect,
+                    VibrationAttributes.Builder()
+                        .setUsage(VibrationAttributes.USAGE_TOUCH)
+                        .build(),
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator.vibrate(
+                    effect,
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build(),
+                )
+            }
+        } catch (_: Throwable) {
+            // Best-effort — sensor feedback must never interrupt the session.
+        }
+    }
+
     fun isHeadphoneConnected(context: Context): Boolean = headphoneSink(context) != null
 
     /**

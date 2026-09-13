@@ -65,6 +65,9 @@ class SessionController(
     /** Rest countdown / motion state, surfaced to the UI unchanged. */
     val engineState: StateFlow<TimerState> = engine.state
 
+    /** One-shot physical motion signals for the sensor-trust animation. */
+    val sensorSignals = engine.sensorSignals
+
     /** Wall-clock session start for the DONE duration stat (null until started). */
     private val _startedAt = MutableStateFlow<Long?>(null)
     val startedAt: StateFlow<Long?> = _startedAt.asStateFlow()
@@ -185,8 +188,10 @@ class SessionController(
             TriggerSource.MANUAL -> lastRestStartedAt?.let { ((now - it) / 1000L).toInt() } ?: 0
         }
 
-        // Light confirmation tick for every logged set (punctuation).
-        RestFeedback.tick(context)
+        // Haptic punctuation: manual logging gets the single confirm tick; a
+        // sensor pick-up already fired the distinctive double-tick in the
+        // engine (RestFeedback.sensorTrigger) — firing both would triple-pulse.
+        if (trigger == TriggerSource.MANUAL) RestFeedback.tick(context)
 
         engine.emitTrainingEvent(
             SetCompleted(

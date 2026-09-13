@@ -7,6 +7,12 @@ enum class TimerPhase {
     Overtime,
 }
 
+/** Physical motion signal emitted by the active session sensor pipeline. */
+enum class SensorSignal {
+    PutDown,
+    PickUp,
+}
+
 data class TimerState(
     val phase: TimerPhase = TimerPhase.Idle,
     val remainingSeconds: Int = 90,
