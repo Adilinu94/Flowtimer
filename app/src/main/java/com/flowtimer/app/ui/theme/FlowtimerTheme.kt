@@ -8,35 +8,37 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 object FlowtimerRadius {
     // Shape lock (anti-slop "shape lock"): one stated radius scale, no ad-hoc
-    // RoundedCornerShape values at call sites. Pill for actions, card/floating
-    // for containers, xs..sm for inner tiles (v3: lg dropped, card covers it).
-    val xs = RoundedCornerShape(8.dp)
-    val sm = RoundedCornerShape(12.dp)
-    val card = RoundedCornerShape(24.dp)
-    val floating = RoundedCornerShape(32.dp)
+    // RoundedCornerShape values at call sites. Nothing contract (Phase 17):
+    // technical for chips/tech elements, compact for inputs/dropdowns,
+    // card for cards/dialogs/sheets (was 24 dp, now 16 dp), pill for actions.
+    val technical = RoundedCornerShape(4.dp)
+    val compact = RoundedCornerShape(8.dp)
+    val card = RoundedCornerShape(16.dp)
     val pill = RoundedCornerShape(999.dp)
 }
 
 object FlowtimerSpacing {
+    // Nothing 8-px basis (Phase 17): md (12 dp) removed — call sites map to
+    // sm (8) or md-new (16) by nearest neighbour (remap happens in 17-03).
+    val xxs = 2.dp
     val xs = 4.dp
     val sm = 8.dp
-    val md = 12.dp
-    val base = 16.dp
+    val md = 16.dp
     val lg = 24.dp
     val xl = 32.dp
     val xxl = 48.dp
     val xxxl = 64.dp
+    val xxxxl = 96.dp
 }
 
 val LocalFlowtimerColors = staticCompositionLocalOf<FlowtimerColorScheme> { DarkFlowtimerColors }
 
 /**
- * Composable accessor so the ~280 existing `FlowtimerColors.X` call sites
+ * Composable accessor so the existing `FlowtimerColors.X` call sites
  * resolve to the active scheme (light or dark) without per-site changes.
  * Read-only: it only reads the provided scheme, never triggers recomposition
  * on its own.
@@ -47,57 +49,57 @@ val FlowtimerColors: FlowtimerColorScheme
     get() = LocalFlowtimerColors.current
 
 private fun lightColorSchemeOf(c: FlowtimerColorScheme) = lightColorScheme(
-    primary = c.AccentLime,
-    onPrimary = c.OnPrimary,
-    primaryContainer = c.LimeSoft,
-    onPrimaryContainer = c.OnPrimary,
-    secondary = c.BlueGrey,
-    onSecondary = c.Ink,
-    secondaryContainer = c.AccentLime,
-    onSecondaryContainer = c.Ink,
-    tertiary = c.LimeSoft,
-    onTertiary = c.Ink,
-    background = c.ScaffoldBackground,
-    onBackground = c.TextPrimary,
-    surface = c.Surface,
-    onSurface = c.TextPrimary,
-    surfaceVariant = c.BlueWhite,
-    onSurfaceVariant = c.TextSecondary,
-    surfaceContainer = c.Surface,
-    surfaceContainerHigh = c.Surface,
-    outline = c.BlueGrey,
-    outlineVariant = c.BlueGrey.copy(alpha = 0.4f),
-    error = c.Danger,
-)
-
-private fun darkColorSchemeOf(c: FlowtimerColorScheme) = darkColorScheme(
-    primary = c.AccentLime,
-    onPrimary = c.OnPrimary,
-    primaryContainer = c.BentoInk,
-    onPrimaryContainer = c.AccentLime,
-    secondary = c.BlueGrey,
+    primary = c.TextDisplay,
+    onPrimary = c.Black,
+    primaryContainer = c.SurfaceRaised,
+    onPrimaryContainer = c.TextDisplay,
+    secondary = c.TextSecondary,
     onSecondary = c.TextPrimary,
-    secondaryContainer = c.BentoInk,
-    onSecondaryContainer = c.AccentLime,
-    tertiary = c.LimeSoft,
-    onTertiary = c.OnPrimary,
+    secondaryContainer = c.SurfaceRaised,
+    onSecondaryContainer = c.TextDisplay,
+    tertiary = c.TextSecondary,
+    onTertiary = c.TextPrimary,
     background = c.Background,
     onBackground = c.TextPrimary,
     surface = c.Surface,
     onSurface = c.TextPrimary,
-    surfaceVariant = c.InkSurface,
+    surfaceVariant = c.SurfaceRaised,
     onSurfaceVariant = c.TextSecondary,
     surfaceContainer = c.Surface,
-    surfaceContainerHigh = c.InkSurfaceSoft,
-    outline = c.BlueGrey,
-    outlineVariant = c.InkMuted.copy(alpha = 0.4f),
-    error = c.Danger,
+    surfaceContainerHigh = c.SurfaceRaised,
+    outline = c.BorderVisible,
+    outlineVariant = c.Border,
+    error = c.InterruptRed,
+)
+
+private fun darkColorSchemeOf(c: FlowtimerColorScheme) = darkColorScheme(
+    primary = c.TextDisplay,
+    onPrimary = c.Black,
+    primaryContainer = c.SurfaceRaised,
+    onPrimaryContainer = c.TextDisplay,
+    secondary = c.TextSecondary,
+    onSecondary = c.TextPrimary,
+    secondaryContainer = c.SurfaceRaised,
+    onSecondaryContainer = c.TextDisplay,
+    tertiary = c.TextSecondary,
+    onTertiary = c.TextPrimary,
+    background = c.Background,
+    onBackground = c.TextPrimary,
+    surface = c.Surface,
+    onSurface = c.TextPrimary,
+    surfaceVariant = c.SurfaceRaised,
+    onSurfaceVariant = c.TextSecondary,
+    surfaceContainer = c.Surface,
+    surfaceContainerHigh = c.SurfaceRaised,
+    outline = c.BorderVisible,
+    outlineVariant = c.Border,
+    error = c.InterruptRed,
 )
 
 /**
- * Theme root. v3 is Dark-First: dark is the default presentation; pass
+ * Theme root. Dark-first: dark is the default presentation; pass
  * isDark=false (from the Settings "Dark Mode" preference) for the light
- * scheme.
+ * scheme (interim values until Phase 21 finalizes the light contract).
  */
 @Composable
 fun FlowtimerTheme(isDark: Boolean = true, content: @Composable () -> Unit) {
