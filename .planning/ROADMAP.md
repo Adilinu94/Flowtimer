@@ -206,7 +206,27 @@ Design-System: Nothing Skill (OLED-Schwarz, Weiß-Signal, Rot-Interrupt, Doto/Sp
   4. Satoshi ist aus Fonts, Typografie-Objekt und Ressourcen vollständig entfernt (Grep leer)
   5. Der Zero-Tap-Loop funktioniert nach dem Token-Austausch unverändert (Build + Unit-Tests grün, UAT-Re-Run)
 
-**Plans**: TBD
+**Plans**: 6 plans
+**Wave 1**
+
+- [ ] 17-01-PLAN.md — Token-Layer: FlowtimerColors-Rewrite (Nothing-Dark), M3-Dark-Mapping plus Radien/Spacing, AmbientBackground-Flattening, Notification-Weiss-Rename, Splash-/System-Bar-Verifikation (Welle 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 17-02-PLAN.md — Font-Stack: Doto/Grotesk/Mono lokal bundeln, Satoshi loeschen, Typo-Rewrite auf 10 Rollen, CountdownRing-Default-Swap, WeekBars-Mono-Typeface (Welle 2)
+
+**Wave 3** *(blocked on Wave 2 completion; 17-03 und 17-04 parallel, disjunkte Dateien)*
+
+- [ ] 17-03-PLAN.md — Session-Remap: Overtime-Sonderregel plus Farb-/Typo-/Radius-/Spacing-Remap in SessionScreen, SetDots, StatRow, WeekStrip, FlowtimerCard, GhostButton (Welle 3)
+- [ ] 17-04-PLAN.md — Komponenten-Remap: PrimaryButton, SensitivitySelector, MinSetDurationSelector, GlassIconButton, SettingsScreen, WeekBars auf Nothing-Tokens (Welle 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+
+- [ ] 17-05-PLAN.md — Rest-Screens-Remap: AppTab, AdaptiveScaffold, ActiveSessionDock, OnboardingScreen, HomeScreen, DashboardSection, HistoryScreen, SessionDetailScreen, BuilderScreen, ExercisesScreen, ExerciseDetailScreen (Welle 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+
+- [ ] 17-06-PLAN.md — Abschluss: Eliminierungs-Gates (Lime/Satoshi/Gradient/tnum), Glas-Audit-Deklaration plus Ziel-Token-KDoc, Build-/Test-/Lint-Gates, Zero-Tap-UAT-Re-Run als Checkpoint (Welle 5) — autonom: nein (human-verify Checkpoint)
 **UI hint**: yes (UI-SPEC vor Planung)
 
 ### Phase 18: Instrumenten-Stage
