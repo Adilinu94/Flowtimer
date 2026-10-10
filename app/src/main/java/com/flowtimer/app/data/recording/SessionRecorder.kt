@@ -43,6 +43,10 @@ class SessionRecorder(
 
     private var currentSessionId: String? = null
 
+    // Monotonic start of the open session: only the durationSec delta uses it,
+    // the persisted timestamps stay wall clock (P-5-5).
+    private var sessionStartedElapsedMs: Long? = null
+
     // Read-side hook for the post-session summary: the id of the most
     // recently finalized session. Only the single consumer loop writes it.
     private val _lastEndedSessionId = MutableStateFlow<String?>(null)
@@ -94,6 +98,7 @@ class SessionRecorder(
                     ),
                 )
                 currentSessionId = id
+                sessionStartedElapsedMs = event.monotonicMs
             }
 
             is SetCompleted -> {
@@ -129,14 +134,35 @@ class SessionRecorder(
 
             is SessionEnded -> {
                 val sessionId = currentSessionId
+                val startedElapsed = sessionStartedElapsedMs
                 currentSessionId = null
+                sessionStartedElapsedMs = null
                 if (sessionId != null) {
-                    finalize(sessionId, event.timestamp, STATUS_COMPLETED)
+                    // Prefer the monotonic delta; fall back to wall clock when
+                    // the session never carried one (recovered lean session).
+                    val durationSec = if (event.monotonicMs != null && startedElapsed != null) {
+                        ((event.monotonicMs - startedElapsed) / 1000L).toInt().coerceAtLeast(0)
+                    } else {
+                        null
+                    }
+                    finalize(sessionId, event.timestamp, STATUS_COMPLETED, durationSec)
                     _lastEndedSessionId.value = sessionId
                     if (isDebugBuild) {
                         DebugDump.dump(db)
                     }
                 }
+            }
+
+            is TrainingDataWiped -> {
+                // Ordered behind every queued recording event, so nothing can
+                // re-create a row after the wipe. currentSessionId must be
+                // dropped too, otherwise the next SetCompleted inserts against
+                // an exercise/session that no longer exists and the FK failure
+                // is silently swallowed in the loop's catch.
+                currentSessionId = null
+                sessionStartedElapsedMs = null
+                _lastEndedSessionId.value = null
+                db.clearAllTables()
             }
         }
     }
@@ -146,7 +172,13 @@ class SessionRecorder(
      * sets. Runs in one write transaction so a process kill between the reads
      * and the UPDATE cannot leave a half-finalized row behind.
      */
-    private suspend fun finalize(id: String, endedAt: Long, status: String) {
+    private suspend fun finalize(
+        id: String,
+        endedAt: Long,
+        status: String,
+        /** Monotonic duration when the caller has one; null = wall-clock estimate. */
+        monotonicDurationSec: Int? = null,
+    ) {
         db.withWriteTransaction {
             // sessionById instead of scanning openSessions(): the old code
             // re-queried every open session for each finalize call.
@@ -156,7 +188,8 @@ class SessionRecorder(
                 id = id,
                 endedAt = endedAt,
                 status = status,
-                durationSec = ((endedAt - startMs) / 1000L).toInt().coerceAtLeast(0),
+                durationSec = monotonicDurationSec
+                    ?: ((endedAt - startMs) / 1000L).toInt().coerceAtLeast(0),
                 // One shared, gram-exact volume implementation (domain/Volume.kt).
                 volumeKg = sessionVolumeKg(sets),
                 totalSets = sets.size,

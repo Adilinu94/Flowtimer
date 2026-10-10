@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Static launcher shortcuts (V4 §3.6). The app's core promise is "not a single
+  tap", yet reaching a training took icon → tab → exercise → start. The shortcut
+  removes the first two steps; both entries are declared statically because the
+  useful thing here is a stable, predictable entry point, not a dynamic one.
+
+  Icons reuse existing drawables on purpose — a shortcut is chrome, and the app
+  has exactly two glyphs that mean "train" and "settings".
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_zap"
+        android:shortcutId="train"
+        android:shortcutLongLabel="@string/shortcut_train_long"
+        android:shortcutShortLabel="@string/shortcut_train_short">
+        <intent
+            android:action="com.flowtimer.app.action.START_FREE_TRAINING"
+            android:targetClass="com.flowtimer.app.MainActivity"
+            android:targetPackage="com.flowtimer.app" />
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_settings"
+        android:shortcutId="settings"
+        android:shortcutLongLabel="@string/shortcut_settings_long"
+        android:shortcutShortLabel="@string/shortcut_settings_short">
+        <intent
+            android:action="com.flowtimer.app.action.OPEN_SETTINGS"
+            android:targetClass="com.flowtimer.app.MainActivity"
+            android:targetPackage="com.flowtimer.app" />
+    </shortcut>
+
+</shortcuts>

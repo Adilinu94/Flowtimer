@@ -11,9 +11,11 @@ import com.flowtimer.app.entity.TargetEntity
 import com.flowtimer.app.entity.WorkoutSessionEntity
 
 /**
- * Flowtimer database — schema v5: the training-tracking model
+ * Flowtimer database — schema v7: the training-tracking model
  * (exercises/set_logs/sessions/session_sets/targets). Exercises are
- * user-created (no seeded library).
+ * user-created (no seeded library). v6 stores `exercises.muscle` as a stable
+ * key instead of a German label (V4 §2.4); v7 adds the optional free-text
+ * `sessions.note`.
  *
  * Migrations: v3 onward migrate for real (see Migrations.kt) so an app update
  * never destroys the training history. Only v1/v2 remain destructive — they
@@ -29,7 +31,7 @@ import com.flowtimer.app.entity.WorkoutSessionEntity
         SessionSetEntity::class,
         TargetEntity::class,
     ],
-    version = 5,
+    version = 7,
     exportSchema = true,
 )
 abstract class FlowtimerDatabase : RoomDatabase() {

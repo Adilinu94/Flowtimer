@@ -44,6 +44,15 @@ interface WorkoutSessionDao {
     @Query("SELECT * FROM sessions WHERE id = :id")
     suspend fun sessionById(id: String): WorkoutSessionEntity?
 
+    /**
+     * Writes the user's note for a finished session. Deliberately its own
+     * statement instead of a full-row update: [finalizeSession] owns the
+     * aggregates, and a note edit must never be able to overwrite them with a
+     * stale in-memory copy.
+     */
+    @Query("UPDATE sessions SET note = :note WHERE id = :id")
+    suspend fun updateNote(id: String, note: String)
+
     /** Approximate completion of the last recorded set (its log timestamp). */
     @Query("SELECT MAX(dateMs) FROM session_sets WHERE sessionId = :sessionId")
     suspend fun lastSetAt(sessionId: String): Long?
@@ -57,6 +66,15 @@ interface WorkoutSessionDao {
     @Transaction
     @Query("SELECT * FROM sessions WHERE id = :id")
     suspend fun sessionWithSets(id: String): SessionWithSets?
+
+    /**
+     * Reactive variant for the detail screen. The screen used to load the
+     * session imperatively in a `LaunchedEffect`, so it rendered a blank frame
+     * until the query returned and never noticed a later change to its own row.
+     */
+    @Transaction
+    @Query("SELECT * FROM sessions WHERE id = :id")
+    fun observeSessionWithSets(id: String): Flow<SessionWithSets?>
 
     @Transaction
     @Query("SELECT * FROM sessions WHERE endedAt IS NOT NULL ORDER BY dateMs DESC")

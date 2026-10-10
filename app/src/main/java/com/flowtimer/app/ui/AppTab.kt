@@ -4,7 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.media.RingtoneManager
 import android.net.Uri
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -29,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +49,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flowtimer.app.FlowtimerApp
 import com.flowtimer.app.R
 import com.flowtimer.app.data.SoundStore
+import com.flowtimer.app.domain.SessionItem
+import com.flowtimer.app.domain.previewItem
 import com.flowtimer.app.service.RestFeedback
 import com.flowtimer.app.ui.builder.BuilderScreen
 import com.flowtimer.app.ui.components.GlassSurface
@@ -65,10 +69,10 @@ import com.flowtimer.app.ui.exercises.ExerciseDetailScreen
 import com.flowtimer.app.ui.exercises.ExercisesScreen
 import com.flowtimer.app.ui.home.HomeScreen
 import com.flowtimer.app.ui.session.SessionScreen
-import com.flowtimer.app.ui.timer.TimerViewModel
-import com.flowtimer.app.ui.timer.TimerViewModelFactory
+import com.flowtimer.app.ui.session.SessionViewModel
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import kotlinx.coroutines.flow.first
 
 enum class AppTab { Home, Exercises, Build, Progress }
 
@@ -80,27 +84,109 @@ enum class AppTab { Home, Exercises, Build, Progress }
  * tab is gone; its engine lives on behind the session + settings screens.
  */
 @Composable
-fun AppRoot() {
+fun AppRoot(
+    action: AppAction? = null,
+    onActionConsumed: () -> Unit = {},
+) {
     var tab by rememberSaveable { mutableStateOf(AppTab.Home) }
     var detailExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
-    var sessionExerciseIds by remember { mutableStateOf<List<String>?>(null) }
-    // The Builder lets the user name a workout; that name has to survive the
-    // trip into the session, otherwise every session lands in the history as
-    // "Freies Training" and the name field is decoration.
-    var sessionName by rememberSaveable { mutableStateOf(FREE_TRAINING) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    // V4 §2.1/§3.2: a running session no longer *is* the screen — the stage is
+    // a route you can leave and come back to. Leaving it (Back, or a tab tap)
+    // minimises the session into the dock instead of finalising it and writing
+    // it away, which is what used to happen: one Back gesture and the workout
+    // was committed as COMPLETED with no confirmation and no undo.
+    var stageVisible by rememberSaveable { mutableStateOf(false) }
 
-    // Back priority: session > detail > settings > non-Home tab.
-    BackHandler(
-        enabled = sessionExerciseIds != null || detailExerciseId != null || settingsOpen || tab != AppTab.Home,
-    ) {
+    // The live session lives in a view model, not in this composable's state:
+    // the guided session is a process-wide thing (sensors + foreground service)
+    // and must not end because the activity was recreated. The workout name
+    // travels with it (SessionController.sessionName), so it needs no state
+    // here either.
+    val app = LocalContext.current.applicationContext as FlowtimerApp
+    val sessionViewModel: SessionViewModel = viewModel {
+        SessionViewModel(app.database, app.timerEngine, app.timerPreferences, app)
+    }
+    val session by sessionViewModel.controller.collectAsStateWithLifecycle()
+
+    // Every start path goes through here so the stage always opens.
+    val startSession: (List<SessionItem>, String) -> Unit = { items, name ->
+        sessionViewModel.start(items.map { it.id }, name, items)
+        stageVisible = true
+    }
+
+    // Entry points from outside the app (V4 §3.6): launcher shortcut and
+    // quick-settings tile. Resolved here because only this composable holds the
+    // session and the overlay state; the intent itself was parsed in the
+    // activity so no Intent plumbing leaks into navigation.
+    LaunchedEffect(action) {
+        when (action) {
+            null -> Unit
+            AppAction.OpenSettings -> {
+                settingsOpen = true
+                onActionConsumed()
+            }
+            AppAction.StartFreeTraining -> {
+                onActionConsumed()
+                // Nothing to start without a history — the app opens on Home,
+                // where the exercise picker is one tap away. With a history,
+                // the last-logged exercise is the honest guess at what is on
+                // the bar right now.
+                val lastSet = app.database.setLogDao().observeAll().first().maxByOrNull { it.dateMs }
+                val item = lastSet?.let { set ->
+                    app.database.exerciseDao().observeById(set.exerciseId).first()
+                }?.let { exercise ->
+                    previewItem(exercise.id, exercise.name, exercise.muscle)
+                }
+                if (item != null) {
+                    tab = AppTab.Home
+                    startSession(listOf(item), FREE_TRAINING)
+                } else {
+                    // No history: land on the exercise picker, where a new
+                    // user's first move is (V4 §3.6 promised this — the branch
+                    // was simply missing).
+                    tab = AppTab.Exercises
+                }
+            }
+        }
+    }
+
+    // Back priority: stage > detail > settings > non-Home tab.
+    //
+    // A running session deliberately does NOT end on Back: it is not an
+    // overlay to dismiss, it is a mode. Backing out of the stage minimises it
+    // (the dock keeps it reachable), and only the explicit "Beenden" in the
+    // dock or on the summary finalises the workout. With the stage closed and
+    // no overlay open, Back is the system's again — the app exits like any
+    // other launcher app instead of silently committing a training session.
+    //
+    // PredictiveBackHandler instead of BackHandler (V4 §3.8): the priority
+    // chain is unchanged, but the gesture now previews the destination screen
+    // while the finger is still down, like the rest of Android 16/17. The
+    // action runs only after the gesture completes — `progress` is collected
+    // until the flow ends without cancellation.
+    PredictiveBackHandler(
+        enabled = (session != null && stageVisible) ||
+            detailExerciseId != null || settingsOpen || tab != AppTab.Home,
+    ) { progress ->
+        progress.collect { }
         when {
-            sessionExerciseIds != null -> sessionExerciseIds = null
+            session != null && stageVisible -> stageVisible = false
             detailExerciseId != null -> detailExerciseId = null
             settingsOpen -> settingsOpen = false
             else -> tab = AppTab.Home
         }
     }
+
+    // Materialised once: a delegated state property cannot be smart-cast, and
+    // the shell needs the same value in three places (route, dock, nav bar).
+    val liveSession = session
+    val stageOpen = liveSession != null && stageVisible
+    val minimizedSession = liveSession?.takeIf { !stageVisible }
+    // V4 §3.9: ≥ 600 dp is a different shell (nav rail + master-detail), not
+    // just a wider bottom bar. Live configuration, so unfolding switches it
+    // without an activity restart.
+    val wide = rememberIsWideLayout()
 
     val backdrop = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
         rememberLayerBackdrop { drawContent() }
@@ -118,69 +204,149 @@ fun AppRoot() {
                 AmbientBackground(modifier = Modifier.matchParentSize())
             }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding(),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                ) {
-                    val detailId = detailExerciseId
-                    val sessionIds = sessionExerciseIds
-                    when {
-                        sessionIds != null -> SessionScreen(
-                            exerciseIds = sessionIds,
-                            sessionName = sessionName,
-                            onExit = { sessionExerciseIds = null },
-                        )
+            // The route tree, extracted so the compact shell (bottom bar) and
+            // the wide shell (nav rail + master-detail) render exactly the
+            // same content — the two layouts differ in chrome only.
+            val content: @Composable () -> Unit = {
+                val detailId = detailExerciseId
+                // V4 §3.9: on the Exercises tab a large screen keeps the list
+                // beside the detail instead of replacing it. Everywhere else an
+                // exercise detail stays a full-screen route, so opening one
+                // from Home keeps working exactly as before.
+                val twoPane = wide && tab == AppTab.Exercises
+                when {
+                    stageOpen -> SessionScreen(
+                        controller = liveSession!!,
+                        // Back / the stage's own back arrow minimises the
+                        // session; the summary's "Fertig" ends it.
+                        onMinimize = { stageVisible = false },
+                        onFinish = {
+                            sessionViewModel.end()
+                            stageVisible = false
+                        },
+                    )
 
-                        detailId != null -> ExerciseDetailScreen(
-                            exerciseId = detailId,
-                            onBack = { detailExerciseId = null },
-                            onStartSession = { id ->
-                                detailExerciseId = null
-                                sessionName = FREE_TRAINING
-                                sessionExerciseIds = listOf(id)
-                            },
-                        )
+                    detailId != null && !twoPane -> ExerciseDetailScreen(
+                        exerciseId = detailId,
+                        onBack = { detailExerciseId = null },
+                        onStartSession = { item ->
+                            detailExerciseId = null
+                            startSession(listOf(item), FREE_TRAINING)
+                        },
+                    )
 
-                        else -> when (tab) {
-                            AppTab.Home -> HomeScreen(
-                                onOpenExercise = { detailExerciseId = it },
-                                onGoExercises = { tab = AppTab.Exercises },
-                                onOpenSettings = { settingsOpen = true },
-                            )
-
-                            AppTab.Exercises -> ExercisesScreen(onOpenExercise = { detailExerciseId = it })
-                            AppTab.Build -> BuilderScreen(onStartSession = { ids, workoutName ->
-                                sessionName = workoutName.ifBlank { FREE_TRAINING }
-                                sessionExerciseIds = ids
-                            })
-                            AppTab.Progress -> HistoryScreen()
+                    twoPane -> Row(modifier = Modifier.fillMaxSize()) {
+                        Box(modifier = Modifier.weight(2f).fillMaxHeight()) {
+                            ExercisesScreen(onOpenExercise = { detailExerciseId = it })
+                        }
+                        Box(modifier = Modifier.weight(3f).fillMaxHeight()) {
+                            if (detailId != null) {
+                                ExerciseDetailScreen(
+                                    exerciseId = detailId,
+                                    onBack = { detailExerciseId = null },
+                                    onStartSession = { item ->
+                                        detailExerciseId = null
+                                        startSession(listOf(item), FREE_TRAINING)
+                                    },
+                                )
+                            } else {
+                                DetailPanePlaceholder(stringResource(R.string.detail_pane_placeholder))
+                            }
                         }
                     }
-                }
 
-                // The bar hides on detail/session so those routes render
-                // full-bleed above it, matching GetFitPro's overlay behavior.
-                if (detailExerciseId == null && sessionExerciseIds == null) {
+                    else -> when (tab) {
+                        AppTab.Home -> HomeScreen(
+                            onOpenExercise = { detailExerciseId = it },
+                            onGoExercises = { tab = AppTab.Exercises },
+                            onOpenSettings = { settingsOpen = true },
+                        )
+
+                        AppTab.Exercises -> ExercisesScreen(onOpenExercise = { detailExerciseId = it })
+                        AppTab.Build -> BuilderScreen(onStartSession = { items, workoutName ->
+                            startSession(items, workoutName.ifBlank { FREE_TRAINING })
+                        })
+                        AppTab.Progress -> HistoryScreen(
+                            onStartSession = { items, name -> startSession(items, name) },
+                        )
+                    }
+                }
+            }
+
+            val dock: @Composable () -> Unit = {
+                if (minimizedSession != null) {
+                    ActiveSessionDock(
+                        controller = minimizedSession,
+                        onResume = {
+                            stageVisible = true
+                            tab = AppTab.Home
+                        },
+                        onEnd = {
+                            sessionViewModel.end()
+                            stageVisible = false
+                        },
+                        modifier = Modifier.padding(
+                            horizontal = FlowtimerSpacing.base,
+                            vertical = FlowtimerSpacing.xs,
+                        ),
+                    )
+                }
+            }
+
+            if (wide) {
+                // Large screen: the rail owns navigation, so the content keeps
+                // the full height and the dock stacks underneath it.
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding()
+                        .navigationBarsPadding(),
+                ) {
+                    FlowtimerNavRail(
+                        selected = tab,
+                        onSelect = { tab = it },
+                        modifier = Modifier
+                            .align(Alignment.CenterVertically)
+                            .padding(start = FlowtimerSpacing.base),
+                    )
+                    Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                        Box(modifier = Modifier.weight(1f).fillMaxWidth()) { content() }
+                        if (detailExerciseId == null && !stageOpen) dock()
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding(),
+                ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(
-                                horizontal = FlowtimerSpacing.base,
-                                vertical = FlowtimerSpacing.md,
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        GlassNavPill(
-                            selected = tab,
-                            onSelect = { tab = it },
-                        )
+                            .weight(1f)
+                            .fillMaxWidth(),
+                    ) { content() }
+
+                    // V4 §3.2: the bar stays visible while a session runs as long
+                    // as the stage itself is closed. Hiding it made the dock
+                    // impossible: there was no place left to show a session that
+                    // was running but not on screen.
+                    if (detailExerciseId == null && !stageOpen) {
+                        dock()
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(
+                                    horizontal = FlowtimerSpacing.base,
+                                    vertical = FlowtimerSpacing.md,
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            GlassNavPill(
+                                selected = tab,
+                                onSelect = { tab = it },
+                            )
+                        }
                     }
                 }
             }
@@ -206,18 +372,25 @@ fun AppRoot() {
 private fun SettingsOverlay(onClose: () -> Unit) {
     val context = LocalContext.current
     val app = context.applicationContext as FlowtimerApp
-    val viewModel: TimerViewModel = viewModel(
-        factory = TimerViewModelFactory(app.timerEngine),
-    )
-    val sensitivity by viewModel.sensitivity.collectAsStateWithLifecycle()
-    val restStartsOnPutDown by viewModel.restStartsOnPutDown.collectAsStateWithLifecycle()
-    val soundVolume by viewModel.soundVolume.collectAsStateWithLifecycle()
-    val vibrationDurationMs by viewModel.vibrationDurationMs.collectAsStateWithLifecycle()
-    val soundEnabled by viewModel.soundEnabled.collectAsStateWithLifecycle()
-    val duckAudio by viewModel.duckAudio.collectAsStateWithLifecycle()
+    // The settings panel reads the app-scoped engine directly (V4 §2.3). It used
+    // to go through TimerViewModel, a 24-member pass-through of which this screen
+    // used 13 — a leftover of the removed timer tab, and the only reason
+    // TimerViewModelFactory existed. Everything here is an app-scoped singleton
+    // anyway, exactly like `timerPreferences.darkMode` two lines below.
+    val engine = app.timerEngine
+    val sensitivity by engine.sensitivity.collectAsStateWithLifecycle()
+    val minSetDurationSec by engine.minSetDurationSec.collectAsStateWithLifecycle()
+    val restTrigger by engine.restTrigger.collectAsStateWithLifecycle()
+    val soundVolume by engine.soundVolume.collectAsStateWithLifecycle()
+    val vibrationDurationMs by engine.vibrationDurationMs.collectAsStateWithLifecycle()
+    val soundEnabled by engine.soundEnabled.collectAsStateWithLifecycle()
+    val duckAudio by engine.duckAudio.collectAsStateWithLifecycle()
     val darkMode by app.timerPreferences.darkMode.collectAsStateWithLifecycle(initialValue = true)
     val autoMode by app.timerPreferences.autoMode.collectAsStateWithLifecycle(initialValue = true)
     val soundUri by app.timerEngine.soundUri.collectAsStateWithLifecycle()
+    // Live sensor path of this device — the UAT reads it off the settings
+    // screen instead of guessing which detection pipeline ran.
+    val sensorPipeline by app.timerEngine.sensorPipeline.collectAsStateWithLifecycle()
     // Which sound source is active — the two buttons used to look identical
     // no matter what was selected.
     val soundIsCustom = remember(soundUri) { SoundStore.isImported(soundUri) }
@@ -231,7 +404,7 @@ private fun SettingsOverlay(onClose: () -> Unit) {
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             result.data?.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)?.let { uri ->
-                viewModel.selectSound(uri.toString())
+                engine.selectSound(uri.toString())
             }
         }
     }
@@ -241,7 +414,7 @@ private fun SettingsOverlay(onClose: () -> Unit) {
     ) { uri ->
         uri?.let { src ->
             SoundStore.import(context, src)?.let { imported ->
-                viewModel.selectSound(imported.toString())
+                engine.selectSound(imported.toString())
             }
         }
     }
@@ -250,7 +423,9 @@ private fun SettingsOverlay(onClose: () -> Unit) {
 
     SettingsScreen(
         sensitivity = sensitivity,
-        onSensitivitySelected = viewModel::selectSensitivity,
+        onSensitivitySelected = engine::selectSensitivity,
+        minSetDurationSec = minSetDurationSec,
+        onMinSetDurationSelected = engine::selectMinSetDuration,
         onPickSystemSound = {
             systemSoundLauncher.launch(
                 Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
@@ -261,19 +436,19 @@ private fun SettingsOverlay(onClose: () -> Unit) {
         },
         onPickCustomSound = { customSoundLauncher.launch("audio/*") },
         soundIsCustom = soundIsCustom,
-        restStartsOnPutDown = restStartsOnPutDown,
-        onRestTriggerSelected = viewModel::selectRestStartsOnPutDown,
+        restTrigger = restTrigger,
+        onRestTriggerSelected = engine::selectRestTrigger,
         soundVolume = soundVolume,
-        onSoundVolumeChanged = viewModel::selectSoundVolume,
+        onSoundVolumeChanged = engine::selectSoundVolume,
         onSoundVolumePreview = { volume ->
             RestFeedback.preview(context, soundUri.ifEmpty { null }, volume)
         },
         soundEnabled = soundEnabled,
-        onSoundEnabledChanged = viewModel::selectSoundEnabled,
+        onSoundEnabledChanged = engine::selectSoundEnabled,
         duckAudio = duckAudio,
-        onDuckAudioChanged = viewModel::selectDuckAudio,
+        onDuckAudioChanged = engine::selectDuckAudio,
         vibrationDurationMs = vibrationDurationMs,
-        onVibrationDurationChanged = viewModel::selectVibrationDuration,
+        onVibrationDurationChanged = engine::selectVibrationDuration,
         onVibrationPreview = { durationMs ->
             RestFeedback.previewVibration(context, durationMs.toLong())
         },
@@ -284,6 +459,7 @@ private fun SettingsOverlay(onClose: () -> Unit) {
         exerciseCount = exercises.size,
         sessionCount = sessions.size,
         onDeleteAllData = app::deleteAllTrainingData,
+        sensorPipeline = sensorPipeline,
         modifier = Modifier.background(FlowtimerColors.ScaffoldBackground),
         onBack = onClose,
     )

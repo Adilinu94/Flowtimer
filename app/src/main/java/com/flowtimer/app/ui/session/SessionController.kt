@@ -1,13 +1,18 @@
 package com.flowtimer.app.ui.session
 
 import android.content.Context
-import com.flowtimer.app.data.TimerPreferences
+import android.os.SystemClock
+import com.flowtimer.app.data.RestTrigger
+import com.flowtimer.app.data.SessionPreferences
 import com.flowtimer.app.data.db.FlowtimerDatabase
 import com.flowtimer.app.data.recording.SessionEnded
 import com.flowtimer.app.data.recording.SessionStarted
 import com.flowtimer.app.data.recording.SetCompleted
 import com.flowtimer.app.data.recording.TriggerSource
+import com.flowtimer.app.domain.DEFAULT_SESSION_REPS
+import com.flowtimer.app.domain.DEFAULT_SESSION_SETS
 import com.flowtimer.app.domain.Phase
+import com.flowtimer.app.domain.RestTiming
 import com.flowtimer.app.domain.SessionItem
 import com.flowtimer.app.domain.SessionState
 import com.flowtimer.app.domain.addSet
@@ -18,9 +23,10 @@ import com.flowtimer.app.domain.bestForLogs
 import com.flowtimer.app.domain.doneSet
 import com.flowtimer.app.domain.setRest
 import com.flowtimer.app.domain.startSession
+import com.flowtimer.app.service.RestControl
 import com.flowtimer.app.service.RestFeedback
-import com.flowtimer.app.service.TimerEngine
 import com.flowtimer.app.service.TimerPhase
+import com.flowtimer.app.service.TrainingListener
 import com.flowtimer.app.service.TimerState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +37,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlin.math.max
 import kotlin.math.round
 
 /**
@@ -42,15 +47,26 @@ import kotlin.math.round
  *
  * The engine keeps running its own countdown and sensor pipeline; this class
  * only re-points the *semantics* of set-completion and rest-skip through
- * [TimerEngine.TrainingListener], so the legacy standalone flow is untouched.
+ * [TrainingListener], so the legacy standalone flow is untouched.
+ *
+ * It talks to the engine through [RestControl] rather than the concrete class
+ * (V4 §2.8): the whole work/rest/pause/finish cycle is then a plain JVM test
+ * against a fake, instead of needing a device, sensors and a foreground service.
  */
 class SessionController(
     private val exerciseIds: List<String>,
     val sessionName: String, // public: the DONE subtitle renders it
     private val db: FlowtimerDatabase,
-    private val engine: TimerEngine,
-    private val preferences: TimerPreferences,
+    private val engine: RestControl,
+    private val preferences: SessionPreferences,
     private val context: Context,
+    /**
+     * What the caller already knows about the exercises (V4 §2.7). Previewed
+     * immediately, replaced by the database read a moment later — the stage used
+     * to render nothing at all until that read returned, which is the exact
+     * moment a workout starts.
+     */
+    private val previewItems: List<SessionItem> = emptyList(),
 ) {
 
     /** Own scope: the controller lives exactly as long as the session screen. */
@@ -68,24 +84,52 @@ class SessionController(
     /** One-shot physical motion signals for the sensor-trust animation. */
     val sensorSignals = engine.sensorSignals
 
-    /** Wall-clock session start for the DONE duration stat (null until started). */
-    private val _startedAt = MutableStateFlow<Long?>(null)
-    val startedAt: StateFlow<Long?> = _startedAt.asStateFlow()
+    /**
+     * True after the system rejected the foreground-service start. Motion
+     * detection cannot be guaranteed with the screen off in that state, so the
+     * stage shows a warning instead of pretending everything is fine (V4 §3.1).
+     */
+    val backgroundAnchorFailed: StateFlow<Boolean> = engine.backgroundAnchorFailed
 
-    /** Auto-Modus (pick-up logs the set); read once at start (toggle is Phase 15). */
+    /**
+     * Monotonic session start (elapsedRealtime) for the DONE duration stat —
+     * null until started. Wall clock is the wrong clock for a duration: a DST
+     * switch or a clock sync mid-session shifted the reported duration.
+     */
+    private val _sessionStartedElapsed = MutableStateFlow<Long?>(null)
+    val sessionStartedElapsed: StateFlow<Long?> = _sessionStartedElapsed.asStateFlow()
+
+    /**
+     * Auto-Modus (pick-up logs the set). Collected live, not read once: the
+     * toggle in Settings used to have no effect on a session that was already
+     * running — the new value only arrived with the next session.
+     */
     private val _autoMode = MutableStateFlow(true)
     val autoMode: StateFlow<Boolean> = _autoMode.asStateFlow()
 
-    // Rest bookkeeping for the recording — the rest that PRECEDED the next set.
+    /**
+     * Rest-start trigger, surfaced unchanged from the engine (same live
+     * rationale as [autoMode] — a mid-session switch to MANUAL must hide the
+     * sensor UI immediately).
+     */
+    val restTrigger: StateFlow<RestTrigger> get() = engine.restTrigger
+
+    /**
+     * Rest bookkeeping for the recording — the rest that PRECEDED the next set.
+     * Shared with the engine (V4 §2.6); previously this class carried its own
+     * copy of the same five fields and the same formulas, which is how two
+     * answers to one question happen.
+     */
+    private val timing = RestTiming(
+        wallClockMs = { System.currentTimeMillis() },
+        elapsedMs = { SystemClock.elapsedRealtime() },
+    )
     private var restPerExercise: Map<String, Int> = emptyMap()
-    private var lastRestStartedAt: Long? = null
-    private var lastRestTarget = 0
-    private var setStartedAt: Long? = null
     private var finished = false
 
-    private val trainingListener = object : TimerEngine.TrainingListener {
+    private val trainingListener = object : TrainingListener {
         override fun onSetStarted() {
-            setStartedAt = System.currentTimeMillis()
+            timing.onSetStarted()
         }
 
         override fun onSetCompleted(trigger: TriggerSource) {
@@ -101,10 +145,22 @@ class SessionController(
     }
 
     init {
+        // Optimistic first frame (V4 §2.7): the names/sets are known the moment
+        // the user taps "start", so the stage never opens empty.
+        if (previewItems.isNotEmpty()) {
+            _sessionState.value = startSession(
+                items = previewItems,
+                restDefault = engine.state.value.selectedPreset,
+                preBest = emptyMap(),
+            )
+            _sessionStartedElapsed.value = SystemClock.elapsedRealtime()
+        }
         scope.launch {
-            _autoMode.value = preferences.autoMode.first()
             restPerExercise = preferences.restPerExercise.first()
             start()
+        }
+        scope.launch {
+            preferences.autoMode.collect { _autoMode.value = it }
         }
         observeRestEnd()
     }
@@ -135,6 +191,12 @@ class SessionController(
         val exercises = exerciseDao.byIds(exerciseIds)
         if (exercises.isEmpty()) return
 
+        // The set count the caller already knows (§3.4 "repeat this workout"
+        // passes the number of sets actually performed) must survive the
+        // prefill — hardcoding the default here would quietly turn a repeated
+        // 5-set workout back into a 3-set one.
+        val previewById = previewItems.associateBy { it.id }
+
         val preBest = mutableMapOf<String, Pair<Double, Int>>()
         val items = exercises.map { ex ->
             val sets = setLogDao.forExercise(ex.id)
@@ -145,8 +207,8 @@ class SessionController(
                 id = ex.id,
                 name = ex.name,
                 muscle = ex.muscle,
-                sets = DEFAULT_SETS,
-                reps = (last?.reps ?: DEFAULT_REPS).toString(),
+                sets = previewById[ex.id]?.sets ?: DEFAULT_SESSION_SETS,
+                reps = (last?.reps ?: DEFAULT_SESSION_REPS).toString(),
                 suggestW = last?.weightKg ?: 0.0,
             )
         }
@@ -154,7 +216,11 @@ class SessionController(
         val restDefault = restPerExercise[exercises.first().id]
             ?: engine.state.value.selectedPreset
         _sessionState.value = startSession(items, restDefault, preBest)
-        _startedAt.value = System.currentTimeMillis()
+        // Only set when the optimistic frame did not already start the clock.
+        if (_sessionStartedElapsed.value == null) {
+            _sessionStartedElapsed.value = SystemClock.elapsedRealtime()
+        }
+        timing.reset()
 
         // Attach the listener BEFORE starting the engine session so the
         // engine's own SessionStarted is suppressed; this class emits its own
@@ -165,6 +231,7 @@ class SessionController(
                 timestamp = System.currentTimeMillis(),
                 presetSeconds = engine.state.value.selectedPreset,
                 name = sessionName,
+                monotonicMs = SystemClock.elapsedRealtime(),
             ),
         )
         engine.startSession()
@@ -178,15 +245,9 @@ class SessionController(
         val done = doneSet(st)
         _sessionState.value = done.state
 
-        val now = System.currentTimeMillis()
-        val restActualSeconds = when (trigger) {
-            TriggerSource.SENSOR -> {
-                val setStart = setStartedAt
-                val restStart = lastRestStartedAt
-                if (setStart != null && restStart != null) ((setStart - restStart) / 1000L).toInt() else 0
-            }
-            TriggerSource.MANUAL -> lastRestStartedAt?.let { ((now - it) / 1000L).toInt() } ?: 0
-        }
+        // One snapshot for both numbers — see RestTiming for the convention.
+        // Paused time is already excluded from restActualSeconds (V4 §2.2).
+        val snapshot = timing.snapshot(fromSensor = trigger == TriggerSource.SENSOR)
 
         // Haptic punctuation: manual logging gets the single confirm tick; a
         // sensor pick-up already fired the distinctive double-tick in the
@@ -195,12 +256,12 @@ class SessionController(
 
         engine.emitTrainingEvent(
             SetCompleted(
-                timestamp = now,
+                timestamp = System.currentTimeMillis(),
                 setIndex = done.state.completedSets,
-                setStartedAt = setStartedAt ?: lastRestStartedAt ?: now,
-                restTargetSeconds = lastRestTarget,
-                restActualSeconds = restActualSeconds,
-                overtimeSeconds = max(0, restActualSeconds - lastRestTarget),
+                setStartedAt = snapshot.setStartedAt,
+                restTargetSeconds = snapshot.restTargetSeconds,
+                restActualSeconds = snapshot.restActualSeconds,
+                overtimeSeconds = snapshot.overtimeSeconds,
                 trigger = trigger,
                 exerciseId = item.id,
                 exerciseName = item.name,
@@ -210,7 +271,7 @@ class SessionController(
             ),
         )
 
-        setStartedAt = null
+        timing.onSetLogged()
 
         if (done.state.phase == Phase.DONE) {
             // Session over: the summary renders from the in-memory state; the
@@ -219,8 +280,7 @@ class SessionController(
             engine.stop()
         } else {
             rememberRest(item.id, done.state.restTotal)
-            lastRestStartedAt = now
-            lastRestTarget = done.state.restTotal
+            timing.onRestStarted(done.state.restTotal)
             engine.startRest(done.state.restTotal, item.name)
         }
     }
@@ -268,7 +328,6 @@ class SessionController(
         val updated = setRest(st, seconds)
         if (updated.phase != Phase.REST) return
         _sessionState.value = updated
-        lastRestTarget = updated.restTotal
         rememberRest(updated.current.id, updated.restTotal)
         engine.startRest(updated.restTotal, updated.current.name)
     }
@@ -286,8 +345,33 @@ class SessionController(
         val next = (remaining + deltaSeconds).coerceIn(5, 15 * 60)
         val updated = setRest(st, next)
         _sessionState.value = updated
-        lastRestTarget = updated.restTotal
+        timing.retargetRest(updated.restTotal)
         engine.startRest(updated.restTotal, updated.current.name)
+    }
+
+    /**
+     * Freeze the running countdown (V4 §2.2). Until now pause/resume existed
+     * only as notification actions, which is the wrong place for the standard
+     * "I have to step away for a moment" case.
+     *
+     * The pause is registered with [timing] before the engine state flips, so
+     * the frozen stretch can never be billed as rest when the set is logged.
+     */
+    fun pauseRest() {
+        val st = _sessionState.value ?: return
+        if (st.phase != Phase.REST) return
+        if (engine.state.value.phase != TimerPhase.Running) return
+        timing.onPaused()
+        engine.pause()
+    }
+
+    /** Continue a frozen countdown. */
+    fun resumeRest() {
+        val st = _sessionState.value ?: return
+        if (st.phase != Phase.REST) return
+        if (engine.state.value.phase != TimerPhase.Paused) return
+        timing.onResumed()
+        engine.resume()
     }
 
     /** Finalize the session (the "Fertig" button on the summary). */
@@ -295,7 +379,12 @@ class SessionController(
         if (finished) return
         finished = true
         RestFeedback.tick(context)
-        engine.emitTrainingEvent(SessionEnded(timestamp = System.currentTimeMillis()))
+        engine.emitTrainingEvent(
+            SessionEnded(
+                timestamp = System.currentTimeMillis(),
+                monotonicMs = SystemClock.elapsedRealtime(),
+            ),
+        )
         engine.endSession()
         detachListener()
     }
@@ -329,8 +418,5 @@ class SessionController(
         _sessionState.value = _sessionState.value?.let(transform)
     }
 
-    private companion object {
-        const val DEFAULT_SETS = 3
-        const val DEFAULT_REPS = 10
-    }
+
 }

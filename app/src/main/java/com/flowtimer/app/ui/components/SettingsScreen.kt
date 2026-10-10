@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -51,6 +52,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import com.flowtimer.app.R
+import com.flowtimer.app.data.RestTrigger
+import com.flowtimer.app.service.MotionDetector
 import com.flowtimer.app.ui.theme.FlowtimerAlpha
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
@@ -72,11 +75,14 @@ import com.flowtimer.app.ui.theme.FlowtimerTypography
 fun SettingsScreen(
     sensitivity: Int,
     onSensitivitySelected: (Int) -> Unit,
+    /** Minimum set duration in seconds before a pick-up counts; 0 = off (V4 §2.3). */
+    minSetDurationSec: Int,
+    onMinSetDurationSelected: (Int) -> Unit,
     onPickSystemSound: () -> Unit,
     onPickCustomSound: () -> Unit,
     soundIsCustom: Boolean,
-    restStartsOnPutDown: Boolean,
-    onRestTriggerSelected: (Boolean) -> Unit,
+    restTrigger: RestTrigger,
+    onRestTriggerSelected: (RestTrigger) -> Unit,
     soundVolume: Float,
     onSoundVolumeChanged: (Float) -> Unit,
     onSoundVolumePreview: (Float) -> Unit,
@@ -96,6 +102,8 @@ fun SettingsScreen(
     onDeleteAllData: () -> Unit,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
+    /** Live sensor path of this device; null = not wired (test/preview). */
+    sensorPipeline: MotionDetector.SensorPipeline? = null,
 ) {
     Column(
         modifier = modifier
@@ -136,18 +144,35 @@ fun SettingsScreen(
                 color = FlowtimerColors.TextSecondary,
                 modifier = Modifier.padding(bottom = FlowtimerSpacing.md),
             )
+            // Three triggers, not two: MANUAL leaves the sensors off entirely
+            // and the log button alone starts the rest — for pockets,
+            // machines and everyone who does not trust the motion detection.
             Row(horizontalArrangement = Arrangement.spacedBy(FlowtimerSpacing.sm)) {
                 SettingsActionButton(
                     label = stringResource(R.string.settings_rest_pick_up),
-                    onClick = { onRestTriggerSelected(false) },
-                    selected = !restStartsOnPutDown,
+                    onClick = { onRestTriggerSelected(RestTrigger.PICK_UP) },
+                    selected = restTrigger == RestTrigger.PICK_UP,
                     modifier = Modifier.weight(1f),
                 )
                 SettingsActionButton(
                     label = stringResource(R.string.settings_rest_put_down),
-                    onClick = { onRestTriggerSelected(true) },
-                    selected = restStartsOnPutDown,
+                    onClick = { onRestTriggerSelected(RestTrigger.PUT_DOWN) },
+                    selected = restTrigger == RestTrigger.PUT_DOWN,
                     modifier = Modifier.weight(1f),
+                )
+                SettingsActionButton(
+                    label = stringResource(R.string.settings_rest_manual),
+                    onClick = { onRestTriggerSelected(RestTrigger.MANUAL) },
+                    selected = restTrigger == RestTrigger.MANUAL,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            if (restTrigger == RestTrigger.MANUAL) {
+                Text(
+                    text = stringResource(R.string.settings_rest_manual_hint),
+                    style = FlowtimerTypography.caption,
+                    color = FlowtimerColors.TextSecondary,
+                    modifier = Modifier.padding(top = FlowtimerSpacing.sm),
                 )
             }
 
@@ -179,6 +204,69 @@ fun SettingsScreen(
                 color = FlowtimerColors.TextSecondary,
                 modifier = Modifier.padding(top = FlowtimerSpacing.sm),
             )
+
+            Spacer(modifier = Modifier.height(FlowtimerSpacing.lg))
+
+            // V4 §2.3: the setting existed end to end in data + engine + sensor
+            // and had no control. It sits directly below the sensitivity because
+            // both answer the same question — how eagerly the app reacts to
+            // movement — and this one is the false-positive brake.
+            SettingsSectionLabel(text = stringResource(R.string.settings_min_set_duration))
+            Text(
+                text = stringResource(R.string.settings_min_set_duration_hint),
+                style = FlowtimerTypography.caption,
+                color = FlowtimerColors.TextSecondary,
+                modifier = Modifier.padding(bottom = FlowtimerSpacing.md),
+            )
+            MinSetDurationSelector(
+                selectedSeconds = minSetDurationSec,
+                onSelect = onMinSetDurationSelected,
+            )
+
+            // Sensor diagnostics: which detection path this device actually
+            // runs. The hardware triggers and the accelerometer fallback behave
+            // very differently on real hardware, and the fallback is the only
+            // case that still needs a CPU wake lock — so a device UAT session
+            // has to be able to read the live path off the device instead of
+            // guessing from "detection felt flaky".
+            sensorPipeline?.let { pipeline ->
+                Spacer(modifier = Modifier.height(FlowtimerSpacing.lg))
+                SettingsSectionLabel(text = stringResource(R.string.settings_sensor_pipeline))
+                Text(
+                    text = if (!pipeline.active) {
+                        stringResource(R.string.settings_sensor_pipeline_idle)
+                    } else {
+                        stringResource(
+                            R.string.settings_sensor_pipeline_value,
+                            stringResource(
+                                if (pipeline.putDownTrigger) {
+                                    R.string.settings_sensor_pipeline_trigger
+                                } else {
+                                    R.string.settings_sensor_pipeline_accel
+                                },
+                            ),
+                            stringResource(
+                                if (pipeline.pickUpTrigger) {
+                                    R.string.settings_sensor_pipeline_trigger
+                                } else {
+                                    R.string.settings_sensor_pipeline_accel
+                                },
+                            ),
+                        )
+                    },
+                    style = FlowtimerTypography.caption,
+                    color = FlowtimerColors.TextPrimary,
+                    modifier = Modifier.padding(top = FlowtimerSpacing.sm),
+                )
+                if (pipeline.accelerometerFallback) {
+                    Text(
+                        text = stringResource(R.string.settings_sensor_pipeline_fallback_hint),
+                        style = FlowtimerTypography.caption,
+                        color = FlowtimerColors.TextSecondary,
+                        modifier = Modifier.padding(top = FlowtimerSpacing.xs),
+                    )
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(FlowtimerSpacing.xl))
@@ -256,6 +344,11 @@ fun SettingsScreen(
                     .padding(top = FlowtimerSpacing.md),
             )
             val volumeLabel = stringResource(R.string.settings_volume_value, volumePercent)
+            val volumeState = pluralStringResource(
+                R.plurals.settings_volume_state,
+                volumePercent,
+                volumePercent,
+            )
             Slider(
                 value = dragVolume,
                 onValueChange = { dragVolume = it },
@@ -275,7 +368,11 @@ fun SettingsScreen(
                     .fillMaxWidth()
                     .semantics {
                         contentDescription = volumeLabel
-                        stateDescription = "$volumePercent %"
+                        // Was the literal "$volumePercent %": the localized
+                        // string for exactly this existed (and lint flagged it
+                        // as unused), so the screen reader announced "50 %"
+                        // where it should say "50 Prozent" (V4 §2.9).
+                        stateDescription = volumeState
                     },
             )
             Text(
@@ -311,7 +408,11 @@ fun SettingsScreen(
                     .padding(top = FlowtimerSpacing.sm),
             )
             val durationLabel = stringResource(R.string.settings_vibration_value, durationMs)
-            val durationState = stringResource(R.string.settings_vibration_state, durationMs)
+            val durationState = pluralStringResource(
+                R.plurals.settings_vibration_state,
+                durationMs,
+                durationMs,
+            )
             Slider(
                 value = dragDuration,
                 onValueChange = { dragDuration = it },

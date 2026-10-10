@@ -5,15 +5,24 @@ import androidx.lifecycle.viewModelScope
 import com.flowtimer.app.data.TimerPreferences
 import com.flowtimer.app.data.db.FlowtimerDatabase
 import com.flowtimer.app.data.db.SessionWithSets
+import com.flowtimer.app.domain.AppDateFormats
 import com.flowtimer.app.domain.Best
 import com.flowtimer.app.domain.bestForLogs
 import com.flowtimer.app.entity.TargetEntity
+import com.flowtimer.app.ui.components.WeekBars
+import com.flowtimer.app.ui.dashboard.DashboardData
+import com.flowtimer.app.ui.dashboard.Stats
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -31,6 +40,36 @@ data class TargetEntry(
     val name: String,
     val currentKg: Double,
 )
+
+/**
+ * Time window of the history list (V4 §3.3). The list used to be one
+ * ungrouped, unfiltered run over everything; past a few dozen sessions
+ * "which session was that?" became a scrolling exercise.
+ */
+enum class HistoryPeriod(val days: Int?) {
+    ThirtyDays(30),
+    ThreeMonths(90),
+    OneYear(365),
+    All(null),
+}
+
+/** One calendar month of sessions, newest month first (V4 §3.3). */
+data class HistoryGroup(
+    val label: String,
+    val sessions: List<SessionWithSets>,
+)
+
+/**
+ * The filtered, month-grouped session list plus the two counts the empty state
+ * needs to tell "no history yet" apart from "nothing matched".
+ */
+data class HistoryListState(
+    val groups: List<HistoryGroup> = emptyList(),
+    val total: Int = 0,
+    val matched: Int = 0,
+) {
+    val isFiltered: Boolean get() = matched != total
+}
 
 /**
  * Read-side view model for the Verlauf tab (07, extended in Phase 14): the
@@ -62,6 +101,29 @@ class HistoryViewModel(
         .catch { emit(emptyList()) }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /**
+     * The dashboard header's derived numbers (streak, weekly ring, day strip,
+     * 8-week bars). They used to be `remember`ed inside [DashboardSection], i.e.
+     * the whole history was grouped and reduced on the UI thread by the
+     * composable itself.
+     */
+    val dashboard: StateFlow<DashboardData> = sessions
+        .map { sessions ->
+            val zone = ZoneId.systemDefault()
+            val today = LocalDate.now(zone)
+            DashboardData(
+                today = today,
+                stats = Stats.from(sessions, zone, today),
+                sessionDays = sessions
+                    .map { Instant.ofEpochMilli(it.session.dateMs).atZone(zone).toLocalDate() }
+                    .toSet(),
+                bars = WeekBars.from(sessions, zone, today),
+                isEmpty = sessions.isEmpty(),
+            )
+        }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardData.empty())
 
     /** Personal bests, one per exercise, sorted by estimated 1RM (desc). */
     val prs: StateFlow<List<PrEntry>> = combine(
@@ -99,6 +161,63 @@ class HistoryViewModel(
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val query = MutableStateFlow("")
+    private val period = MutableStateFlow(HistoryPeriod.All)
+
+    fun setQuery(value: String) {
+        query.value = value
+    }
+
+    fun setPeriod(value: HistoryPeriod) {
+        period.value = value
+    }
+
+    /**
+     * Search + period window + month grouping, all off the main thread. The
+     * grouping and the free-text match run over the whole history (every set
+     * name is searched), which is exactly the kind of reduction that must not
+     * happen during composition.
+     */
+    val listState: StateFlow<HistoryListState> = combine(
+        sessions,
+        query,
+        period,
+    ) { all, text, window ->
+        val zone = ZoneId.systemDefault()
+        val cutoff = window.days?.let { LocalDate.now(zone).minusDays(it.toLong()) }
+        val needle = text.trim()
+
+        val matched = all.filter { entry ->
+            val date = Instant.ofEpochMilli(entry.session.dateMs).atZone(zone).toLocalDate()
+            val inWindow = cutoff == null || !date.isBefore(cutoff)
+            val matchesText = needle.isEmpty() ||
+                entry.session.name.contains(needle, ignoreCase = true) ||
+                entry.sets.any { it.name.contains(needle, ignoreCase = true) }
+            inWindow && matchesText
+        }
+
+        val monthYear = AppDateFormats.current().monthYear
+        HistoryListState(
+            groups = matched
+                .groupBy {
+                    Instant.ofEpochMilli(it.session.dateMs).atZone(zone).toLocalDate()
+                        .withDayOfMonth(1)
+                }
+                .entries
+                .sortedByDescending { it.key }
+                .map { (month, entries) ->
+                    HistoryGroup(
+                        label = month.format(monthYear),
+                        sessions = entries.sortedByDescending { it.session.dateMs },
+                    )
+                },
+            total = all.size,
+            matched = matched.size,
+        )
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HistoryListState())
 
     /** HIST-03: remove a finalized session (sets cascade via FK). */
     fun deleteSession(id: String) {

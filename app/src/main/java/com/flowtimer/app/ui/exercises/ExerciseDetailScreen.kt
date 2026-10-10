@@ -26,7 +26,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -40,17 +39,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flowtimer.app.FlowtimerApp
 import com.flowtimer.app.R
 import com.flowtimer.app.domain.Best
+import com.flowtimer.app.domain.SessionItem
 import com.flowtimer.app.domain.bestForLogs
 import com.flowtimer.app.domain.fmtW
+import com.flowtimer.app.domain.previewItem
 import com.flowtimer.app.entity.ExerciseEntity
 import com.flowtimer.app.entity.SetLogEntity
 import com.flowtimer.app.entity.TargetEntity
 import com.flowtimer.app.ui.components.GhostButton
+import com.flowtimer.app.ui.components.muscleLabel
 import com.flowtimer.app.ui.components.PrimaryButton
+import com.flowtimer.app.ui.components.weightRepsText
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
 import com.flowtimer.app.ui.theme.FlowtimerSpacing
@@ -67,18 +71,22 @@ import java.util.UUID
 fun ExerciseDetailScreen(
     exerciseId: String,
     onBack: () -> Unit,
-    onStartSession: (String) -> Unit,
+    onStartSession: (SessionItem) -> Unit,
 ) {
     val app = LocalContext.current.applicationContext as FlowtimerApp
     val viewModel: ExercisesViewModel = viewModel {
         ExercisesViewModel(app.database.exerciseDao(), app.database.setLogDao(), app.database.targetDao())
     }
-    val exercise by produceState<ExerciseEntity?>(initialValue = null, exerciseId) {
-        value = app.database.exerciseDao().byId(exerciseId)
-    }
-    val logs by produceState<List<SetLogEntity>>(initialValue = emptyList(), exerciseId) {
-        value = app.database.setLogDao().forExercise(exerciseId)
-    }
+    // Observed, not fetched once: a newly created goal (or a set logged from
+    // the session stage) did not show up until the user left the screen and
+    // came back, because the previous produceState read ran exactly once per
+    // exerciseId.
+    val exercise by remember(exerciseId) {
+        app.database.exerciseDao().observeById(exerciseId)
+    }.collectAsStateWithLifecycle(initialValue = null)
+    val logs by remember(exerciseId) {
+        app.database.setLogDao().observeForExercise(exerciseId)
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
 
     val ex = exercise ?: return
     val best = remember(logs) { bestForLogs(logs) }
@@ -128,7 +136,7 @@ fun ExerciseDetailScreen(
                 .background(FlowtimerColors.CardSurface, FlowtimerRadius.pill)
                 .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.sm),
         ) {
-            Text(ex.muscle, style = FlowtimerTypography.caption, color = FlowtimerColors.TextPrimary)
+            Text(muscleLabel(ex.muscle), style = FlowtimerTypography.caption, color = FlowtimerColors.TextPrimary)
         }
         Spacer(Modifier.height(FlowtimerSpacing.md))
         BestCard(best = best, last = last)
@@ -136,7 +144,9 @@ fun ExerciseDetailScreen(
         // Phase 13: quick-logging — start a session for exactly this exercise.
         PrimaryButton(
             text = stringResource(R.string.training_start),
-            onClick = { onStartSession(ex.id) },
+            // The whole preview item travels with the tap, so the stage can
+            // render the exercise before the prefill query answers (V4 §2.7).
+            onClick = { onStartSession(previewItem(ex.id, ex.name, ex.muscle)) },
         )
         Spacer(Modifier.height(FlowtimerSpacing.sm))
         // Phase 14: set a weight goal over N weeks (shown in the Verlauf tab).
@@ -288,7 +298,7 @@ private fun BestCard(best: Best?, last: SetLogEntity?) {
                         color = FlowtimerColors.PureWhite.copy(alpha = 0.7f),
                     )
                     Text(
-                        text = "${fmtW(best.weightKg)} kg × ${best.reps}",
+                        text = weightRepsText(best.weightKg, best.reps),
                         style = FlowtimerTypography.h2,
                         color = FlowtimerColors.AccentLime,
                     )

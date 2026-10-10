@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Pre-Android-12 counterpart to data_extraction_rules.xml (`android:dataExtractionRules`
+  only applies from API 31; lint warned that a minSdk-26 app should declare both).
+
+  Both files are intentionally empty of rules: the app sets
+  `android:allowBackup="false"`, so nothing is backed up or transferred either
+  way. Declaring them keeps the intent explicit instead of leaving the platform
+  default in charge.
+-->
+<full-backup-content />

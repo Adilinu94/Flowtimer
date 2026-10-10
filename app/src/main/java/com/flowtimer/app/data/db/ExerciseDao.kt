@@ -27,6 +27,10 @@ interface ExerciseDao {
     @Query("SELECT * FROM exercises WHERE id = :id")
     suspend fun byId(id: String): ExerciseEntity?
 
+    /** Reactive single exercise — the detail screen used to read it once. */
+    @Query("SELECT * FROM exercises WHERE id = :id")
+    fun observeById(id: String): Flow<ExerciseEntity?>
+
     @Query("SELECT * FROM exercises WHERE id IN (:ids)")
     suspend fun byIds(ids: List<String>): List<ExerciseEntity>
 

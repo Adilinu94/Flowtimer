@@ -20,15 +20,10 @@ val Satoshi = FontFamily(
 )
 
 object FlowtimerTypography {
-    /** Bench-mode display (v3): readable from 2 m+, tabular digits. */
-    val display = TextStyle(
-        fontFamily = Satoshi,
-        fontWeight = FontWeight.Black,
-        fontSize = 140.sp,
-        lineHeight = 140.sp,
-        letterSpacing = (-1.4).sp,
-        fontFeatureSettings = "tnum",
-    )
+    // The 140 sp `display` style was removed in V4 §2.3: V3-REDESIGN.md §3
+    // reserved it for a bench mode that was never built, so it was a dead token
+    // — the largest type in the system, unreferenced by any screen. `hero` is
+    // the largest style that actually renders.
     val hero = TextStyle(
         fontFamily = Satoshi,
         fontWeight = FontWeight.Black,

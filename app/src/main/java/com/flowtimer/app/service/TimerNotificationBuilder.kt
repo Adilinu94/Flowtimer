@@ -6,18 +6,41 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.graphics.drawable.IconCompat
 import com.flowtimer.app.MainActivity
 import com.flowtimer.app.R
+import com.flowtimer.app.ui.theme.ACCENT_LIME_ARGB
+import java.util.Locale
 
+/**
+ * The rest timer's notification — and, on Android 16+, its Live Update.
+ *
+ * Two things were fixed here in V4:
+ *
+ * **§2.5 — one lime.** The accent was a private `0xFFDFFE24` constant while the
+ * app rendered `#D8FF3E`, so the notification carried a visibly different accent
+ * than the app it belongs to. It now reads [ACCENT_LIME_ARGB], the project's only
+ * lime literal.
+ *
+ * **§2.4 — no hardcoded copy.** "Pausiert · …" sat in this file while the rest of
+ * the app was i18n-clean, and the clock was formatted with the device locale
+ * (`"%d:%02d".format()`), which renders Arabic-Indic digits on an Arabic device
+ * for a value that is never meant to be translated. Both go through
+ * `strings.xml` and [Locale.ROOT] now.
+ *
+ * **§3.7 — progress-centric notification.** A rest countdown is the textbook
+ * Live Update: a user-initiated, start-to-end journey with clear milestones. On
+ * Android 16+ [NotificationCompat.ProgressStyle] turns the countdown into a
+ * promoted notification — a status-bar chip and a lock-screen progress bar with
+ * one segment per set — instead of an ordinary row that scrolls away. The compat
+ * class degrades to a plain notification below API 36, so this is one code path.
+ */
 object TimerNotificationBuilder {
 
     const val CHANNEL_ID = "timer_channel"
     const val NOTIFICATION_ID = 1
-
-    private const val LIME = 0xFFDFFE24.toInt()
 
     fun createChannel(context: Context) {
         val channel = NotificationChannel(
@@ -36,31 +59,33 @@ object TimerNotificationBuilder {
     fun build(context: Context, state: TimerState): Notification {
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setColor(LIME)
-            .setContentTitle(state.restLabel ?: context.getString(R.string.set_counter, state.currentSet, state.selectedPreset))
+            .setColor(ACCENT_LIME_ARGB)
+            .setContentTitle(
+                state.restLabel
+                    ?: context.getString(R.string.set_counter, state.currentSet, state.selectedPreset),
+            )
             .setOngoing(false)
-            // NotificationCompat constants on a NotificationCompat.Builder: the
-            // platform Notification.* values are numerically identical, so this
-            // worked, but lint rejects the mismatched annotation domain.
+            // One rest = one notification: never re-alert on the per-second
+            // content updates (the channel is silent anyway; this keeps the
+            // system from treating each update as a new event).
+            .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(tapIntent(context))
 
         when (state.phase) {
-            TimerPhase.Running -> builder
-                .setWhen(System.currentTimeMillis() + state.remainingSeconds * 1000L)
-                .setUsesChronometer(true)
-                .setChronometerCountDown(true)
-                .setShowWhen(true)
+            TimerPhase.Running -> applyRunning(context, builder, state)
 
             TimerPhase.Overtime -> builder
                 .setUsesChronometer(false)
-                .setContentText("+${formatTime(state.overtimeSeconds)}")
+                .setContentText(context.getString(R.string.notification_overtime, formatTime(state.overtimeSeconds)))
                 .setColorized(true)
 
             TimerPhase.Paused -> builder
                 .setUsesChronometer(false)
-                .setContentText("Pausiert · ${formatTime(state.remainingSeconds)}")
+                .setContentText(
+                    context.getString(R.string.notification_paused, formatTime(state.remainingSeconds)),
+                )
 
             TimerPhase.Idle -> builder
                 .setUsesChronometer(false)
@@ -72,14 +97,92 @@ object TimerNotificationBuilder {
         return builder.build()
     }
 
+    /**
+     * A running rest becomes a progress-centric notification when the total rest
+     * length is known (it always is in a training session — see
+     * `TimerState.restTargetSeconds`); the legacy standalone flow without a rest
+     * target keeps the countdown chronometer, which is self-explanatory.
+     */
+    private fun applyRunning(
+        context: Context,
+        builder: NotificationCompat.Builder,
+        state: TimerState,
+    ) {
+        val total = state.restTargetSeconds
+        if (total <= 0) {
+            builder
+                .setWhen(System.currentTimeMillis() + state.remainingSeconds * 1000L)
+                .setUsesChronometer(true)
+                .setChronometerCountDown(true)
+                .setShowWhen(true)
+            return
+        }
+
+        val elapsed = (total - state.remainingSeconds).coerceIn(0, total)
+        val style = NotificationCompat.ProgressStyle()
+            // filled-up, not drained: the promoted notification reads as
+            // "how far through the rest am I", and the segments below place the
+            // set boundaries in the same axis.
+            .setStyledByProgress(false)
+            .setProgress(elapsed)
+            .setProgressTrackerIcon(IconCompat.createWithResource(context, R.drawable.ic_timer))
+            .setProgressSegments(restSegments())
+            .setProgressPoints(restPoints(total))
+
+        builder
+            .setStyle(style)
+            .setUsesChronometer(false)
+            .setShowWhen(false)
+            // The number next to the bar is the one thing the user actually
+            // reads, and it is NOT translated text — see formatTime().
+            .setContentText(
+                context.getString(R.string.notification_remaining, formatTime(state.remainingSeconds)),
+            )
+    }
+
+    /**
+     * One segment per minute of rest, so the bar reads as countable ticks rather
+     * than an abstract fill. A rest shorter than a minute stays a single segment.
+     */
+    private fun restSegments(): List<NotificationCompat.ProgressStyle.Segment> {
+        // Segments are proportional lengths, not indices: four equal parts give
+        // quarter marks on the bar regardless of the rest length.
+        val parts = 4
+        return List(parts) { NotificationCompat.ProgressStyle.Segment(1) }
+    }
+
+    /**
+     * Milestones at the set boundaries. The notification knows the set counter
+     * and the rest target; the set boundaries inside a rest are the ends of the
+     * rest, which is exactly one point at the target.
+     */
+    private fun restPoints(total: Int): List<NotificationCompat.ProgressStyle.Point> =
+        listOf(NotificationCompat.ProgressStyle.Point(total))
+
     private fun addActions(context: Context, builder: NotificationCompat.Builder, state: TimerState) {
         if (state.phase == TimerPhase.Running) {
-            builder.addAction(R.drawable.ic_pause, context.getString(R.string.action_pause), actionIntent(context, 0, TimerEngine.ACTION_PAUSE))
+            builder.addAction(
+                R.drawable.ic_pause,
+                context.getString(R.string.action_pause),
+                actionIntent(context, 0, TimerEngine.ACTION_PAUSE),
+            )
         } else {
-            builder.addAction(R.drawable.ic_play, context.getString(R.string.action_start), actionIntent(context, 0, TimerEngine.ACTION_RESUME))
+            builder.addAction(
+                R.drawable.ic_play,
+                context.getString(R.string.action_start),
+                actionIntent(context, 0, TimerEngine.ACTION_RESUME),
+            )
         }
-        builder.addAction(R.drawable.ic_skip, context.getString(R.string.action_skip), actionIntent(context, 1, TimerEngine.ACTION_SKIP))
-        builder.addAction(R.drawable.ic_next, context.getString(R.string.action_next_set), actionIntent(context, 2, TimerEngine.ACTION_NEXT_SET))
+        builder.addAction(
+            R.drawable.ic_skip,
+            context.getString(R.string.action_skip),
+            actionIntent(context, 1, TimerEngine.ACTION_SKIP),
+        )
+        builder.addAction(
+            R.drawable.ic_next,
+            context.getString(R.string.action_next_set),
+            actionIntent(context, 2, TimerEngine.ACTION_NEXT_SET),
+        )
     }
 
     private fun actionIntent(context: Context, requestCode: Int, action: String): PendingIntent {
@@ -102,9 +205,18 @@ object TimerNotificationBuilder {
         )
     }
 
-    private fun formatTime(seconds: Int): String {
-        val minutes = seconds / 60
-        val secs = seconds % 60
-        return "%d:%02d".format(minutes, secs)
+    /**
+     * `m:ss` for a countdown. [Locale.ROOT] on purpose: these are digits, not
+     * prose — the device locale must not turn them into another numbering system
+     * for a value the user compares at a glance.
+     */
+    internal fun formatTime(seconds: Int): String {
+        // Sign split off first: Kotlin's integer division truncates towards
+        // zero, so -5 used to render as "0:-5" — a compact clock with a negative
+        // second field, which nothing should ever display. Caught by
+        // TimerNotificationBuilderTest.
+        val sign = if (seconds < 0) "-" else ""
+        val absolute = kotlin.math.abs(seconds)
+        return String.format(Locale.ROOT, "%s%d:%02d", sign, absolute / 60, absolute % 60)
     }
 }

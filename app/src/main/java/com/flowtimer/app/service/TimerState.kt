@@ -28,4 +28,9 @@ data class TimerState(
     // Phase 13: human label for the current rest (exercise name) shown in the
     // notification while a training session rests; null in the legacy flow.
     val restLabel: String? = null,
+    // V4 §3.7: total length of the rest that is currently counting down. The
+    // progress notification (Live Update) needs a whole to draw a fraction of;
+    // the countdown itself only knows what is left. 0 = no rest known (idle or
+    // the legacy flow) and the notification falls back to the plain chronometer.
+    val restTargetSeconds: Int = 0,
 )

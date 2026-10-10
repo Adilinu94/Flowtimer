@@ -1,10 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  API 29 variant of the launch theme (design/V4-UMBAU.md §3.5).
+
+  Identical to values/themes.xml except for `forceDarkAllowed` (D-51): the app
+  renders both schemes itself and force-dark would double-invert the light one.
+  The documented place for this is a theme item in values-v29 — NOT a manifest
+  attribute.
+-->
 <resources>
     <style name="Theme.Flowtimer" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/flowtimer_stage</item>
+        <item name="android:colorBackground">@color/flowtimer_stage</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+
+    <style name="Theme.Flowtimer.Light">
         <item name="android:windowBackground">@color/kit_light_blue</item>
-        <item name="android:statusBarColor">@color/kit_light_blue</item>
-        <item name="android:navigationBarColor">@color/kit_light_blue</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <!-- D-51: Light-only protection — documented location is this theme item in values-v29 -->
+        <item name="android:colorBackground">@color/kit_light_blue</item>
         <item name="android:forceDarkAllowed">false</item>
     </style>
 </resources>

@@ -56,6 +56,13 @@ object FlowtimerSize {
 
     /** Bottom-nav item width (icon over label). */
     val navItemWidth = 72.dp
+
+    /**
+     * Navigation-rail item width on large screens. Wider than [navItemWidth]:
+     * a German label like "Fortschritt" has to fit on one line without
+     * ellipsis, and the rail can afford the space.
+     */
+    val navRailItemWidth = 96.dp
 }
 
 /**

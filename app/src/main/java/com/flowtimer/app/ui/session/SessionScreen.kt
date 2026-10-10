@@ -3,6 +3,7 @@ package com.flowtimer.app.ui.session
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.os.SystemClock
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -29,6 +30,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -50,6 +52,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -64,19 +67,23 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flowtimer.app.FlowtimerApp
 import com.flowtimer.app.R
+import com.flowtimer.app.data.RestTrigger
 import com.flowtimer.app.domain.Phase
 import com.flowtimer.app.domain.SessionItem
 import com.flowtimer.app.domain.SessionState
@@ -93,19 +100,34 @@ import com.flowtimer.app.ui.components.GlassIconButton
 import com.flowtimer.app.ui.components.GlassSurface
 import com.flowtimer.app.ui.components.PrimaryButton
 import com.flowtimer.app.ui.components.RollingText
+import com.flowtimer.app.ui.components.muscleLabel
 import com.flowtimer.app.ui.components.SetDots
 import com.flowtimer.app.ui.components.pressScale
 import com.flowtimer.app.ui.components.rememberStageHaptics
+import com.flowtimer.app.ui.components.weightRepsText
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerDuration
 import com.flowtimer.app.ui.theme.FlowtimerMotion
 import com.flowtimer.app.ui.theme.FlowtimerRadius
+import com.flowtimer.app.ui.theme.FlowtimerSize
 import com.flowtimer.app.ui.theme.FlowtimerSpacing
 import com.flowtimer.app.ui.theme.FlowtimerTypography
 import com.flowtimer.app.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.delay
 
 private val REST_PRESETS = listOf(60, 120, 180, 280)
+
+/**
+ * How far the countdown ring may grow with the user's font scale. A 200 %
+ * setting asks for a 592 dp ring, which no compact phone can show; the ring
+ * grows up to this factor and is then clamped to the available width. The
+ * digits are sized from the ring, so they never outgrow it.
+ */
+private const val RING_FONT_SCALE_CAP = 1.35f
+
+/** Digit-to-ring ratio at 100 %: 84 sp digits inside a 296 dp ring. */
+private const val DIGIT_RING_RATIO = 84f / 296f
+private const val DIGIT_RING_RATIO_OVERTIME = 72f / 296f
 
 // Stage text colors (V2.1 Teil C3) — derived from existing tokens, no new hues.
 private val StageTextPrimary: Color
@@ -131,28 +153,24 @@ private val StageSurfaceTint: Color
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun SessionScreen(
-    exerciseIds: List<String>,
-    sessionName: String,
-    onExit: () -> Unit,
+    controller: SessionController,
+    onMinimize: () -> Unit,
+    onFinish: () -> Unit,
 ) {
     val app = LocalView.current.context.applicationContext as FlowtimerApp
-    // Key on the ids' content (a stable string) so the controller survives
-    // recomposition but is recreated for a different session.
-    val key = exerciseIds.joinToString(",")
-    val controller = remember(key, sessionName) {
-        SessionController(exerciseIds, sessionName, app.database, app.timerEngine, app.timerPreferences, app)
-    }
-    // Keyed on the controller itself: with DisposableEffect(Unit) a controller
-    // replaced by a key change was never disposed — its scope kept collecting
-    // engine.state and stayed attached to the app-scoped TimerEngine as a leak.
-    DisposableEffect(controller) {
-        onDispose { controller.dispose() }
-    }
-
+    // The controller is owned by SessionViewModel (activity-scoped): it is
+    // built once per session and survives configuration changes. Previously it
+    // was `remember`ed here, so every rotation disposed the running session
+    // (dispose() -> finish() -> COMPLETED) and immediately started a new one
+    // while the app-scoped engine kept detecting motion for the old one.
     val sessionState by controller.sessionState.collectAsStateWithLifecycle()
     val engineState by controller.engineState.collectAsStateWithLifecycle()
     val autoMode by controller.autoMode.collectAsStateWithLifecycle()
-    val startedAt by controller.startedAt.collectAsStateWithLifecycle()
+    val restTrigger by controller.restTrigger.collectAsStateWithLifecycle()
+    val sessionStartedElapsed by controller.sessionStartedElapsed.collectAsStateWithLifecycle()
+    // V4 §3.1: the failure state existed in the engine but had no UI. It is the
+    // difference between "silently unreliable" and "visibly limited".
+    val anchorFailed by controller.backgroundAnchorFailed.collectAsStateWithLifecycle()
     val darkMode by app.timerPreferences.darkMode.collectAsStateWithLifecycle(initialValue = true)
 
     // D-M3: dark system bars while on the stage; restore the app theme on exit.
@@ -168,7 +186,15 @@ fun SessionScreen(
         }
     }
 
-    val st = sessionState ?: return // still loading prefill — blank frame
+    // V4 §2.7: this used to be `?: return` — a black frame in exactly the moment
+    // a workout starts. The stage now paints its own dark room immediately and
+    // says what it is doing, so the transition into the session never shows an
+    // empty screen.
+    val st = sessionState
+    if (st == null) {
+        StageLoading()
+        return
+    }
 
     val reduced = rememberReducedMotion()
     val sensorFlash = remember { Animatable(0f) }
@@ -214,9 +240,20 @@ fun SessionScreen(
                 label = "session-phase",
             ) { phase ->
                 when (phase) {
-                    Phase.WORK -> WorkView(st, engineState, autoMode, controller, onExit, this@SharedTransitionLayout, this)
-                    Phase.REST -> RestView(st, engineState, controller, onExit, this@SharedTransitionLayout, this)
-                    Phase.DONE -> SummaryView(st, startedAt, controller, onExit)
+                    Phase.WORK -> WorkView(
+                        st = st,
+                        engineState = engineState,
+                        autoMode = autoMode,
+                        restTrigger = restTrigger,
+                        anchorFailed = anchorFailed,
+                        controller = controller,
+                        onMinimize = onMinimize,
+                        sharedScope = this@SharedTransitionLayout,
+                        animScope = this,
+                    )
+
+                    Phase.REST -> RestView(st, engineState, controller, onMinimize, this@SharedTransitionLayout, this)
+                    Phase.DONE -> SummaryView(st, sessionStartedElapsed, controller, onFinish)
                 }
             }
         }
@@ -241,10 +278,17 @@ private fun restTarget(st: SessionState): Pair<SessionItem, Int> {
 private fun spokenClock(seconds: Int): String {
     val minutes = seconds / 60
     val secs = seconds % 60
+    // Each numeral is pluralised on its own, so a one-minute remainder is
+    // announced as "1 Minute", not "1 Minuten".
+    val secondsPart = pluralStringResource(R.plurals.session_time_a11y_sec, secs, secs)
     return if (minutes > 0) {
-        stringResource(R.string.session_time_a11y_min_sec, minutes, secs)
+        stringResource(
+            R.string.session_time_a11y_min_sec,
+            pluralStringResource(R.plurals.session_time_minutes, minutes, minutes),
+            secondsPart,
+        )
     } else {
-        stringResource(R.string.session_time_a11y_sec, secs)
+        secondsPart
     }
 }
 
@@ -257,8 +301,10 @@ private fun WorkView(
     st: SessionState,
     engineState: TimerState,
     autoMode: Boolean,
+    restTrigger: RestTrigger,
+    anchorFailed: Boolean,
     controller: SessionController,
-    onExit: () -> Unit,
+    onMinimize: () -> Unit,
     sharedScope: SharedTransitionScope,
     animScope: AnimatedVisibilityScope,
 ) {
@@ -266,114 +312,152 @@ private fun WorkView(
     var editWeight by remember { mutableStateOf(false) }
     var editReps by remember { mutableStateOf(false) }
 
-    Column(
+    // V4 §3.1: scrollable content and the pinned trust zone are separate boxes
+    // now. The armed indicator used to be the LAST element of the scrolling
+    // column, so on any short screen the one element that is supposed to create
+    // trust was the one you had to scroll for.
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(FlowtimerColors.BentoInk)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = FlowtimerSpacing.lg, vertical = FlowtimerSpacing.base),
+            .background(FlowtimerColors.BentoInk),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = FlowtimerSpacing.lg, vertical = FlowtimerSpacing.base)
+                // Room for the pinned zone so the last control can still be
+                // reached on a small screen.
+                .padding(bottom = 104.dp),
         ) {
-            IconButton(onClick = onExit) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_back),
-                    contentDescription = stringResource(R.string.back),
-                    tint = StageTextPrimary,
-                )
-            }
-            Spacer(Modifier.width(FlowtimerSpacing.sm))
-            Column(modifier = Modifier.weight(1f)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                IconButton(onClick = onMinimize) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_back),
+                        contentDescription = stringResource(R.string.back),
+                        tint = StageTextPrimary,
+                    )
+                }
+                Spacer(Modifier.width(FlowtimerSpacing.sm))
                 Text(
-                    text = item.name,
-                    style = FlowtimerTypography.h2,
-                    color = StageTextPrimary,
-                    maxLines = 1,
-                )
-                Text(
-                    text = item.muscle,
+                    text = muscleLabel(item.muscle),
                     style = FlowtimerTypography.caption,
                     color = StageTextSecondary,
+                    maxLines = 1,
                 )
             }
-        }
 
-        Spacer(Modifier.height(FlowtimerSpacing.md))
+            Spacer(Modifier.height(FlowtimerSpacing.md))
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
+            // The distance tier of the stage (V4 §3.1, V3 §5 "WORK"): the
+            // exercise and the set counter at stat scale, so the screen answers
+            // "which set am I in?" from a metre away. The steppers stay — the
+            // plan's "no buttons" reading would have removed the only way to
+            // correct a weight mid-set — but they are no longer what the screen
+            // is *about*.
             Text(
-                text = stringResource(R.string.session_set_counter, st.setNum, item.sets).uppercase(),
-                style = FlowtimerTypography.smallLabel,
-                color = StageTextSecondary,
-                modifier = Modifier.weight(1f),
+                text = item.name,
+                style = FlowtimerTypography.stat,
+                color = StageTextPrimary,
+                maxLines = 2,
             )
-            with(sharedScope) {
-                SetDots(
-                    totalSets = item.sets,
-                    currentSet = st.setNum,
-                    completedSets = st.setNum - 1,
-                    modifier = Modifier.sharedElement(
-                        rememberSharedContentState(key = "session-setdots"),
-                        animatedVisibilityScope = animScope,
-                    ),
+
+            Spacer(Modifier.height(FlowtimerSpacing.sm))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = stringResource(R.string.session_set_counter, st.setNum, item.sets).uppercase(),
+                    style = FlowtimerTypography.h1,
+                    color = StageTextPrimary,
+                    modifier = Modifier.weight(1f),
                 )
+                with(sharedScope) {
+                    SetDots(
+                        totalSets = item.sets,
+                        currentSet = st.setNum,
+                        completedSets = st.setNum - 1,
+                        modifier = Modifier.sharedElement(
+                            rememberSharedContentState(key = "session-setdots"),
+                            animatedVisibilityScope = animScope,
+                        ),
+                    )
+                }
             }
-        }
 
-        Spacer(Modifier.height(FlowtimerSpacing.md))
+            Spacer(Modifier.height(FlowtimerSpacing.lg))
 
-        AnimatedContent(
-            targetState = engineState.setInProgress && autoMode,
-            transitionSpec = { fadeIn(tween(FlowtimerDuration.FadeIn)) togetherWith fadeOut(tween(FlowtimerDuration.FadeOut)) },
-            label = "work-phase",
-        ) { setInProgress ->
-            // "Set läuft" only governs Auto-Modus; in manual mode the
-            // steppers and the log button stay visible regardless of motion.
-            if (setInProgress && autoMode) {
-                SetRunningCard()
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(FlowtimerSpacing.md)) {
-                    StepperCard(
-                        label = stringResource(R.string.session_weight),
-                        value = fmtW(st.curW),
-                        unit = stringResource(R.string.session_kg),
-                        onDecrement = { controller.adjustWeight(-1) },
-                        onIncrement = { controller.adjustWeight(1) },
-                        onTap = { editWeight = true },
-                    )
-                    StepperCard(
-                        label = stringResource(R.string.session_reps),
-                        value = st.curR.toString(),
-                        unit = stringResource(R.string.session_reps_unit),
-                        onDecrement = { controller.adjustReps(-1) },
-                        onIncrement = { controller.adjustReps(1) },
-                        onTap = { editReps = true },
-                    )
+            // The "Set läuft" card hides the value entry — exactly wrong for
+            // the first set of an exercise: no rest preceded it, and the
+            // history prefill is a guess until the user confirms it. Set 1
+            // therefore always shows the steppers + log button. MANUAL mode
+            // never arms the sensors, so the card can never appear there.
+            val sensorDriven = autoMode && restTrigger != RestTrigger.MANUAL
+            AnimatedContent(
+                targetState = engineState.setInProgress && sensorDriven && st.setNum > 1,
+                transitionSpec = { fadeIn(tween(FlowtimerDuration.FadeIn)) togetherWith fadeOut(tween(FlowtimerDuration.FadeOut)) },
+                label = "work-phase",
+            ) { setRunning ->
+                if (setRunning) {
+                    SetRunningCard()
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(FlowtimerSpacing.md)) {
+                        StepperCard(
+                            label = stringResource(R.string.session_weight),
+                            value = fmtW(st.curW),
+                            unit = stringResource(R.string.session_kg),
+                            onDecrement = { controller.adjustWeight(-1) },
+                            onIncrement = { controller.adjustWeight(1) },
+                            onTap = { editWeight = true },
+                        )
+                        StepperCard(
+                            label = stringResource(R.string.session_reps),
+                            value = st.curR.toString(),
+                            unit = stringResource(R.string.session_reps_unit),
+                            onDecrement = { controller.adjustReps(-1) },
+                            onIncrement = { controller.adjustReps(1) },
+                            onTap = { editReps = true },
+                        )
 
-                    AnimatedVisibility(
-                        visible = prPace(st),
-                        enter = slideInVertically(animationSpec = FlowtimerMotion.expressive()) { it } +
-                            fadeIn(tween(FlowtimerDuration.FadeIn)),
-                        exit = fadeOut(tween(FlowtimerDuration.FadeOut)),
-                    ) {
-                        PrBadge(weightKg = st.curW)
+                        AnimatedVisibility(
+                            visible = prPace(st),
+                            enter = slideInVertically(animationSpec = FlowtimerMotion.expressive()) { it } +
+                                fadeIn(tween(FlowtimerDuration.FadeIn)),
+                            exit = fadeOut(tween(FlowtimerDuration.FadeOut)),
+                        ) {
+                            PrBadge(weightKg = st.curW)
+                        }
+
+                        PrimaryButton(
+                            text = stringResource(R.string.session_log_set),
+                            onClick = controller::logSet,
+                        )
                     }
-
-                    PrimaryButton(
-                        text = stringResource(R.string.session_log_set),
-                        onClick = controller::logSet,
-                    )
                 }
             }
         }
 
-        if (autoMode && !engineState.setInProgress) {
-            ArmedIndicator()
+        // Pinned trust zone: always visible, never scrolled away.
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Transparent, FlowtimerColors.BentoInk),
+                    ),
+                )
+                .padding(horizontal = FlowtimerSpacing.lg, vertical = FlowtimerSpacing.sm),
+        ) {
+            if (anchorFailed) AnchorWarning()
+            // No armed indicator in MANUAL mode: nothing is watching, the log
+            // button alone drives the cycle — claiming otherwise would lie.
+            if (autoMode && restTrigger != RestTrigger.MANUAL && !engineState.setInProgress) ArmedIndicator()
         }
     }
 
@@ -471,9 +555,7 @@ private fun ArmedIndicator() {
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = FlowtimerSpacing.xxl, bottom = FlowtimerSpacing.sm),
+        modifier = Modifier.fillMaxWidth().padding(vertical = FlowtimerSpacing.xs),
     ) {
         Box(
             modifier = Modifier
@@ -493,6 +575,88 @@ private fun ArmedIndicator() {
                 color = StageTextSecondary,
             )
         }
+    }
+}
+
+/**
+ * V4 §3.1: the engine already knew when the foreground service could not be
+ * anchored, but nothing told the user. In that state the pick-up detection is
+ * only reliable while the app is open, which is exactly the kind of limitation
+ * that must be visible instead of guessed at.
+ */
+@Composable
+private fun AnchorWarning() {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = FlowtimerSpacing.xs),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .background(StageTextPrimary, CircleShape),
+        )
+        Spacer(Modifier.width(FlowtimerSpacing.sm))
+        Text(
+            text = stringResource(R.string.session_anchor_warning),
+            style = FlowtimerTypography.smallLabel.copy(fontWeight = FontWeight.Bold),
+            color = StageTextPrimary,
+        )
+    }
+}
+
+/**
+ * V4 §2.7: the stage's own loading state. It is not a spinner on a white page —
+ * it is the same dark room the session will appear in, so starting a workout
+ * never flashes an empty screen at the user.
+ */
+@Composable
+private fun StageLoading() {
+    val reduced = rememberReducedMotion()
+    val transition = rememberInfiniteTransition(label = "stage-loading")
+    val pulse by transition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 0.75f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "stage-loading-alpha",
+    )
+    val alpha = if (reduced) 0.55f else pulse
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(FlowtimerColors.BentoInk),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(FlowtimerSize.stageRing),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .border(
+                        width = FlowtimerSize.strokeRing,
+                        color = FlowtimerColors.PureWhite.copy(alpha = 0.06f),
+                        shape = CircleShape,
+                    ),
+            )
+            Text(
+                text = "0:00",
+                style = FlowtimerTypography.hero.copy(fontWeight = FontWeight.Medium),
+                color = FlowtimerColors.PureWhite.copy(alpha = alpha),
+            )
+        }
+        Spacer(Modifier.height(FlowtimerSpacing.lg))
+        Text(
+            text = stringResource(R.string.session_loading).uppercase(),
+            style = FlowtimerTypography.smallLabel.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
+            color = StageTextSecondary,
+        )
     }
 }
 
@@ -593,13 +757,14 @@ private fun RestView(
     st: SessionState,
     engineState: TimerState,
     controller: SessionController,
-    onExit: () -> Unit,
+    onMinimize: () -> Unit,
     sharedScope: SharedTransitionScope,
     animScope: AnimatedVisibilityScope,
 ) {
     val haptics = rememberStageHaptics()
     val reduced = rememberReducedMotion()
     val isOvertime = engineState.phase == TimerPhase.Overtime
+    val isPaused = engineState.phase == TimerPhase.Paused
     val remaining = engineState.remainingSeconds
     val progress = if (isOvertime) 0f else remaining.toFloat() / maxOf(st.restTotal, 1).toFloat()
 
@@ -653,7 +818,7 @@ private fun RestView(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(modifier = Modifier.fillMaxWidth()) {
-            IconButton(onClick = onExit) {
+            IconButton(onClick = onMinimize) {
                 Icon(
                     painter = painterResource(R.drawable.ic_back),
                     contentDescription = stringResource(R.string.back),
@@ -673,50 +838,89 @@ private fun RestView(
 
         Spacer(Modifier.height(FlowtimerSpacing.xl))
 
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(296.dp)) {
-            CountdownRing(
-                progress = progress,
-                strokeWidth = 12.dp,
-                foregroundColor = lerp(FlowtimerColors.AccentLime, FlowtimerColors.LightBlue, progress),
-                backgroundColor = trackColor,
-                modifier = Modifier.fillMaxSize(),
+        // The ring was a fixed 296 dp box around fixed 84 sp digits: at the
+        // 200 % font scale the number needs roughly 400 dp of width and was
+        // clipped by the ring. The ring now follows the font scale (capped) and
+        // never exceeds the available width, and the digits are derived from
+        // the ring instead of the other way round.
+        BoxWithConstraints(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            val fontScale = LocalDensity.current.fontScale
+            val ringSize = min(
+                FlowtimerSize.stageRing * fontScale.coerceIn(1f, RING_FONT_SCALE_CAP),
+                maxWidth,
             )
-            RollingText(
-                text = if (isOvertime) {
-                    "+" + fmtClock(engineState.overtimeSeconds)
-                } else {
-                    fmtClock(remaining)
-                },
-                a11yText = if (isOvertime) {
-                    stringResource(
-                        R.string.session_time_a11y_over,
-                        spokenClock(engineState.overtimeSeconds),
-                    )
-                } else {
-                    spokenClock(remaining)
-                },
-                // Overtime runs one char wider — it drops a step to keep the
-                // same visual width inside the ring.
-                style = FlowtimerTypography.hero.copy(
-                    fontWeight = FontWeight.Medium,
-                    fontSize = if (isOvertime) 72.sp else 84.sp,
-                    letterSpacing = (-1.5).sp,
-                ),
-                color = if (isOvertime) FlowtimerColors.AccentLime else StageTextPrimary,
-                modifier = Modifier.graphicsLayer {
-                    scaleX = pulse.value
-                    scaleY = pulse.value
-                },
-            )
+            val density = LocalDensity.current
+            val digitSize = with(density) {
+                (ringSize * if (isOvertime) DIGIT_RING_RATIO_OVERTIME else DIGIT_RING_RATIO).toSp()
+            }
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(ringSize)) {
+                CountdownRing(
+                    progress = progress,
+                    strokeWidth = FlowtimerSize.strokeRing,
+                    // V4 §3.1: the ring colour was lerped so that *plenty* of
+                    // remaining rest rendered lime — the exact inverse of the
+                    // brand rule "lime = the system is working right now".
+                    // Lime is now reserved for the final quarter, where the
+                    // rest actually becomes urgent.
+                    foregroundColor = if (progress <= 0.25f) {
+                        FlowtimerColors.AccentLime
+                    } else {
+                        lerp(
+                            FlowtimerColors.LightBlue,
+                            FlowtimerColors.AccentLime,
+                            1f - progress,
+                        )
+                    },
+                    backgroundColor = trackColor,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                RollingText(
+                    text = if (isOvertime) {
+                        "+" + fmtClock(engineState.overtimeSeconds)
+                    } else {
+                        fmtClock(remaining)
+                    },
+                    a11yText = if (isOvertime) {
+                        stringResource(
+                            R.string.session_time_a11y_over,
+                            spokenClock(engineState.overtimeSeconds),
+                        )
+                    } else {
+                        spokenClock(remaining)
+                    },
+                    // Overtime runs one char wider — it drops a step to keep
+                    // the same visual width inside the ring. The size is
+                    // ring-relative (see DIGIT_RING_RATIO), so the number can
+                    // never overflow the ring the way the fixed 84 sp did at
+                    // large font scales.
+                    style = FlowtimerTypography.hero.copy(
+                        fontWeight = FontWeight.Medium,
+                        fontSize = digitSize,
+                        letterSpacing = (-1.5).sp,
+                    ),
+                    color = if (isOvertime) FlowtimerColors.AccentLime else StageTextPrimary,
+                    modifier = Modifier.graphicsLayer {
+                        scaleX = pulse.value
+                        scaleY = pulse.value
+                    },
+                )
+            }
         }
 
         Spacer(Modifier.height(FlowtimerSpacing.md))
 
+        val phaseLabel = when {
+            isOvertime -> R.string.session_phase_over
+            isPaused -> R.string.session_phase_paused
+            else -> R.string.session_phase_rest
+        }
         Text(
-            text = stringResource(if (isOvertime) R.string.session_phase_over else R.string.session_phase_rest)
-                .uppercase(),
+            text = stringResource(phaseLabel).uppercase(),
             style = FlowtimerTypography.smallLabel.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
-            color = if (isOvertime) FlowtimerColors.AccentLime else StageTextSecondary,
+            color = if (isOvertime || isPaused) FlowtimerColors.AccentLime else StageTextSecondary,
             modifier = Modifier
                 .background(
                     FlowtimerColors.PureWhite.copy(alpha = 0.10f),
@@ -727,27 +931,38 @@ private fun RestView(
 
         Spacer(Modifier.height(FlowtimerSpacing.lg))
 
+        // V4 §2.2: pause/resume next to the rest controls. Until now the only
+        // way to freeze a countdown was a notification action — the wrong place
+        // for "the phone just rang".
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             GlassIconButton(
+                iconRes = if (isPaused) R.drawable.ic_play else R.drawable.ic_pause,
+                contentDescription = stringResource(
+                    if (isPaused) R.string.session_resume else R.string.session_pause,
+                ),
+                size = FlowtimerSize.transportSecondary,
+                onClick = { if (isPaused) controller.resumeRest() else controller.pauseRest() },
+            )
+            GlassIconButton(
                 iconRes = R.drawable.ic_minus,
                 contentDescription = stringResource(R.string.session_nudge_minus),
-                size = 52.dp,
+                size = FlowtimerSize.transportSecondary,
                 onClick = { controller.nudgeRest(-15) },
             )
             GlassIconButton(
                 iconRes = R.drawable.ic_skip,
                 contentDescription = stringResource(R.string.session_skip_rest),
-                size = 68.dp,
+                size = FlowtimerSize.transportPrimary,
                 primary = true,
                 onClick = controller::skipRest,
             )
             GlassIconButton(
                 iconRes = R.drawable.ic_add,
                 contentDescription = stringResource(R.string.session_nudge_plus),
-                size = 52.dp,
+                size = FlowtimerSize.transportSecondary,
                 onClick = { controller.nudgeRest(30) },
             )
         }
@@ -789,15 +1004,21 @@ private fun RestPresetRow(
 ) {
     val haptics = rememberStageHaptics()
     Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        REST_PRESETS.forEach { preset ->
-            val isSelected = preset == selected
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .height(40.dp)
+            // 8 dp minimum gap between targets (Material touch guidance) — the
+            // row used 6 dp and mis-taps between neighbouring presets followed.
+            horizontalArrangement = Arrangement.spacedBy(FlowtimerSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            REST_PRESETS.forEach { preset ->
+                val isSelected = preset == selected
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .height(FlowtimerSize.pillHeight)
+                        // Visual stays at the pill height (the row is dense on
+                        // purpose), the hit area is raised to the 48 dp
+                        // accessibility floor.
+                        .minimumInteractiveComponentSize()
                     .background(
                         if (isSelected) FlowtimerColors.AccentLime else StageSurfaceTint,
                         FlowtimerRadius.pill,
@@ -819,7 +1040,7 @@ private fun RestPresetRow(
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(40.dp)
+                .size(FlowtimerSize.touchTarget)
                 .background(StageSurfaceTint, FlowtimerRadius.pill)
                 .clickable {
                     haptics.select()
@@ -842,16 +1063,20 @@ private fun RestPresetRow(
 @Composable
 private fun SummaryView(
     st: SessionState,
-    startedAtMs: Long?,
+    startedElapsedMs: Long?,
     controller: SessionController,
-    onExit: () -> Unit,
+    onFinish: () -> Unit,
 ) {
     val haptics = rememberStageHaptics()
     val reduced = rememberReducedMotion()
     val headlines = stringArrayResource(R.array.session_done_headlines)
     val headline = remember { headlines.random() }
-    val durationSec = remember(startedAtMs) {
-        ((System.currentTimeMillis() - (startedAtMs ?: System.currentTimeMillis())) / 1000L).toInt()
+    // Monotonic, like every other in-session duration: a DST switch or a clock
+    // sync used to be able to turn a 40-minute workout into a negative or
+    // 8-hour one on the finish screen.
+    val durationSec = remember(startedElapsedMs) {
+        val now = SystemClock.elapsedRealtime()
+        ((now - (startedElapsedMs ?: now)) / 1000L).toInt()
     }
 
     LaunchedEffect(st.newPRs) {
@@ -889,7 +1114,15 @@ private fun SummaryView(
                 )
                 Spacer(Modifier.height(FlowtimerSpacing.sm))
                 Text(
-                    text = stringResource(R.string.session_done_subtitle, controller.sessionName, st.completedSets),
+                    text = stringResource(
+                        R.string.session_done_subtitle,
+                        controller.sessionName,
+                        pluralStringResource(
+                            R.plurals.summary_set_count,
+                            st.completedSets,
+                            st.completedSets,
+                        ),
+                    ),
                     style = FlowtimerTypography.body,
                     color = StageTextSecondary,
                     textAlign = TextAlign.Center,
@@ -970,7 +1203,7 @@ private fun SummaryView(
             text = stringResource(R.string.summary_done),
             onClick = {
                 controller.finish()
-                onExit()
+                onFinish()
             },
         )
     }
@@ -1084,7 +1317,7 @@ private fun PRCard(pr: com.flowtimer.app.domain.PrItem, index: Int) {
             )
         }
         Text(
-            text = pr.value,
+            text = weightRepsText(pr.weightKg, pr.reps),
             style = FlowtimerTypography.caption.copy(fontWeight = FontWeight.Bold),
             color = FlowtimerColors.Ink,
         )

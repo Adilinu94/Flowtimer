@@ -1,4 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="kit_light_blue">#B7D0F9</color>
     <color name="ic_launcher_background">#B7D0F9</color>
+
+    <!--
+      Dark launch floor. Mirrors FlowtimerColors.LightBlue in the v3 dark scheme
+      (which is the "Stage" #08090B, not a blue — the token name is a v1.1
+      leftover). Must stay in sync with ui/theme/FlowtimerColors.kt.
+    -->
+    <color name="flowtimer_stage">#08090B</color>
 </resources>

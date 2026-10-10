@@ -22,7 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.flowtimer.app.R
-import com.flowtimer.app.domain.WEEKDAY_LABELS
+import com.flowtimer.app.domain.AppDateFormats
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
 import com.flowtimer.app.ui.theme.FlowtimerSpacing
@@ -118,11 +118,11 @@ private fun WeekDot(
     hasSession: Boolean,
     isToday: Boolean,
 ) {
-    // WEEKDAY_LABELS instead of getDisplayName(): the app is German-only (see
-    // HOME_DATE), and the label list is already the shared source used by the
-    // week aggregation, so the strip cannot drift from it under another locale.
-    val abbreviation = WEEKDAY_LABELS[day.value - 1]
-    val fullDay = day.getDisplayName(TextStyle.FULL, Locale.GERMAN)
+    // Locale-derived abbreviations (V4 §2.4) instead of a German literal list:
+    // the strip now follows the same locale as every other date in the app.
+    val dateFormats = AppDateFormats.current()
+    val abbreviation = dateFormats.weekdayShort[day.value - 1]
+    val fullDay = day.getDisplayName(TextStyle.FULL, dateFormats.locale)
     val description =
         if (hasSession) stringResource(R.string.dashboard_weekday_session_a11y, fullDay) else fullDay
 

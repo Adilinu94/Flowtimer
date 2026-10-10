@@ -9,6 +9,10 @@ import android.hardware.TriggerEvent
 import android.hardware.TriggerEventListener
 import android.os.Build
 import android.os.SystemClock
+import android.util.Log
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -40,6 +44,41 @@ class MotionDetector(
     var listener: Listener? = null
 
     /**
+     * Which detection path is actually live. Two things depend on this:
+     *
+     * 1. The wake lock — the hardware trigger sensors fire without waking the
+     *    CPU, the accelerometer fallback does not (TimerService).
+     * 2. The on-device UAT — without it there is no way to tell which pipeline
+     *    a device actually ran, so "detection feels flaky" cannot be attributed
+     *    to a sensor or to the tuning thresholds.
+     *
+     * @property putDownTrigger true = hardware [Sensor.TYPE_STATIONARY_DETECT]
+     * @property pickUpTrigger true = hardware pick-up gesture sensor (raw type 25)
+     * @property accelerometerFallback true while the accelerometer listener is
+     *   registered — i.e. at least one direction has no hardware trigger
+     */
+    data class SensorPipeline(
+        val putDownTrigger: Boolean,
+        val pickUpTrigger: Boolean,
+        val accelerometerFallback: Boolean,
+    ) {
+        /** True while a session has any detection registered at all. */
+        val active: Boolean get() = putDownTrigger || pickUpTrigger || accelerometerFallback
+
+        companion object {
+            /** No session running: nothing is registered. */
+            val OFF = SensorPipeline(
+                putDownTrigger = false,
+                pickUpTrigger = false,
+                accelerometerFallback = false,
+            )
+        }
+    }
+
+    private val _pipeline = MutableStateFlow(SensorPipeline.OFF)
+    val pipeline: StateFlow<SensorPipeline> = _pipeline.asStateFlow()
+
+    /**
      * Tuning knobs per sensitivity level (D-44). Level 0 (low) is the conservative
      * default to avoid false positives in a gym environment (MOTION-03).
      *
@@ -47,22 +86,37 @@ class MotionDetector(
      *                           gravity before a put-down is detected
      * @property stillTolerance allowed |magnitude - gravity| deviation while "still"
      * @property pickUpDeviation |magnitude - gravity| deviation that counts as pick-up
+     * @property gyroTolerance allowed angular rate (rad/s) while "still"
      */
     private data class SensitivityProfile(
         val stillDurationMs: Long,
         val stillTolerance: Float,
         val pickUpDeviation: Float,
+        val gyroTolerance: Float,
     )
 
     companion object {
+        private const val TAG = "MotionDetector"
+
         private val PROFILES = listOf(
             // 0 = low (conservative, default)
-            SensitivityProfile(stillDurationMs = 2_000L, stillTolerance = 0.3f, pickUpDeviation = 2.5f),
+            SensitivityProfile(2_000L, 0.3f, 2.5f, gyroTolerance = 0.25f),
             // 1 = medium
-            SensitivityProfile(stillDurationMs = 1_500L, stillTolerance = 0.4f, pickUpDeviation = 2.0f),
+            SensitivityProfile(1_500L, 0.4f, 2.0f, gyroTolerance = 0.40f),
             // 2 = high (aggressive)
-            SensitivityProfile(stillDurationMs = 800L, stillTolerance = 0.5f, pickUpDeviation = 1.5f),
+            SensitivityProfile(800L, 0.5f, 1.5f, gyroTolerance = 0.60f),
         )
+
+        /**
+         * The gyroscope is low-pass filtered more heavily than the
+         * accelerometer: a single noisy sample must not break a "still" window
+         * that the phone has been holding for two seconds.
+         */
+        private const val GYRO_LOW_PASS_ALPHA = 0.6f
+
+        /** Gyroscope sampling and batching, mirroring the accelerometer. */
+        private const val GYRO_SAMPLING_US = 50_000
+        private const val GYRO_BATCH_LATENCY_US = 200_000
 
         private const val GRAVITY = 9.81f
         private const val LOW_PASS_ALPHA = 0.8f
@@ -98,6 +152,7 @@ class MotionDetector(
     private var stationarySensor: Sensor? = null
     private var pickUpSensor: Sensor? = null
     private var accelerometer: Sensor? = null
+    private var gyroscope: Sensor? = null
 
     @Volatile
     private var running = false
@@ -109,6 +164,22 @@ class MotionDetector(
     private var putDownAtMs: Long = 0L
     private var stillSinceMs: Long = 0L
     private var filteredMagnitude: Float? = null
+    private var filteredGyro: Float? = null
+
+    /**
+     * Per-session trigger counter for the on-device UAT (V4 §3.11). Without it
+     * a report of "detection feels unreliable" cannot be told apart from
+     * "the user pressed the button three times", which is the difference
+     * between a sensor problem and a threshold problem.
+     */
+    data class DetectionStats(
+        val putDownBySensor: Int = 0,
+        val pickUpBySensor: Int = 0,
+        val putDownDroppedByMinDuration: Int = 0,
+    )
+
+    private val _stats = MutableStateFlow(DetectionStats())
+    val stats: StateFlow<DetectionStats> = _stats.asStateFlow()
 
     private val stationaryTriggerListener = object : TriggerEventListener() {
         override fun onTrigger(event: TriggerEvent?) {
@@ -150,9 +221,12 @@ class MotionDetector(
                     handlePickUp(eventMs)
                 }
             } else if (!useTriggerPutDown) {
-                // Waiting for a put-down: magnitude must stay near gravity for the
-                // sensitivity-dependent still duration.
-                if (deviation <= profile.stillTolerance) {
+                // Waiting for a put-down. Magnitude alone cannot tell "phone on
+                // the bench" from "phone in a trouser pocket while standing" —
+                // both are magnitude-still (V4 §3.11). The gyroscope separates
+                // them physically: a pocket follows the body, a bench does not.
+                val still = deviation <= profile.stillTolerance && gyroIsStill(profile)
+                if (still) {
                     if (stillSinceMs == 0L) {
                         stillSinceMs = eventMs
                     } else if (eventMs - stillSinceMs >= profile.stillDurationMs) {
@@ -165,6 +239,42 @@ class MotionDetector(
         }
 
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+    }
+
+    /**
+     * Angular-rate listener, registered only alongside the accelerometer
+     * fallback — the hardware triggers stay untouched and keep their zero-wake
+     * cost.
+     *
+     * Batched like the accelerometer, so it adds no extra CPU wake-ups: both
+     * sensors share one FIFO window.
+     */
+    private val gyroscopeListener = object : SensorEventListener {
+        override fun onSensorChanged(event: SensorEvent) {
+            if (!running || event.sensor?.type != Sensor.TYPE_GYROSCOPE) return
+            val values = event.values
+            if (values.size < 3) return
+            val magnitude = sqrt(
+                values[0] * values[0] + values[1] * values[1] + values[2] * values[2],
+            )
+            filteredGyro = filteredGyro?.let {
+                GYRO_LOW_PASS_ALPHA * it + (1 - GYRO_LOW_PASS_ALPHA) * magnitude
+            } ?: magnitude
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+    }
+
+    /**
+     * True when the angular rate is calm enough to count as "lying still".
+     *
+     * Without a gyroscope on the device this degrades to the previous
+     * accelerometer-only behaviour instead of blocking every put-down.
+     */
+    private fun gyroIsStill(profile: SensitivityProfile): Boolean {
+        if (gyroscope == null) return true
+        val rate = filteredGyro ?: return false
+        return rate <= profile.gyroTolerance
     }
 
     /** Registers all available sensors. Call when a session starts. */
@@ -194,6 +304,20 @@ class MotionDetector(
         }
 
         registerAccelerometerIfNeeded()
+        publishPipeline()
+        // One line per session start, so a device log answers "which pipeline
+        // ran here?" — the raw type id (25) and the OEM sensor names are the
+        // two things that can only be verified on real hardware.
+        Log.i(
+            TAG,
+            "detection started · putDown=${if (useTriggerPutDown) "trigger" else "accelerometer"}" +
+                " pickUp=${if (useTriggerPickUp) "trigger" else "accelerometer"}" +
+                " accelFallback=${accelerometer != null}" +
+                " gyroAssist=${gyroscope != null}" +
+                " · ${Build.MANUFACTURER} ${Build.MODEL} / API ${Build.VERSION.SDK_INT}" +
+                " · stationary=${stationary?.name} pickUp=${pickUpSensor?.name}" +
+                " gyro=${gyroscope?.name}",
+        )
     }
 
     /** Deregisters every listener. Call when a session ends. */
@@ -203,12 +327,23 @@ class MotionDetector(
         stationarySensor?.let { manager.cancelTriggerSensor(stationaryTriggerListener, it) }
         pickUpSensor?.let { manager.cancelTriggerSensor(pickUpTriggerListener, it) }
         accelerometer?.let { manager.unregisterListener(accelerometerListener, it) }
+        gyroscope?.let { manager.unregisterListener(gyroscopeListener, it) }
         stationarySensor = null
         pickUpSensor = null
         accelerometer = null
+        gyroscope = null
         useTriggerPutDown = false
         useTriggerPickUp = false
+        _pipeline.value = SensorPipeline.OFF
         resetTracking()
+    }
+
+    private fun publishPipeline() {
+        _pipeline.value = SensorPipeline(
+            putDownTrigger = useTriggerPutDown,
+            pickUpTrigger = useTriggerPickUp,
+            accelerometerFallback = accelerometer != null,
+        )
     }
 
     /**
@@ -221,6 +356,7 @@ class MotionDetector(
         putDownActive = true
         putDownAtMs = atMs ?: SystemClock.elapsedRealtime()
         stillSinceMs = 0L
+        _stats.value = _stats.value.copy(putDownBySensor = _stats.value.putDownBySensor + 1)
         listener?.onPutDown()
     }
 
@@ -232,7 +368,15 @@ class MotionDetector(
         // D-40: a pick-up before the minimum set duration is treated as noise
         // and dropped (default 0 forwards every pick-up).
         if (heldMs >= engine.minSetDurationSec.value * 1000L) {
+            _stats.value = _stats.value.copy(pickUpBySensor = _stats.value.pickUpBySensor + 1)
             listener?.onPickUp()
+        } else {
+            // Counted, not logged per event: a device with the minimum set
+            // duration set high can drop a lot of these, and the number is what
+            // tells the UAT whether the threshold is the problem.
+            _stats.value = _stats.value.copy(
+                putDownDroppedByMinDuration = _stats.value.putDownDroppedByMinDuration + 1,
+            )
         }
     }
 
@@ -243,9 +387,13 @@ class MotionDetector(
         if (!running || manager == null || sensor == null) return
         if (!manager.requestTriggerSensor(stationaryTriggerListener, sensor)) {
             // Re-arming failed — switch put-down to the accelerometer fallback.
+            // Worth a log: the pipeline silently degrades from here on, and a
+            // resumed wake lock + battery cost rides along with it.
+            Log.w(TAG, "stationary trigger re-arm failed — falling back to accelerometer")
             useTriggerPutDown = false
             stationarySensor = null
             registerAccelerometerIfNeeded()
+            publishPipeline()
         }
     }
 
@@ -255,9 +403,11 @@ class MotionDetector(
         if (!running || manager == null || sensor == null) return
         if (!manager.requestTriggerSensor(pickUpTriggerListener, sensor)) {
             // Re-arming failed — switch pick-up to the accelerometer fallback.
+            Log.w(TAG, "pick-up trigger re-arm failed — falling back to accelerometer")
             useTriggerPickUp = false
             pickUpSensor = null
             registerAccelerometerIfNeeded()
+            publishPipeline()
         }
     }
 
@@ -277,6 +427,33 @@ class MotionDetector(
         ) || manager.registerListener(accelerometerListener, sensor, ACCEL_SAMPLING_US)
         if (registered) {
             accelerometer = sensor
+            registerGyroscopeIfAvailable(manager)
+            // The fallback is a permanently registered listener — from here on
+            // the CPU has to be kept awake for detection to work at all.
+            publishPipeline()
+        } else {
+            Log.w(TAG, "accelerometer registration failed — no motion detection available")
+        }
+    }
+
+    /**
+     * Registers the gyroscope next to the accelerometer fallback (V4 §3.11).
+     *
+     * Best effort on purpose: a device without a gyroscope keeps working with
+     * the magnitude heuristic alone, which is exactly the behaviour it had
+     * before — the added signal only ever removes false put-downs.
+     */
+    private fun registerGyroscopeIfAvailable(manager: SensorManager) {
+        if (gyroscope != null) return
+        val sensor = manager.getDefaultSensor(Sensor.TYPE_GYROSCOPE) ?: return
+        val registered = manager.registerListener(
+            gyroscopeListener,
+            sensor,
+            GYRO_SAMPLING_US,
+            GYRO_BATCH_LATENCY_US,
+        ) || manager.registerListener(gyroscopeListener, sensor, GYRO_SAMPLING_US)
+        if (registered) {
+            gyroscope = sensor
         }
     }
 
@@ -288,5 +465,7 @@ class MotionDetector(
         putDownAtMs = 0L
         stillSinceMs = 0L
         filteredMagnitude = null
+        filteredGyro = null
+        _stats.value = DetectionStats()
     }
 }

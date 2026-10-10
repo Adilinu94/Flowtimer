@@ -1,11 +1,19 @@
 package com.flowtimer.app.ui.theme
 
+import android.content.Context
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.Spring.DampingRatioNoBouncy
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 
 /**
@@ -59,17 +67,37 @@ object FlowtimerStagger {
  * True when the user disabled animator duration scale system-wide. Every
  * decorative loop, count-up and entry choreography must collapse to its end
  * state under this flag (V2.1 accessibility rule, Teil G).
+ *
+ * The value is observed, not sampled once: it used to live in a plain
+ * `remember`, so switching the animation scale off (or back on) while the app
+ * was in the background had no effect until the process restarted — the user
+ * had to relaunch the app to stop the animations they had just disabled.
  */
 @Composable
 fun rememberReducedMotion(): Boolean {
-    val context = LocalContext.current
-    return remember {
-        runCatching {
-            Settings.Global.getFloat(
-                context.contentResolver,
-                Settings.Global.ANIMATOR_DURATION_SCALE,
-                1f,
-            ) == 0f
-        }.getOrDefault(false)
+    val context = LocalContext.current.applicationContext
+    var reduced by remember { mutableStateOf(readReducedMotion(context)) }
+    DisposableEffect(context) {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                reduced = readReducedMotion(context)
+            }
+        }
+        context.contentResolver.registerContentObserver(
+            Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
+            false,
+            observer,
+        )
+        onDispose { context.contentResolver.unregisterContentObserver(observer) }
     }
+    return reduced
 }
+
+private fun readReducedMotion(context: Context): Boolean =
+    runCatching {
+        Settings.Global.getFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        ) == 0f
+    }.getOrDefault(false)

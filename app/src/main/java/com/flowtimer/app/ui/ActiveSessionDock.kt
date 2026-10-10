@@ -1,0 +1,230 @@
+package com.flowtimer.app.ui
+
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.flowtimer.app.R
+import com.flowtimer.app.domain.Phase
+import com.flowtimer.app.domain.fmtClock
+import com.flowtimer.app.service.TimerPhase
+import com.flowtimer.app.ui.components.GlassSurface
+import com.flowtimer.app.ui.components.rememberStageHaptics
+import com.flowtimer.app.ui.session.SessionController
+import com.flowtimer.app.ui.theme.FlowtimerColors
+import com.flowtimer.app.ui.theme.FlowtimerRadius
+import com.flowtimer.app.ui.theme.FlowtimerSize
+import com.flowtimer.app.ui.theme.FlowtimerSpacing
+import com.flowtimer.app.ui.theme.FlowtimerTypography
+import com.flowtimer.app.ui.theme.rememberReducedMotion
+
+/**
+ * V4 §3.2 — the state that did not exist before: *session running, stage
+ * closed*. Without it, leaving the stage was the same as ending the workout, so
+ * "let me quickly check the history" cost the training session.
+ *
+ * Deliberately reads as one line of information and two decisions: where the
+ * workout stands, and whether to go back or end it. Ending asks first, because
+ * it is the one irreversible action in the shell.
+ */
+@Composable
+fun ActiveSessionDock(
+    controller: SessionController,
+    onResume: () -> Unit,
+    onEnd: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val session by controller.sessionState.collectAsStateWithLifecycle()
+    val engineState by controller.engineState.collectAsStateWithLifecycle()
+    val haptics = rememberStageHaptics()
+    var confirmEnd by remember { mutableStateOf(false) }
+
+    val st = session ?: return
+
+    // The dock has to say something true about three different situations:
+    // working (armed), resting (countdown) and paused. The old shell had no
+    // vocabulary for any of them.
+    val status = when {
+        st.phase == Phase.DONE -> stringResource(R.string.dock_finished)
+        engineState.phase == TimerPhase.Paused ->
+            stringResource(R.string.dock_paused, fmtClock(engineState.remainingSeconds))
+
+        st.phase == Phase.REST ->
+            stringResource(R.string.dock_resting, fmtClock(engineState.remainingSeconds))
+
+        else -> stringResource(R.string.dock_working)
+    }
+
+    val name = st.current.name
+    val counter = stringResource(R.string.session_set_counter, st.setNum, st.current.sets)
+    val a11y = stringResource(R.string.dock_a11y, name, counter, status)
+
+    val resumeInteraction = remember { MutableInteractionSource() }
+    val endInteraction = remember { MutableInteractionSource() }
+
+    GlassSurface(
+        shape = FlowtimerRadius.card,
+        surfaceAlpha = 0.38f,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.sm),
+        ) {
+            PulsingDot()
+            Spacer(Modifier.width(FlowtimerSpacing.sm))
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    // One TalkBack stop for the whole block: the three texts are
+                    // one sentence in a screen reader's ear.
+                    .clearAndSetSemantics { contentDescription = a11y },
+            ) {
+                Text(
+                    text = name,
+                    style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                    color = FlowtimerColors.TextPrimary,
+                    maxLines = 1,
+                )
+                Text(
+                    text = "$counter · $status",
+                    style = FlowtimerTypography.smallLabel,
+                    color = FlowtimerColors.InkMuted,
+                    maxLines = 1,
+                )
+            }
+
+            Spacer(Modifier.width(FlowtimerSpacing.sm))
+
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(56.dp)
+                    .background(FlowtimerColors.AccentLime, FlowtimerRadius.pill)
+                    .clickable(interactionSource = resumeInteraction, indication = null) {
+                        haptics.confirm()
+                        onResume()
+                    },
+            ) {
+                Text(
+                    text = stringResource(R.string.dock_resume_short),
+                    style = FlowtimerTypography.smallLabel.copy(fontWeight = FontWeight.Bold),
+                    color = FlowtimerColors.OnPrimary,
+                )
+            }
+
+            Spacer(Modifier.width(FlowtimerSpacing.xs))
+
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(FlowtimerSize.touchTarget)
+                    .border(
+                        width = 1.dp,
+                        color = FlowtimerColors.InkMuted.copy(alpha = 0.4f),
+                        shape = FlowtimerRadius.pill,
+                    )
+                    .clickable(interactionSource = endInteraction, indication = null) {
+                        haptics.select()
+                        confirmEnd = true
+                    },
+            ) {
+                Text(
+                    text = stringResource(R.string.dock_end_short),
+                    style = FlowtimerTypography.smallLabel,
+                    color = FlowtimerColors.InkMuted,
+                )
+            }
+        }
+    }
+
+    if (confirmEnd) {
+        AlertDialog(
+            onDismissRequest = { confirmEnd = false },
+            title = { Text(stringResource(R.string.dock_end_confirm_title)) },
+            text = { Text(stringResource(R.string.dock_end_confirm_text, name)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmEnd = false
+                        onEnd()
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.Ink),
+                ) { Text(stringResource(R.string.dock_end)) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { confirmEnd = false },
+                    colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.InkMuted),
+                ) { Text(stringResource(R.string.exercise_create_cancel)) }
+            },
+        )
+    }
+}
+
+/** The system-is-alive marker: one lime dot, breathing (still when reduced motion is on). */
+@Composable
+private fun PulsingDot() {
+    val reduced = rememberReducedMotion()
+    val transition = rememberInfiniteTransition(label = "dock-dot")
+    val pulse by transition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.35f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "dock-dot-scale",
+    )
+    val scale = if (reduced) 1f else pulse
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.size(16.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .background(FlowtimerColors.AccentLime.copy(alpha = 0.25f), CircleShape),
+        )
+        Box(
+            modifier = Modifier
+                .size((8 * scale).dp)
+                .background(FlowtimerColors.AccentLime, CircleShape),
+        )
+    }
+}

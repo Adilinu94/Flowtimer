@@ -9,7 +9,9 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +36,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -48,6 +51,7 @@ import com.flowtimer.app.domain.streakCount
 import com.flowtimer.app.ui.components.AnimatedCountUp
 import com.flowtimer.app.ui.components.GlassSurface
 import com.flowtimer.app.ui.components.StatRow
+import com.flowtimer.app.ui.components.WeekBar
 import com.flowtimer.app.ui.components.WeekBars
 import com.flowtimer.app.ui.components.WeekStrip
 import com.flowtimer.app.ui.components.pressScale
@@ -55,6 +59,7 @@ import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerDuration
 import com.flowtimer.app.ui.theme.FlowtimerMotion
 import com.flowtimer.app.ui.theme.FlowtimerRadius
+import com.flowtimer.app.ui.theme.FlowtimerSize
 import com.flowtimer.app.ui.theme.FlowtimerSpacing
 import com.flowtimer.app.ui.theme.FlowtimerTypography
 import java.time.DayOfWeek
@@ -64,25 +69,58 @@ import java.time.ZoneId
 import kotlin.math.roundToInt
 
 /**
+ * Everything the Verlauf dashboard renders. It used to be derived inside the
+ * composable (`remember(sessions) { Stats.from(...) }` and friends), which ran
+ * the week aggregation, the streak and the 8-week bucketing on the UI thread on
+ * every recomposition that touched the session list. The view model now derives
+ * it once per database emission on `Dispatchers.Default`.
+ */
+data class DashboardData(
+    val today: LocalDate,
+    val stats: Stats,
+    val sessionDays: Set<LocalDate>,
+    val bars: List<WeekBar>,
+    val isEmpty: Boolean,
+) {
+    companion object {
+        fun empty(): DashboardData {
+            val today = LocalDate.now(ZoneId.systemDefault())
+            return DashboardData(
+                today = today,
+                stats = Stats(
+                    weekSessions = 0,
+                    totalSessions = 0,
+                    avgRestSec = 0,
+                    totalOvertimeSec = 0,
+                    currentStreak = 0,
+                    bestStreak = 0,
+                    totalVolumeKg = 0.0,
+                    avgDurationSec = 0,
+                ),
+                sessionDays = emptySet(),
+                bars = emptyList(),
+                isEmpty = true,
+            )
+        }
+    }
+}
+
+/**
  * Verlauf dashboard (V2.1 Teil F1): one hero card carrying the streak and the
  * weekly-goal ring, the week as a day strip, the metrics as count-up rows,
- * and the 8-week bar chart. All numbers derive client-side from the session
- * list — a gym history is small.
+ * and the 8-week bar chart. All numbers arrive precomputed via [DashboardData].
  */
 @Composable
 fun DashboardSection(
-    sessions: List<SessionWithSets>,
+    data: DashboardData,
     weeklyGoal: Int,
     onWeeklyGoalSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val zone = remember { ZoneId.systemDefault() }
-    val today = remember { LocalDate.now(zone) }
-    val stats = remember(sessions, today) { Stats.from(sessions, zone, today) }
-    val sessionDays = remember(sessions, zone) {
-        sessions.map { Instant.ofEpochMilli(it.session.dateMs).atZone(zone).toLocalDate() }.toSet()
-    }
-    val bars = remember(sessions, zone, today) { WeekBars.from(sessions, zone, today) }
+    val today = data.today
+    val stats = data.stats
+    val sessionDays = data.sessionDays
+    val bars = data.bars
     var goalPickerOpen by remember { mutableStateOf(false) }
 
     Column(
@@ -104,8 +142,9 @@ fun DashboardSection(
                     StreakBlock(currentStreak = stats.currentStreak, bestStreak = stats.bestStreak)
 
                     // Weekly goal ring (DASH-01/02) — tap to edit the goal.
-                    val ringA11y = stringResource(
-                        R.string.dashboard_week_sessions_a11y,
+                    val ringA11y = pluralStringResource(
+                        R.plurals.dashboard_week_sessions_a11y,
+                        stats.weekSessions,
                         stats.weekSessions,
                     )
                     Box(
@@ -144,7 +183,12 @@ fun DashboardSection(
                 ) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(FlowtimerSpacing.sm),
-                        modifier = Modifier.padding(top = FlowtimerSpacing.md),
+                        modifier = Modifier
+                            .padding(top = FlowtimerSpacing.md)
+                            // Seven 48 dp targets need ~380 dp: on a compact
+                            // phone the row scrolls instead of shrinking the
+                            // targets below the accessibility floor.
+                            .horizontalScroll(rememberScrollState()),
                     ) {
                         (1..7).forEach { goal ->
                             GoalPill(
@@ -217,7 +261,7 @@ fun DashboardSection(
         Spacer(modifier = Modifier.height(FlowtimerSpacing.sm))
         WeekBars(bars = bars, today = today)
 
-        if (sessions.isEmpty()) {
+        if (data.isEmpty) {
             Spacer(modifier = Modifier.height(FlowtimerSpacing.md))
             Text(
                 text = stringResource(R.string.dashboard_empty_stats),
@@ -230,10 +274,12 @@ fun DashboardSection(
 
 @Composable
 private fun StreakBlock(currentStreak: Int, bestStreak: Int) {
+    // Two counts in one sentence: the template takes the two finished plural
+    // strings, so "1 Tage" can no longer be announced (V4 §2.4).
     val streakA11y = stringResource(
         R.string.dashboard_streak_a11y,
-        currentStreak,
-        bestStreak,
+        pluralStringResource(R.plurals.dashboard_streak_days, currentStreak, currentStreak),
+        pluralStringResource(R.plurals.dashboard_streak_days, bestStreak, bestStreak),
     )
     val unit = stringResource(
         if (currentStreak == 1) R.string.dashboard_streak_day else R.string.dashboard_streak_days,
@@ -313,7 +359,8 @@ private fun GoalPill(goal: Int, selected: Boolean, onClick: () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(40.dp)
+            // 40 dp visual was below the 48 dp minimum touch target.
+            .size(FlowtimerSize.touchTarget)
             .pressScale(interaction)
             .background(
                 if (selected) FlowtimerColors.AccentLime else FlowtimerColors.BlueWhiteDeep,

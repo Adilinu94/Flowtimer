@@ -10,9 +10,11 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-private val Context.dataStore by preferencesDataStore(name = "timer_prefs")
+// Internal (not private) so the DataStore migration test can seed the legacy
+// keys directly — production code always goes through the typed API below.
+internal val Context.dataStore by preferencesDataStore(name = "timer_prefs")
 
-class TimerPreferences(private val context: Context) {
+class TimerPreferences(private val context: Context) : SessionPreferences {
 
     companion object {
         val SELECTED_PRESET_KEY = intPreferencesKey("selected_preset")
@@ -43,10 +45,17 @@ class TimerPreferences(private val context: Context) {
         val ONBOARDING_DONE_KEY = booleanPreferencesKey("onboarding_done")
 
         /**
-         * Whether the rest countdown starts when the phone is PUT DOWN
-         * (true) instead of picked up (false, the zero-tap default). UAT.
+         * Legacy (pre-Manuel-Modus): whether the rest countdown started on
+         * PUT DOWN (true) or pick-up (false). Kept for the one-way migration
+         * into [REST_TRIGGER_KEY]; never written anymore.
          */
         val REST_STARTS_ON_PUT_DOWN_KEY = booleanPreferencesKey("rest_starts_on_put_down")
+
+        /**
+         * The rest-start trigger, persisted by [RestTrigger] name (never by
+         * ordinal — reordering the enum must not remap a user's choice).
+         */
+        val REST_TRIGGER_KEY = stringPreferencesKey("rest_trigger")
 
         /**
          * Chime volume, 0..1 (1 = full). Applied to MediaPlayer playback
@@ -71,9 +80,6 @@ class TimerPreferences(private val context: Context) {
          * put-down = "Set läuft". Off = manual buttons only.
          */
         val AUTO_MODE_KEY = booleanPreferencesKey("auto_mode")
-
-        /** v2 (UX-Prinzip 7): show the smart weight suggestion in sessions. */
-        val SMART_SUGGESTION_KEY = booleanPreferencesKey("smart_suggestion")
 
         /**
          * v2 (Phase 13): per-exercise rest duration ("Restdauer pro Übung
@@ -119,8 +125,16 @@ class TimerPreferences(private val context: Context) {
         preferences[ONBOARDING_DONE_KEY] ?: false
     }
 
-    val restStartsOnPutDown: Flow<Boolean> = context.dataStore.data.map { preferences ->
-        preferences[REST_STARTS_ON_PUT_DOWN_KEY] ?: false
+    val restTrigger: Flow<RestTrigger> = context.dataStore.data.map { preferences ->
+        val stored = preferences[REST_TRIGGER_KEY]
+        when {
+            stored != null ->
+                RestTrigger.entries.firstOrNull { it.name == stored } ?: RestTrigger.PICK_UP
+            // One-way migration from the legacy boolean: true meant put-down,
+            // false (or absent) meant the pick-up default.
+            preferences[REST_STARTS_ON_PUT_DOWN_KEY] == true -> RestTrigger.PUT_DOWN
+            else -> RestTrigger.PICK_UP
+        }
     }
 
     val soundVolume: Flow<Float> = context.dataStore.data.map { preferences ->
@@ -139,16 +153,12 @@ class TimerPreferences(private val context: Context) {
         preferences[DUCK_AUDIO_KEY] ?: true
     }
 
-    val autoMode: Flow<Boolean> = context.dataStore.data.map { preferences ->
+    override val autoMode: Flow<Boolean> = context.dataStore.data.map { preferences ->
         preferences[AUTO_MODE_KEY] ?: true
     }
 
-    val smartSuggestion: Flow<Boolean> = context.dataStore.data.map { preferences ->
-        preferences[SMART_SUGGESTION_KEY] ?: true
-    }
-
     /** Per-exercise rest duration memory (exerciseId -> last rest seconds). */
-    val restPerExercise: Flow<Map<String, Int>> = context.dataStore.data.map { preferences ->
+    override val restPerExercise: Flow<Map<String, Int>> = context.dataStore.data.map { preferences ->
         decodeRestMap(preferences[REST_PER_EXERCISE_KEY])
     }
 
@@ -197,10 +207,13 @@ class TimerPreferences(private val context: Context) {
         }
     }
 
-    /** Saves which motion event starts the rest countdown (UAT). */
-    suspend fun saveRestStartsOnPutDown(value: Boolean) {
+    /** Saves which event starts the rest countdown (or MANUAL for buttons only). */
+    suspend fun saveRestTrigger(value: RestTrigger) {
         context.dataStore.edit { preferences ->
-            preferences[REST_STARTS_ON_PUT_DOWN_KEY] = value
+            preferences[REST_TRIGGER_KEY] = value.name
+            // The legacy boolean is dead weight once the enum exists — remove
+            // it so the two keys can never disagree again.
+            preferences.remove(REST_STARTS_ON_PUT_DOWN_KEY)
         }
     }
 
@@ -239,13 +252,6 @@ class TimerPreferences(private val context: Context) {
         }
     }
 
-    /** v2: smart weight suggestion on/off. */
-    suspend fun saveSmartSuggestion(enabled: Boolean) {
-        context.dataStore.edit { preferences ->
-            preferences[SMART_SUGGESTION_KEY] = enabled
-        }
-    }
-
     /** Dark mode on/off. */
     suspend fun saveDarkMode(enabled: Boolean) {
         context.dataStore.edit { preferences ->
@@ -254,7 +260,7 @@ class TimerPreferences(private val context: Context) {
     }
 
     /** v2: remember the last rest duration chosen for an exercise. */
-    suspend fun saveRestForExercise(exerciseId: String, seconds: Int) {
+    override suspend fun saveRestForExercise(exerciseId: String, seconds: Int) {
         context.dataStore.edit { preferences ->
             val current = decodeRestMap(preferences[REST_PER_EXERCISE_KEY])
             preferences[REST_PER_EXERCISE_KEY] = encodeRestMap(current + (exerciseId to seconds.coerceAtLeast(5)))

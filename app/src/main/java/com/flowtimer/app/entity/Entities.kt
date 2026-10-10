@@ -20,7 +20,7 @@ import androidx.room3.PrimaryKey
 data class ExerciseEntity(
     @PrimaryKey val id: String,
     val name: String,
-    val muscle: String,        // German muscle group (Brust/Rücken/Beine/Schultern/Arme/Core/Gesäß)
+    val muscle: String,        // stable muscle key: CHEST/BACK/LEGS/SHOULDERS/ARMS/CORE/GLUTES (v6; was the German label before)
 )
 
 /** Canonical per-set log — the source for PRs and progress. */
@@ -62,6 +62,10 @@ data class WorkoutSessionEntity(
     val totalSets: Int,
     val volumeKg: Double,      // weighted sets only (weight × reps)
     val prs: Int,
+    // Free-text note (v7). Optional in the model on purpose: a note is
+    // written by the user *after* the session ends, so the write-ahead insert
+    // and the recovery path must not have to invent one.
+    val note: String = "",
 )
 
 /**

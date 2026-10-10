@@ -32,7 +32,9 @@ class SessionEngineTest {
         val r = doneSet(start().copy(curW = 90.0)) // > preBest 80
         assertThat(r.pr).isTrue()
         assertThat(r.state.newPRs.map { it.id }).contains("bench")
-        assertThat(r.state.newPRs.first().value).isEqualTo("90 kg × 8")
+        // The domain carries the numbers now; the stage formats them (V4 §2.4).
+        assertThat(r.state.newPRs.first().weightKg).isEqualTo(90.0)
+        assertThat(r.state.newPRs.first().reps).isEqualTo(8)
     }
 
     @Test fun no_pr_when_below_prebest() {
@@ -83,16 +85,18 @@ class SessionEngineTest {
         assertThat(prPace(start().copy(curW = 0.0))).isFalse()
     }
 
-    @Test fun smart_suggestion_adds_weight_when_all_sets_hit() {
-        var s = start()
-        s = advanceFromRest(doneSet(s).state)  // bench set2
-        s = doneSet(s).state                   // both bench sets at 60
-        assertThat(suggestNextWeight(s)).isEqualTo(62.5)
-    }
+    // Removed in V4 §2.3 together with `suggestNextWeight`: the function was
+    // unreachable from the UI and, as written, could only ever return curW + 2.5
+    // after the current exercise's LAST set — so there was nothing to wire up.
+    // A real cross-session progression reads the recorded history and belongs in
+    // the backlog, not here.
 
-    @Test fun smart_suggestion_repeats_weight_when_sets_missing() {
-        val s = doneSet(start()).state // only 1 of 2 bench sets done
-        assertThat(suggestNextWeight(s)).isEqualTo(60.0)
+    /** The existing progression behaviour that IS reachable: the prefill. */
+    @Test fun start_prefills_weight_and_reps_from_the_last_log() {
+        val first = SessionState(items = items(), curW = 60.0, curR = 10)
+        assertThat(first.current.id).isEqualTo("bench")
+        assertThat(adjustW(first, 1).curW).isEqualTo(62.5)
+        assertThat(adjustR(first, -1).curR).isEqualTo(9)
     }
 
     @Test fun add_set_after_done_resumes_work_on_last_exercise() {

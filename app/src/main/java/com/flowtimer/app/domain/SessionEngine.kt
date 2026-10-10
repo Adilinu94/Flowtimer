@@ -25,7 +25,13 @@ data class SessionItem(
 /** A logged set (session log; the DB row adds rest-timing fields). */
 data class LoggedSetFull(val id: String, val name: String, val weightKg: Double, val reps: Int)
 
-data class PrItem(val id: String, val name: String, val value: String)
+/**
+ * A personal best earned during the session. Carries the raw numbers, not a
+ * formatted string: the domain used to bake `"80 kg × 8"` in here, which made
+ * the unit untranslatable and put a presentation decision in a pure state
+ * machine (V4 §2.4). The stage renders it via `weightRepsText(...)`.
+ */
+data class PrItem(val id: String, val name: String, val weightKg: Double, val reps: Int)
 
 enum class Phase { WORK, REST, DONE }
 
@@ -47,8 +53,30 @@ data class SessionState(
     val current: SessionItem get() = items[idx]
 }
 
+/** How many sets a freshly started exercise gets (mirrored by the UI, V4 §2.7). */
+const val DEFAULT_SESSION_SETS = 3
+
+/** Default rep target when nothing better is known. */
+const val DEFAULT_SESSION_REPS = 10
+
 /** Initial rep target from a rep string ("8" -> 8, "45" -> 45, else 10). */
-fun initReps(reps: String): Int = reps.takeWhile { it.isDigit() }.toIntOrNull() ?: 10
+fun initReps(reps: String): Int =
+    reps.takeWhile { it.isDigit() }.toIntOrNull() ?: DEFAULT_SESSION_REPS
+
+/**
+ * The optimistic session entry for one exercise (V4 §2.7). The stage renders
+ * from this from the very first frame; the database read that follows replaces
+ * it with the real prefill (last weight, PRs, per-exercise rest).
+ */
+fun previewItem(id: String, name: String, muscle: String, sets: Int = DEFAULT_SESSION_SETS): SessionItem =
+    SessionItem(
+        id = id,
+        name = name,
+        muscle = muscle,
+        sets = sets,
+        reps = DEFAULT_SESSION_REPS.toString(),
+        suggestW = 0.0,
+    )
 
 /** Build the initial state. preBest maps exerciseId -> (bestWeightKg, bestReps). */
 fun startSession(items: List<SessionItem>, restDefault: Int, preBest: Map<String, Pair<Double, Int>>): SessionState {
@@ -85,7 +113,7 @@ fun doneSet(s: SessionState): DoneResult {
     }
     val newPRs = if (pr) {
         s.newPRs.filterNot { p -> p.id == it.id } +
-            PrItem(it.id, it.name, "${fmtW(w)} kg × $reps")
+            PrItem(it.id, it.name, w, reps)
     } else {
         s.newPRs
     }
@@ -154,12 +182,12 @@ fun prPace(s: SessionState): Boolean {
     return s.curW > pb.first && s.curW > 0
 }
 
-/**
- * Smart progression (UX-Prinzip 6): all prescribed sets hit at the same
- * weight → suggest +2.5 kg next time; otherwise repeat the last weight.
- */
-fun suggestNextWeight(s: SessionState): Double {
-    val sets = s.log.filter { it.id == s.current.id }
-    if (sets.isEmpty()) return s.curW
-    return if (sets.size >= s.current.sets) s.curW + 2.5 else s.curW
-}
+// `suggestNextWeight` ("Smart progression") was removed in V4 §2.3 together
+// with its preference key. It was dead in a particular way: it filtered the log
+// by the CURRENT exercise and compared the count against that exercise's
+// prescribed sets, so it could only ever return curW + 2.5 once every set of the
+// current exercise was already logged — i.e. never during WORK, and only after
+// the last set. Wiring that into the stage would have shipped a suggestion that
+// is always "+2.5 kg" at a moment when the next weight no longer matters.
+// A real cross-session progression has to read the previous session's sets from
+// the database, which is a feature, not a fix.

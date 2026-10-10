@@ -80,12 +80,79 @@ class MigrationTest {
     }
 
     /**
-     * The full chain v3 -> v5 in one run. This is the case that breaks when a
+     * v5 -> v6: the German muscle labels become stable keys, and — the part
+     * that actually matters — **no exercise row is lost or left half-migrated**.
+     */
+    @Test
+    fun migrate5To6_translatesMuscleLabels() = runTest {
+        helper.createDatabase(5).use { db ->
+            db.execSQL(
+                "INSERT INTO exercises (id, name, muscle) VALUES ('e1', 'Bankdrücken', 'Brust')",
+            )
+            db.execSQL("INSERT INTO exercises (id, name, muscle) VALUES ('e2', 'Kreuzheben', 'Rücken')",
+            )
+            db.execSQL("INSERT INTO exercises (id, name, muscle) VALUES ('e3', 'Kniebeuge', 'Beine')",
+            )
+            // A value the mapping does not know must survive verbatim — it is
+            // better to show an unclassified muscle than to guess or blank it.
+            db.execSQL("INSERT INTO exercises (id, name, muscle) VALUES ('e4', 'Curl', 'Unbekannt')",
+            )
+        }
+
+        helper.runMigrationsAndValidate(6, listOf(MIGRATION_5_6)).use { db ->
+            val expected = mapOf(
+                "e1" to "CHEST",
+                "e2" to "BACK",
+                "e3" to "LEGS",
+                "e4" to "Unbekannt",
+            )
+            expected.forEach { (id, muscle) ->
+                val stmt = db.prepare("SELECT muscle FROM exercises WHERE id = '$id'")
+                assertThat(stmt.step()).isTrue()
+                assertThat(stmt.getText(0)).isEqualTo(muscle)
+                stmt.close()
+            }
+
+            // The index on the migrated column still exists and is still valid.
+            assertThat(db.indexNames("exercises")).contains("index_exercises_muscle")
+        }
+    }
+
+    /**
+     * v6 -> v7: the additive note column. Two things have to hold — an existing
+     * session keeps its aggregates and reads as "no note", and a session that
+     * was written with a note keeps it. An `ADD COLUMN` that forgot the
+     * `NOT NULL DEFAULT ''` would make every pre-v7 row unreadable.
+     */
+    @Test
+    fun migrate6To7_addsNoteWithoutTouchingHistory() = runTest {
+        helper.createDatabase(6).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO sessions (id, dateMs, endedAt, status, name, durationSec, totalSets, volumeKg, prs)
+                VALUES ('s1', 1700000000000, 1700000600000, 'COMPLETED', 'Push', 720, 6, 2400.0, 2)
+                """.trimIndent(),
+            )
+        }
+
+        helper.runMigrationsAndValidate(7, listOf(MIGRATION_6_7)).use { db ->
+            val row = db.prepare("SELECT note, totalSets, volumeKg, prs FROM sessions WHERE id = 's1'")
+            assertThat(row.step()).isTrue()
+            assertThat(row.getText(0)).isEqualTo("")
+            assertThat(row.getInt(1)).isEqualTo(6)
+            assertThat(row.getDouble(2)).isEqualTo(2400.0)
+            assertThat(row.getInt(3)).isEqualTo(2)
+            row.close()
+        }
+    }
+
+    /**
+     * The full chain v3 -> v7 in one run. This is the case that breaks when a
      * migration is missing from FLOWTIMER_MIGRATIONS, which is exactly how the
      * destructive fallback used to get re-triggered.
      */
     @Test
-    fun migrate3To5_wholeChain() = runTest {
+    fun migrate3To7_wholeChain() = runTest {
         helper.createDatabase(3).use { db ->
             db.execSQL(
                 """
@@ -101,7 +168,7 @@ class MigrationTest {
             )
         }
 
-        helper.runMigrationsAndValidate(5, FLOWTIMER_MIGRATIONS.toList()).use { db ->
+        helper.runMigrationsAndValidate(7, FLOWTIMER_MIGRATIONS.toList()).use { db ->
             val target = db.prepare("SELECT targetKg, targetReps FROM targets WHERE id = 't1'")
             assertThat(target.step()).isTrue()
             assertThat(target.getDouble(0)).isEqualTo(100.0)

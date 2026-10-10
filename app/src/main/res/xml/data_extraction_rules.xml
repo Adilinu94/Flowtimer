@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Flowtimer speichert ausschließlich Trainingsdaten (Room-Datenbank, DataStore-
+  Präferenzen, importierter Signalton) und gibt nichts davon an Cloud-Backups
+  oder Geräte-zu-Geräte-Übertragungen weiter.
+
+  `android:allowBackup="false"` bleibt die primäre Aussage; diese Datei schließt
+  die Lücke ab Android 12, in der das Attribut als deprecated gilt und ohne eine
+  explizite Regel nicht mehr als vollständige Aussage über die Datenweitergabe
+  gelesen wird (Lint `DataExtractionRules`, design/V4-UMBAU.md §2.9).
+
+  Beide Bereiche sind bewusst leer: Training-Historie ist Nutzerdaten, die das
+  Gerät nicht verlassen sollen — weder in ein Google-Backup noch auf ein neues
+  Gerät. Wer seine Historie mitnehmen will, exportiert sie (Backlog), statt sie
+  stillschweigend in die Cloud zu spiegeln.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" />
+        <exclude domain="database" />
+        <exclude domain="file" />
+        <exclude domain="root" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" />
+        <exclude domain="database" />
+        <exclude domain="file" />
+        <exclude domain="root" />
+    </device-transfer>
+</data-extraction-rules>

@@ -18,6 +18,21 @@ import androidx.compose.ui.graphics.Color
  * screens read it via the `FlowtimerColors` composable accessor so the same
  * call site resolves light or dark automatically.
  */
+/**
+ * The one lime, as ARGB, for the places that cannot read a composition:
+ * notifications, RemoteViews, widgets (V4 §2.5).
+ *
+ * Kept here, next to the schemes, because the value had drifted into three
+ * places at once — `FlowtimerColors.AccentLime` (#D8FF3E), the notification
+ * builder (#DFFE24) and BRAND-SYSTEM.md (#DFFE24) — so the notification carried
+ * a visibly different accent than the app it belongs to. There is one literal
+ * left in the project, and it is this one.
+ */
+val ACCENT_LIME_ARGB: Int = 0xFFD8FF3E.toInt()
+
+/** The same value as a Compose [Color]; identical in both schemes. */
+val AccentLimeColor: Color = Color(ACCENT_LIME_ARGB)
+
 class FlowtimerColorScheme(
     // Raw Kit tokens
     val AccentLime: Color,
@@ -68,7 +83,7 @@ class FlowtimerColorScheme(
  * Danger #FF7A6B marks overtime + destructive.
  */
 val DarkFlowtimerColors = FlowtimerColorScheme(
-    AccentLime = Color(0xFFD8FF3E),
+    AccentLime = AccentLimeColor,
     LimeSoft = Color(0xFFE4FF70),
     LimeSofter = Color(0xFFDFFFA3),
     LightBlue = Color(0xFF08090B), // Stage
@@ -82,14 +97,14 @@ val DarkFlowtimerColors = FlowtimerColorScheme(
     InkSurfaceSoft = Color(0xFF22252B),
     InkMuted = Color(0xFFA2A9B5), // T2, not T3: used at small sizes
     BentoInk = Color(0xFF15171B),
-    GradientLime = Color(0xFFD8FF3E),
+    GradientLime = AccentLimeColor,
     GradientBlue = Color(0xFF101114),
     Background = Color(0xFF08090B), // Stage
     ScaffoldBackground = Color(0xFF15171B), // S1
     Surface = Color(0xFF22252B), // S2
     CardSurface = Color(0xFF22252B),
     ContrastSurface = Color(0xFF08090B),
-    Primary = Color(0xFFD8FF3E),
+    Primary = AccentLimeColor,
     OnPrimary = Color(0xFF08090B),
     TextPrimary = Color(0xFFF5F6F8), // T1
     TextSecondary = Color(0xFFA2A9B5), // T2
@@ -104,7 +119,7 @@ val DarkFlowtimerColors = FlowtimerColorScheme(
  * #5C6B87 sat at 4.47 and failed). Lime and Ink stay the signal/ink pair.
  */
 val LightFlowtimerColors = FlowtimerColorScheme(
-    AccentLime = Color(0xFFD8FF3E),
+    AccentLime = AccentLimeColor,
     LimeSoft = Color(0xFFE6FB5E),
     LimeSofter = Color(0xFFE2F68B),
     LightBlue = Color(0xFFB7D0F9),
@@ -118,14 +133,14 @@ val LightFlowtimerColors = FlowtimerColorScheme(
     InkSurfaceSoft = Color(0xFF1D1D1D),
     InkMuted = Color(0xFF54647E),
     BentoInk = Color(0xFF1D1D1D),
-    GradientLime = Color(0xFFD8FF3E),
+    GradientLime = AccentLimeColor,
     GradientBlue = Color(0xFFE6F0FF),
     Background = Color(0xFFB7D0F9),
     ScaffoldBackground = Color(0xFFE3EBF5),
     Surface = Color(0xFFFDFDFD),
     CardSurface = Color(0xB8FDFDFD), // PureWhite @ 72% — the historical look
     ContrastSurface = Color(0xFF1D1D1D),
-    Primary = Color(0xFFD8FF3E),
+    Primary = AccentLimeColor,
     OnPrimary = Color(0xFF0D0E10),
     TextPrimary = Color(0xFF0D0E10),
     TextSecondary = Color(0xFF54647E),

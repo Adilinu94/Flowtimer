@@ -6,7 +6,7 @@ import com.flowtimer.app.data.db.ExerciseDao
 import com.flowtimer.app.data.db.SetLogDao
 import com.flowtimer.app.data.db.TargetDao
 import com.flowtimer.app.domain.Best
-import com.flowtimer.app.domain.MUSCLE_GROUPS
+import com.flowtimer.app.domain.MUSCLE_KEYS
 import com.flowtimer.app.domain.bestForLogs
 import com.flowtimer.app.entity.ExerciseEntity
 import com.flowtimer.app.entity.SetLogEntity
@@ -41,8 +41,8 @@ class ExercisesViewModel(
     private val targetDao: TargetDao,
 ) : ViewModel() {
 
-    /** Muscle groups in German (v2 custom library, filter + picker). */
-    val muscles = MUSCLE_GROUPS
+    /** Muscle keys (v2 custom library, filter + picker); labels via `muscleLabel()`. */
+    val muscles = MUSCLE_KEYS
 
     private val query = MutableStateFlow("")
     private val muscle = MutableStateFlow<String?>(null)

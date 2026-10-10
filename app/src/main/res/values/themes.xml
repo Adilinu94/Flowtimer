@@ -1,8 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Launch theme (design/V4-UMBAU.md §3.5).
+
+  `windowBackground` is the ONLY thing this theme exists for: it paints the
+  window for the handful of frames before Compose draws. The app's default
+  theme is dark (v3 is Dark-First, see TimerPreferences.darkMode), so a
+  light-blue launch floor produced a visible flash of bright blue on every cold
+  start.
+
+  The status/navigation bar colors used to live here too. They are gone on
+  purpose: enableEdgeToEdge() + MainActivity own the bar appearance now, and
+  having a second source meant the two could disagree for the first frames.
+  The light variant is selected in MainActivity via setTheme() before
+  super.onCreate(), read from the synchronous LaunchTheme mirror.
+-->
 <resources>
     <style name="Theme.Flowtimer" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/flowtimer_stage</item>
+        <item name="android:colorBackground">@color/flowtimer_stage</item>
+    </style>
+
+    <!-- Secondary option: the Kit-Light floor, for users who turned dark mode off. -->
+    <style name="Theme.Flowtimer.Light">
         <item name="android:windowBackground">@color/kit_light_blue</item>
-        <item name="android:statusBarColor">@color/kit_light_blue</item>
-        <item name="android:navigationBarColor">@color/kit_light_blue</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorBackground">@color/kit_light_blue</item>
     </style>
 </resources>

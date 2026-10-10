@@ -31,8 +31,15 @@ fun weekAgg(
         zone,
     )
 
-/** Monday-00:00 (local) of the current week (proto weekStart, L778). */
-fun weekStartLocal(now: Long): Long = coreWeekStart(now, ZoneId.systemDefault())
+/**
+ * Monday-00:00 (local) of the current week (proto weekStart, L778).
+ *
+ * [zone] defaults to the device zone; pass the *same* zone as the following
+ * weekAgg() call, otherwise the two can disagree about which calendar day a
+ * session belongs to (e.g. when a screen derives everything for UTC in a test).
+ */
+fun weekStartLocal(now: Long, zone: ZoneId = ZoneId.systemDefault()): Long =
+    coreWeekStart(now, zone)
 
 /** A completed workout session (history record, mirrors sessions). */
 data class SessionRecord(

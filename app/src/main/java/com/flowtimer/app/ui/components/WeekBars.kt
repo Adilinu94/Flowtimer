@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -31,8 +32,7 @@ import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import com.flowtimer.app.domain.AppDateFormats
 
 /** One week's aggregate for the Verlauf bar chart. */
 data class WeekBar(
@@ -48,11 +48,6 @@ data class WeekBar(
  * (V2.1 Teil D6).
  */
 object WeekBars {
-    // Locale.GERMAN, not getDefault(): the app is German-only (see HOME_DATE),
-    // and a static field holding getDefault() freezes whatever locale was
-    // active at class-load time, so it would not follow a locale change.
-    private val WEEK_LABEL = DateTimeFormatter.ofPattern("d.M.", Locale.GERMAN)
-
     fun from(sessions: List<SessionWithSets>, zone: ZoneId, today: LocalDate): List<WeekBar> {
         val thisMonday = today.with(DayOfWeek.MONDAY)
         val byWeek = sessions.groupBy {
@@ -69,8 +64,13 @@ object WeekBars {
         }
     }
 
-    /** "3.8." style week label for a11y strings. */
-    fun label(weekStart: LocalDate): String = weekStart.format(WEEK_LABEL)
+    /**
+     * Short week label for a11y strings, in the current locale (V4 §2.4):
+     * `3.8.` in German, `8/3` in English. It used to be a hard-coded German
+     * pattern, which is exactly the kind of thing a bar label cannot be.
+     */
+    fun label(weekStart: LocalDate, formats: AppDateFormats = AppDateFormats.current()): String =
+        weekStart.format(formats.weekMonthDate)
 }
 
 /**
@@ -93,7 +93,12 @@ fun WeekBars(
     val currentWeekStart = today.with(DayOfWeek.MONDAY)
     val current = bars.lastOrNull { it.weekStart == currentWeekStart }
     val description = current?.let {
-        stringResource(R.string.dashboard_weekbar_a11y, WeekBars.label(it.weekStart), it.count)
+        pluralStringResource(
+            R.plurals.dashboard_weekbar_a11y,
+            it.count,
+            WeekBars.label(it.weekStart),
+            it.count,
+        )
     } ?: ""
 
     val inkMuted = FlowtimerColors.InkMuted

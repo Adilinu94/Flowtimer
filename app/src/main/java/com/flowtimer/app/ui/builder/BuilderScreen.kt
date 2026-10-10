@@ -49,6 +49,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flowtimer.app.FlowtimerApp
 import com.flowtimer.app.R
+import com.flowtimer.app.domain.SessionItem
+import com.flowtimer.app.domain.previewItem
 import com.flowtimer.app.entity.ExerciseEntity
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
@@ -63,7 +65,7 @@ import com.flowtimer.app.ui.theme.FlowtimerTypography
  * "Training starten" launches the guided session over all listed exercises.
  */
 @Composable
-fun BuilderScreen(onStartSession: (List<String>, String) -> Unit) {
+fun BuilderScreen(onStartSession: (List<SessionItem>, String) -> Unit) {
     val app = LocalContext.current.applicationContext as FlowtimerApp
     val viewModel: BuilderViewModel = viewModel {
         BuilderViewModel(app.database.exerciseDao(), app.timerPreferences)
@@ -155,7 +157,14 @@ fun BuilderScreen(onStartSession: (List<String>, String) -> Unit) {
                 modifier = Modifier.padding(bottom = FlowtimerSpacing.sm),
             )
             Button(
-                onClick = { onStartSession(items.map { it.exerciseId }, name.trim()) },
+                // The preview items ride along so the stage opens with the
+                // right exercises instead of an empty frame (V4 §2.7).
+                onClick = {
+                    onStartSession(
+                        items.map { previewItem(it.exerciseId, it.name, muscle = "", sets = it.sets) },
+                        name.trim(),
+                    )
+                },
                 shape = FlowtimerRadius.pill,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = FlowtimerColors.AccentLime,

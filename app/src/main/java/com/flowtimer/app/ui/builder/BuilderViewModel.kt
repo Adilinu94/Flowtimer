@@ -4,7 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.flowtimer.app.data.TimerPreferences
 import com.flowtimer.app.data.db.ExerciseDao
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -58,7 +62,10 @@ class BuilderViewModel(
      */
     private val rememberedSets = mutableMapOf<String, Int>()
 
-    private var nameWriteJob: Job? = null
+    private var persistJob: Job? = null
+
+    /** True while an edit has not yet reached DataStore. */
+    private var dirty = false
 
     init {
         viewModelScope.launch {
@@ -80,12 +87,7 @@ class BuilderViewModel(
 
     fun setName(value: String) {
         _name.value = value
-        // Debounced: this used to write to DataStore on every single keystroke.
-        nameWriteJob?.cancel()
-        nameWriteJob = viewModelScope.launch {
-            delay(NAME_WRITE_DEBOUNCE_MS)
-            persistNow()
-        }
+        schedulePersist()
     }
 
     fun setSets(index: Int, sets: Int) = mutate { list ->
@@ -125,24 +127,70 @@ class BuilderViewModel(
 
     private fun mutate(transform: (MutableList<DraftItem>) -> Unit) {
         _items.value = _items.value.toMutableList().also(transform)
-        persistNow()
+        schedulePersist()
+    }
+
+    /**
+     * Debounced, shared by the name and the plan itself. The name was debounced
+     * from the start, but every stepper tap, reorder and removal wrote the full
+     * draft to DataStore immediately — one disk write per tap on the +
+     * button. The draft is one small string, so a trailing-edge debounce is
+     * enough to collapse a burst of taps into a single write.
+     */
+    private fun schedulePersist() {
+        dirty = true
+        persistJob?.cancel()
+        persistJob = viewModelScope.launch {
+            delay(PERSIST_DEBOUNCE_MS)
+            persistNow()
+        }
     }
 
     private fun persistNow() {
         val snapshot = _items.value
         val currentName = _name.value
         viewModelScope.launch {
-            preferences.savePlanDraft(
-                encodeDraft(snapshot.map { it.exerciseId to it.sets }),
-                currentName,
-            )
+            try {
+                preferences.savePlanDraft(
+                    encodeDraft(snapshot.map { it.exerciseId to it.sets }),
+                    currentName,
+                )
+                dirty = false
+            } catch (_: Throwable) {
+                // Stay dirty: the final flush in onCleared gets another chance.
+            }
+        }
+    }
+
+    /**
+     * Flushes an edit that is still inside the debounce window. Without this a
+     * tap followed by leaving the app within [PERSIST_DEBOUNCE_MS] was lost.
+     * `viewModelScope` is already cancelled at this point, so the flush runs on
+     * its own short-lived scope.
+     */
+    override fun onCleared() {
+        persistJob?.cancel()
+        if (dirty) {
+            val items = _items.value
+            val name = _name.value
+            val flushScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            flushScope.launch {
+                try {
+                    preferences.savePlanDraft(
+                        encodeDraft(items.map { it.exerciseId to it.sets }),
+                        name,
+                    )
+                } finally {
+                    flushScope.cancel()
+                }
+            }
         }
     }
 
     companion object {
         const val MAX_SETS_PER_EXERCISE = 10
         const val DEFAULT_SETS = 3
-        private const val NAME_WRITE_DEBOUNCE_MS = 400L
+        private const val PERSIST_DEBOUNCE_MS = 400L
 
         fun encodeDraft(pairs: List<Pair<String, Int>>): String =
             pairs.joinToString(";") { "${it.first}:${it.second}" }

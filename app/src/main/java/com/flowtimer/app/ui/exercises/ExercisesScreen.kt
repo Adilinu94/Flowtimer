@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,6 +49,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flowtimer.app.FlowtimerApp
 import com.flowtimer.app.R
 import com.flowtimer.app.domain.fmtW
+import com.flowtimer.app.ui.components.muscleLabel
+import com.flowtimer.app.ui.components.weightRepsCompactText
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
 import com.flowtimer.app.ui.theme.FlowtimerSpacing
@@ -235,7 +238,7 @@ private fun ExerciseCard(row: ExerciseRow, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = ex.muscle,
+                text = muscleLabel(ex.muscle),
                 style = FlowtimerTypography.caption,
                 color = FlowtimerColors.InkMuted,
             )
@@ -251,7 +254,12 @@ private fun Badge(row: ExerciseRow) {
     val last = row.last
     when {
         best != null -> Text(
-            text = stringResource(R.string.exercise_pr_badge, fmtW(best.weightKg), best.reps),
+            text = pluralStringResource(
+                R.plurals.exercise_pr_badge,
+                best.reps,
+                fmtW(best.weightKg),
+                best.reps,
+            ),
             style = FlowtimerTypography.smallLabel,
             // OnPrimary, not Ink: lime is fixed in both schemes, so the text on
             // it must stay dark — Ink flips to near-white in dark mode.
@@ -261,7 +269,7 @@ private fun Badge(row: ExerciseRow) {
                 .padding(horizontal = FlowtimerSpacing.sm, vertical = 4.dp),
         )
         last != null -> Text(
-            text = "${fmtW(last.weightKg)}×${last.reps}",
+            text = weightRepsCompactText(last.weightKg, last.reps),
             style = FlowtimerTypography.smallLabel,
             color = FlowtimerColors.InkMuted,
         )
@@ -376,7 +384,7 @@ private fun CreateExerciseDialog(
                                 .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.sm),
                         ) {
                             Text(
-                                text = option,
+                                text = muscleLabel(option),
                                 style = FlowtimerTypography.caption,
                                 color = if (isSelected) FlowtimerColors.AccentLime else FlowtimerColors.TextPrimary,
                             )

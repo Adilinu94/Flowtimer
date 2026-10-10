@@ -2,6 +2,9 @@ package com.flowtimer.app.ui.history
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,9 +32,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,11 +47,15 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flowtimer.app.FlowtimerApp
 import com.flowtimer.app.R
 import com.flowtimer.app.data.db.SessionWithSets
+import com.flowtimer.app.domain.AppDateFormats
+import com.flowtimer.app.domain.SessionItem
 import com.flowtimer.app.domain.fmtClock
 import com.flowtimer.app.domain.fmtW
 import com.flowtimer.app.domain.targetPct
 import com.flowtimer.app.ui.dashboard.DashboardSection
 import com.flowtimer.app.ui.components.FlowtimerCard
+import com.flowtimer.app.ui.components.muscleLabel
+import com.flowtimer.app.ui.components.weightRepsText
 import com.flowtimer.app.ui.theme.FlowtimerAlpha
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerMotion
@@ -53,11 +65,9 @@ import com.flowtimer.app.ui.theme.FlowtimerSpacing
 import com.flowtimer.app.ui.theme.FlowtimerTypography
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
-private val HISTORY_DATE = DateTimeFormatter.ofPattern("EEE, dd. MMM · HH:mm")
-private val PR_DATE = DateTimeFormatter.ofPattern("dd. MMM yyyy")
+
 
 /**
  * Verlauf tab (07, extended in Phase 14): dashboard header (weekly ring +
@@ -66,25 +76,40 @@ private val PR_DATE = DateTimeFormatter.ofPattern("dd. MMM yyyy")
  * with confirmation.
  */
 @Composable
-fun HistoryScreen() {
+fun HistoryScreen(
+    onStartSession: (List<SessionItem>, String) -> Unit = { _, _ -> },
+) {
     val app = LocalContext.current.applicationContext as FlowtimerApp
     val viewModel: HistoryViewModel = viewModel {
         HistoryViewModel(app.timerPreferences, app.database)
     }
     val sessions by viewModel.sessions.collectAsStateWithLifecycle()
+    val listState by viewModel.listState.collectAsStateWithLifecycle()
     val weeklyGoal by viewModel.weeklyGoal.collectAsStateWithLifecycle()
     val prs by viewModel.prs.collectAsStateWithLifecycle()
     val targets by viewModel.targets.collectAsStateWithLifecycle()
+    val dashboard by viewModel.dashboard.collectAsStateWithLifecycle()
 
     var detailSessionId by remember { mutableStateOf<String?>(null) }
     var deleteCandidate by remember { mutableStateOf<SessionWithSets?>(null) }
     var deleteTargetCandidate by remember { mutableStateOf<TargetEntry?>(null) }
+    var query by remember { mutableStateOf("") }
+    var period by remember { mutableStateOf(HistoryPeriod.All) }
 
     val zone = remember { ZoneId.systemDefault() }
 
     val detailId = detailSessionId
     if (detailId != null) {
-        SessionDetailScreen(sessionId = detailId, onBack = { detailSessionId = null })
+        SessionDetailScreen(
+            sessionId = detailId,
+            onBack = { detailSessionId = null },
+            onRepeat = { items, name ->
+                // Leave the detail route before the stage opens; otherwise the
+                // history screen would still be the top route behind it.
+                detailSessionId = null
+                onStartSession(items, name)
+            },
+        )
         return
     }
 
@@ -147,49 +172,205 @@ fun HistoryScreen() {
         return
     }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = FlowtimerSpacing.lg),
-        verticalArrangement = Arrangement.spacedBy(FlowtimerSpacing.md),
-    ) {
-        item {
-            DashboardSection(
-                sessions = sessions,
-                weeklyGoal = weeklyGoal,
-                onWeeklyGoalSelected = viewModel::setWeeklyGoal,
-                modifier = Modifier.padding(top = FlowtimerSpacing.base, bottom = FlowtimerSpacing.md),
-            )
-        }
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Dashboard + PRs + targets scroll with the list, but the search and
+        // filter row sits above it so it stays reachable once the history is
+        // long (V4 §3.3).
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = FlowtimerSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(FlowtimerSpacing.md),
+        ) {
+            item {
+                DashboardSection(
+                    data = dashboard,
+                    weeklyGoal = weeklyGoal,
+                    onWeeklyGoalSelected = viewModel::setWeeklyGoal,
+                    modifier = Modifier.padding(top = FlowtimerSpacing.base, bottom = FlowtimerSpacing.md),
+                )
+            }
 
-        if (prs.isNotEmpty()) {
-            item { SectionHeader(stringResource(R.string.history_pr_header)) }
-            items(prs, key = { it.exerciseId }) { entry ->
-                PrCard(entry = entry, zone = zone)
+            if (prs.isNotEmpty()) {
+                item { SectionHeader(stringResource(R.string.history_pr_header)) }
+                items(prs, key = { it.exerciseId }) { entry ->
+                    PrCard(entry = entry, zone = zone)
+                }
+            }
+
+            if (targets.isNotEmpty()) {
+                item { SectionHeader(stringResource(R.string.history_targets_header)) }
+                items(targets, key = { it.target.id }) { entry ->
+                    TargetCard(entry = entry, onDelete = { deleteTargetCandidate = entry })
+                }
+            }
+
+            if (sessions.isNotEmpty()) {
+                item { SectionHeader(stringResource(R.string.history_list_header)) }
+                item {
+                    HistoryFilterBar(
+                        query = query,
+                        onQueryChange = {
+                            query = it
+                            viewModel.setQuery(it)
+                        },
+                        period = period,
+                        onPeriodChange = {
+                            period = it
+                            viewModel.setPeriod(it)
+                        },
+                    )
+                }
+
+                if (listState.matched == 0) {
+                    item { NoMatches() }
+                }
+
+                // Sticky month headers: the aggregation the list needs already
+                // existed, it was just never surfaced as structure.
+                listState.groups.forEach { group ->
+                    stickyHeader(key = "month-${group.label}") {
+                        MonthHeader(group.label)
+                    }
+                    items(group.sessions, key = { it.session.id }) { entry ->
+                        SessionCard(
+                            entry = entry,
+                            zone = zone,
+                            onClick = { detailSessionId = entry.session.id },
+                            onLongPress = { deleteCandidate = entry },
+                        )
+                    }
+                }
+            }
+
+            item { Spacer(modifier = Modifier.height(FlowtimerSpacing.xl)) }
+        }
+    }
+}
+
+/**
+ * Free-text search over workout and exercise names plus the time window
+ * (V4 §3.3). Both feed [HistoryViewModel.listState], so the filtering happens
+ * once per change off the main thread instead of per recomposition.
+ */
+@Composable
+private fun HistoryFilterBar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    period: HistoryPeriod,
+    onPeriodChange: (HistoryPeriod) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(FlowtimerSpacing.sm)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(FlowtimerColors.CardSurface, FlowtimerRadius.pill)
+                .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.md),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_search),
+                    contentDescription = null,
+                    tint = FlowtimerColors.InkMuted,
+                    modifier = Modifier.size(FlowtimerSize.iconSm),
+                )
+                Spacer(Modifier.width(FlowtimerSpacing.sm))
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    singleLine = true,
+                    textStyle = FlowtimerTypography.body.copy(color = FlowtimerColors.TextPrimary),
+                    modifier = Modifier.weight(1f),
+                    decorationBox = { inner ->
+                        if (query.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.history_search_hint),
+                                style = FlowtimerTypography.body,
+                                color = FlowtimerColors.InkMuted,
+                            )
+                        }
+                        inner()
+                    },
+                )
+                if (query.isNotEmpty()) {
+                    IconButton(
+                        onClick = { onQueryChange("") },
+                        modifier = Modifier.size(FlowtimerSize.touchTarget),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_close),
+                            contentDescription = stringResource(R.string.history_search_clear),
+                            tint = FlowtimerColors.InkMuted,
+                            modifier = Modifier.size(FlowtimerSize.iconSm),
+                        )
+                    }
+                }
             }
         }
 
-        if (targets.isNotEmpty()) {
-            item { SectionHeader(stringResource(R.string.history_targets_header)) }
-            items(targets, key = { it.target.id }) { entry ->
-                TargetCard(entry = entry, onDelete = { deleteTargetCandidate = entry })
-            }
-        }
-
-        if (sessions.isNotEmpty()) {
-            item { SectionHeader(stringResource(R.string.history_list_header)) }
-            items(sessions, key = { it.session.id }) { entry ->
-                SessionCard(
-                    entry = entry,
-                    zone = zone,
-                    onClick = { detailSessionId = entry.session.id },
-                    onDelete = { deleteCandidate = entry },
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(FlowtimerSpacing.sm),
+        ) {
+            HistoryPeriod.entries.forEach { option ->
+                PeriodChip(
+                    label = stringResource(option.labelRes()),
+                    selected = option == period,
+                    onClick = { onPeriodChange(option) },
                 )
             }
         }
-
-        item { Spacer(modifier = Modifier.height(FlowtimerSpacing.xl)) }
     }
+}
+
+private fun HistoryPeriod.labelRes(): Int = when (this) {
+    HistoryPeriod.ThirtyDays -> R.string.history_period_30_days
+    HistoryPeriod.ThreeMonths -> R.string.history_period_3_months
+    HistoryPeriod.OneYear -> R.string.history_period_year
+    HistoryPeriod.All -> R.string.history_period_all
+}
+
+@Composable
+private fun PeriodChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    Text(
+        text = label,
+        style = FlowtimerTypography.caption,
+        color = if (selected) FlowtimerColors.AccentLime else FlowtimerColors.TextPrimary,
+        modifier = Modifier
+            .clip(FlowtimerRadius.pill)
+            .background(
+                if (selected) FlowtimerColors.ContrastSurface else FlowtimerColors.BlueWhite,
+            )
+            .clickable(onClick = onClick)
+            // 48 dp minimum: the chips were 32 dp of text with a pill around
+            // them, below the accessibility floor.
+            .heightIn(min = FlowtimerSize.touchTarget)
+            .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.sm),
+    )
+}
+
+/** Month headline of a session group; sticks while its month is on screen. */
+@Composable
+private fun MonthHeader(label: String) {
+    Text(
+        text = label,
+        style = FlowtimerTypography.smallLabel,
+        color = FlowtimerColors.InkMuted,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(FlowtimerColors.ScaffoldBackground)
+            .padding(vertical = FlowtimerSpacing.sm),
+    )
+}
+
+@Composable
+private fun NoMatches() {
+    Text(
+        text = stringResource(R.string.history_no_matches),
+        style = FlowtimerTypography.body,
+        color = FlowtimerColors.InkMuted,
+        modifier = Modifier.fillMaxWidth().padding(FlowtimerSpacing.base),
+    )
 }
 
 @Composable
@@ -204,7 +385,8 @@ private fun SectionHeader(text: String) {
 
 @Composable
 private fun PrCard(entry: PrEntry, zone: ZoneId) {
-    val date = Instant.ofEpochMilli(entry.best.dateMs).atZone(zone).format(PR_DATE)
+    val date = Instant.ofEpochMilli(entry.best.dateMs).atZone(zone)
+        .format(AppDateFormats.current().shortDate)
     FlowtimerCard(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(
@@ -222,14 +404,14 @@ private fun PrCard(entry: PrEntry, zone: ZoneId) {
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = stringResource(R.string.history_pr_sub, entry.muscle, date),
+                    text = stringResource(R.string.history_pr_sub, muscleLabel(entry.muscle), date),
                     style = FlowtimerTypography.caption,
                     color = FlowtimerColors.InkMuted,
                 )
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = "${fmtW(entry.best.weightKg)} kg × ${entry.best.reps}",
+                    text = weightRepsText(entry.best.weightKg, entry.best.reps),
                     style = FlowtimerTypography.bodyLarge,
                     color = FlowtimerColors.TextPrimary,
                 )
@@ -308,8 +490,10 @@ private fun SessionCard(
     entry: SessionWithSets,
     zone: ZoneId,
     onClick: () -> Unit,
-    onDelete: () -> Unit,
+    onLongPress: () -> Unit,
 ) {
+    val deleteActionLabel = stringResource(R.string.history_delete)
+    val deleteActionLabelTip = stringResource(R.string.history_delete_hint)
     val started = Instant.ofEpochMilli(entry.session.dateMs).atZone(zone)
     val durationSec = ((entry.session.endedAt ?: entry.session.dateMs) - entry.session.dateMs) / 1000L
     val avgRest = entry.sets
@@ -320,42 +504,43 @@ private fun SessionCard(
         ?.roundToInt()
         ?: 0
 
+    // V4 §3.3: the delete button used to sit inside this card, i.e. the only
+    // irreversible action of the screen was directly next to the surface the
+    // thumb aims at anyway. It is now a long press, which reveals the same
+    // confirmation dialog from a gesture nobody performs by accident.
     FlowtimerCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { onLongClick(label = deleteActionLabel) { onLongPress(); true } },
         onClick = onClick,
+        onLongClick = onLongPress,
         contentPadding = PaddingValues(
-            start = FlowtimerSpacing.base,
-            end = FlowtimerSpacing.sm,
-            top = FlowtimerSpacing.md,
-            bottom = FlowtimerSpacing.md,
+            horizontal = FlowtimerSpacing.base,
+            vertical = FlowtimerSpacing.md,
         ),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = started.format(HISTORY_DATE),
-                    style = FlowtimerTypography.bodyLarge,
-                    color = FlowtimerColors.TextPrimary,
-                )
-                Text(
-                    text = stringResource(
-                        R.string.history_card_line,
-                        entry.sets.size,
-                        fmtClock(durationSec.toInt()),
-                        avgRest,
-                    ),
-                    style = FlowtimerTypography.caption,
-                    color = FlowtimerColors.InkMuted,
-                )
-            }
-            IconButton(onClick = onDelete) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_delete),
-                    contentDescription = stringResource(R.string.history_delete),
-                    tint = FlowtimerColors.InkMuted,
-                    modifier = Modifier.size(FlowtimerSize.iconMd),
-                )
-            }
+        Column {
+            Text(
+                text = started.format(AppDateFormats.current().dateTime),
+                style = FlowtimerTypography.bodyLarge,
+                color = FlowtimerColors.TextPrimary,
+            )
+            Text(
+                text = stringResource(
+                    R.string.history_card_line,
+                    pluralStringResource(R.plurals.history_set_count, entry.sets.size, entry.sets.size),
+                    fmtClock(durationSec.toInt()),
+                    avgRest,
+                ),
+                style = FlowtimerTypography.caption,
+                color = FlowtimerColors.InkMuted,
+            )
+            Text(
+                text = deleteActionLabelTip,
+                style = FlowtimerTypography.smallLabel,
+                color = FlowtimerColors.InkMuted,
+                modifier = Modifier.padding(top = FlowtimerSpacing.xs),
+            )
         }
     }
 }

@@ -6,11 +6,13 @@ import android.util.Log
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import com.flowtimer.app.data.LaunchTheme
 import com.flowtimer.app.data.SoundStore
 import com.flowtimer.app.data.TimerPreferences
 import com.flowtimer.app.data.db.DebugDump
 import com.flowtimer.app.data.db.FlowtimerDatabase
 import com.flowtimer.app.data.recording.SessionRecorder
+import com.flowtimer.app.data.recording.TrainingDataWiped
 import com.flowtimer.app.service.MotionDetector
 import com.flowtimer.app.service.RestFeedback
 import com.flowtimer.app.service.TimerEngine
@@ -55,6 +57,9 @@ class FlowtimerApp : Application() {
 
     /** Dark mode toggle (Settings) — persisted off the UI thread. */
     fun setDarkMode(enabled: Boolean) {
+        // Mirror synchronously for the NEXT launch's window background, then
+        // persist. The mirror is what MainActivity can read before Compose (V4 §3.5).
+        LaunchTheme.setDark(this, enabled)
         appScope.launch {
             timerPreferences.saveDarkMode(enabled)
         }
@@ -74,7 +79,16 @@ class FlowtimerApp : Application() {
      */
     fun deleteAllTrainingData() {
         appScope.launch {
-            database.clearAllTables()
+            // Strictly ordered through the engine's recording channel:
+            // endSession() first (it emits SessionEnded if a session is still
+            // live), then the wipe. The wipe also clears the recorder's open
+            // session id — wiping the tables alone left SessionRecorder
+            // pointing at a row that no longer existed, so every later set
+            // insert failed on the foreign key and the failure disappeared in
+            // the recorder's catch. The DB write itself stays in the
+            // recorder, the single writer (05-02).
+            timerEngine.endSession()
+            timerEngine.emitTrainingEvent(TrainingDataWiped(timestamp = System.currentTimeMillis()))
             // The persisted plan draft references exercises; reset it too.
             timerPreferences.savePlanDraft("", "")
         }
@@ -136,6 +150,18 @@ class FlowtimerApp : Application() {
                 SoundStore.cleanup(this@FlowtimerApp, timerPreferences.soundUri.first())
             } catch (_: Throwable) {
                 // Best-effort; a cleanup failure must never block the app.
+            }
+        }
+
+        // V4 §3.5: seed the synchronous launch-theme mirror from the
+        // authoritative DataStore value. This is what corrects a user who
+        // switched to light mode before the mirror existed, and what keeps the
+        // mirror honest if it ever drifts.
+        appScope.launch {
+            try {
+                LaunchTheme.seed(this@FlowtimerApp, timerPreferences.darkMode.first())
+            } catch (_: Throwable) {
+                // Best-effort: the mirror's own default (dark) is the app default.
             }
         }
 

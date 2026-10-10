@@ -1,0 +1,400 @@
+<resources>
+    <string name="app_name">Flowtimer</string>
+    <string name="notification_channel_name">Rest-Timer</string>
+    <string name="notification_channel_desc">Countdown während des Workouts</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_start">Start</string>
+    <string name="action_skip">Skip</string>
+    <string name="action_next_set">Nächster Satz</string>
+    <!--
+      Notification-Volltexte. Sie standen als "Pausiert · …" direkt im
+      TimerNotificationBuilder und waren damit der einzige nutzersichtbare Text
+      außerhalb von strings.xml (V4 §2.4).
+    -->
+    <string name="notification_paused">Pausiert · %1$s</string>
+    <string name="notification_overtime">+%1$s</string>
+    <!-- Text der Fortschritts-Notification (Android 16 Live Update) -->
+    <string name="notification_remaining">Noch %1$s</string>
+    <!--
+      Der eine Weg, einen geloggten Satz zu schreiben (V4 §2.4).
+      "… kg × …" stand an sechs Stellen inline im Code — mit der Einheit als
+      Literal, also nicht übersetzbar (lb-Märkte) und mit sechs Gelegenheiten
+      auseinanderzulaufen.
+    -->
+    <string name="format_weight_reps">%1$s kg × %2$d</string>
+    <!-- Kompaktform für enge Listen-Badges (ohne Einheit, wie im Design). -->
+    <string name="format_weight_reps_compact">%1$s×%2$d</string>
+    <string name="sound_system">System-Sound</string>
+    <string name="sound_custom">Eigene Datei</string>
+    <string name="sound_picker_title">Flowtimer Signalton</string>
+    <string name="set_in_progress">Set läuft</string>
+    <string name="back">Zurück</string>
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_sound">Sound</string>
+    <string name="settings_sensitivity">Bewegungserkennung</string>
+    <string name="settings_sensitivity_hint">Wie leicht Flowtimer eine Bewegung als Aufheben wertet.</string>
+    <string name="sensitivity_low">Niedrig</string>
+    <string name="sensitivity_mid">Mittel</string>
+    <string name="sensitivity_high">Hoch</string>
+    <string name="sensitivity_low_hint">Niedrig — löst am seltensten versehentlich aus. Empfohlen.</string>
+    <string name="sensitivity_mid_hint">Mittel — reagiert schneller, gelegentlich auch auf Erschütterungen.</string>
+    <string name="sensitivity_high_hint">Hoch — reagiert sofort, auch auf Vibrationen der Umgebung.</string>
+    <!--
+      Mindest-Satzdauer: war bis V4 §2.3 komplett implementiert (DataStore-Key,
+      Engine-Mirror, Konsument in MotionDetector) — nur die Einstellung, die sie
+      setzt, fehlte. Sie ist die einzige Stellschraube gegen Fehlauslösungen.
+    -->
+    <string name="settings_min_set_duration">Mindest-Satzdauer</string>
+    <string name="settings_min_set_duration_hint">Kürzere Bewegungen werden als Fehlauslösung verworfen — schützt davor, dass ein kurzes Anfassen des Handys einen Satz startet.</string>
+    <string name="settings_min_set_duration_off">Aus</string>
+    <string name="settings_min_set_duration_seconds">%1$d s</string>
+    <!--
+      V4 §2.4: diese vier waren einfache Strings mit „%1$d Sekunden", also für
+      jede Zahl dieselbe Wortform („1 Sekunden"). Als plurals ist Singular und
+      Plural korrekt — und für eine a11y-Ansage ist das keine Kosmetik.
+    -->
+    <plurals name="settings_min_set_duration_state">
+        <item quantity="one">%1$d Sekunde</item>
+        <item quantity="other">%1$d Sekunden</item>
+    </plurals>
+    <!-- "Prozent" ist in beiden Sprachen invariant, bleibt aber ein plural,
+         damit die Zahl nicht als Text ohne Pluralbehandlung dasteht. -->
+    <plurals name="settings_volume_state">
+        <item quantity="one">%1$d Prozent</item>
+        <item quantity="other">%1$d Prozent</item>
+    </plurals>
+    <plurals name="settings_vibration_state">
+        <item quantity="one">%1$d Millisekunde</item>
+        <item quantity="other">%1$d Millisekunden</item>
+    </plurals>
+    <string name="settings_toggle_on">An</string>
+    <string name="settings_toggle_off">Aus</string>
+    <string name="settings_sound_active">Aktiv: %1$s</string>
+    <string name="settings_sound_default">Standardton</string>
+    <string name="settings_sound_custom_active">Eigene Datei</string>
+    <string name="settings_delete_scope">Betrifft: %1$s und %2$s. Das lässt sich nicht rückgängig machen.</string>
+    <plurals name="settings_delete_exercises">
+        <item quantity="one">%1$d Übung</item>
+        <item quantity="other">%1$d Übungen</item>
+    </plurals>
+    <plurals name="settings_delete_sessions">
+        <item quantity="one">%1$d Session</item>
+        <item quantity="other">%1$d Sessions</item>
+    </plurals>
+    <string name="set_counter">Set %1$d · %2$d s</string>
+    <string name="tab_home">Heute</string>
+    <string name="tab_build">Bauen</string>
+    <string name="tab_progress">Fortschritt</string>
+    <string name="history_empty_title">Noch keine Sessions</string>
+    <string name="history_empty_body">Starte dein erstes Training über eine Übung — Sätze, Sessions und Fortschritte erscheinen dann hier.</string>
+    <string name="summary_duration">Dauer</string>
+    <string name="summary_sets">Sätze</string>
+    <string name="summary_done">Fertig</string>
+    <string name="summary_trigger_sensor">Sensor</string>
+    <string name="summary_trigger_manual">Manuell</string>
+    <string name="summary_overtime_badge">+%1$d s</string>
+    <string name="dashboard_week_goal">Wochenziel</string>
+    <string name="dashboard_empty_stats">Starte eine Session — deine Statistiken erscheinen nach dem ersten Workout.</string>
+    <!-- V2.1 M6: Verlauf-Metrics (design/V2.1-STAGE-MOTION-REDESIGN.md Teil F1) -->
+    <string name="dashboard_streak_day">Tag</string>
+    <string name="dashboard_streak_days">Tage</string>
+    <string name="dashboard_best_streak">Beste: %1$d</string>
+    <string name="dashboard_row_workouts">Workouts gesamt</string>
+    <string name="dashboard_row_avg_rest">Ø Pause</string>
+    <string name="dashboard_row_volume">Volumen gesamt</string>
+    <string name="dashboard_row_avg_duration">Ø Dauer</string>
+    <string name="dashboard_row_overtime">Überzeit</string>
+    <string name="dashboard_weeks_8">Wochen 8</string>
+    <plurals name="dashboard_week_sessions_a11y">
+        <item quantity="one">%1$d Session diese Woche</item>
+        <item quantity="other">%1$d Sessions diese Woche</item>
+    </plurals>
+    <string name="dashboard_weekday_session_a11y">%1$s · Session</string>
+    <!-- Zwei Zählwerte in einem Satz: das Muster trägt nur die Verweise, die
+         Zahlwörter kommen als fertige Plural-Strings herein. -->
+    <string name="dashboard_streak_a11y">Streak: %1$s, beste Serie %2$s</string>
+    <plurals name="dashboard_streak_days">
+        <item quantity="one">%1$d Tag</item>
+        <item quantity="other">%1$d Tage</item>
+    </plurals>
+    <plurals name="dashboard_weekbar_a11y">
+        <item quantity="one">Woche ab %1$s: %2$d Session</item>
+        <item quantity="other">Woche ab %1$s: %2$d Sessions</item>
+    </plurals>
+    <!-- Home (Heute) — streak headline above the shared week strip -->
+    <plurals name="home_streak_days">
+        <item quantity="one">%1$d-Tag-Streak</item>
+        <item quantity="other">%1$d-Tage-Streak</item>
+    </plurals>
+    <string name="home_this_week">Diese Woche</string>
+    <!-- Home: Kopfzeile, Hero und Abschnittstitel (waren als deutsche Literale im Code) -->
+    <string name="home_greeting_morning">Guten Morgen</string>
+    <string name="home_greeting_day">Guten Tag</string>
+    <string name="home_greeting_evening">Guten Abend</string>
+    <string name="home_stat_workouts">Workouts</string>
+    <string name="home_stat_time">Zeit</string>
+    <string name="home_stat_volume">Volumen kg</string>
+    <string name="home_your_exercises">Deine Übungen</string>
+    <string name="home_all">Alle</string>
+    <string name="home_no_exercises">Noch keine Übungen — leg deine erste an.</string>
+    <string name="home_create_exercise">Übung anlegen</string>
+    <string name="home_by_muscle">Nach Muskelgruppe</string>
+    <string name="home_hero_label">HEUTE · BEREIT</string>
+    <string name="home_hero_free_training">Freies Training</string>
+    <string name="home_hero_subtitle">Wähle eine Übung und leg los</string>
+    <plurals name="home_exercise_count">
+        <item quantity="one">%1$d Übung</item>
+        <item quantity="other">%1$d Übungen</item>
+    </plurals>
+    <!-- Muskelgruppen: als stabile Schlüssel gespeichert, Anzeige von hier (V4 §2.4) -->
+    <string name="muscle_chest">Brust</string>
+    <string name="muscle_back">Rücken</string>
+    <string name="muscle_legs">Beine</string>
+    <string name="muscle_shoulders">Schultern</string>
+    <string name="muscle_arms">Arme</string>
+    <string name="muscle_core">Core</string>
+    <string name="muscle_glutes">Gesäß</string>
+    <string name="history_list_header">Sessions</string>
+    <string name="history_card_line">%1$s · %2$s · Ø %3$d s</string>
+    <plurals name="history_set_count">
+        <item quantity="one">%1$d Satz</item>
+        <item quantity="other">%1$d Sätze</item>
+    </plurals>
+    <!-- V4 §3.3: Suche, Zeitraum, Monatsgruppierung -->
+    <string name="history_search_hint">Workout oder Übung suchen…</string>
+    <string name="history_search_clear">Suche löschen</string>
+    <string name="history_no_matches">Keine Session passt zu diesen Filtern.</string>
+    <string name="history_period_30_days">30 Tage</string>
+    <string name="history_period_3_months">3 Monate</string>
+    <string name="history_period_year">Jahr</string>
+    <string name="history_period_all">Alles</string>
+    <string name="history_delete">Session löschen</string>
+    <string name="history_delete_hint">Zum Löschen lange drücken</string>
+    <string name="history_delete_title">Session löschen?</string>
+    <string name="history_delete_body">Die Session mit allen zugehörigen Sätzen wird dauerhaft entfernt.</string>
+    <string name="history_delete_confirm">Löschen</string>
+    <string name="history_delete_cancel">Abbrechen</string>
+    <!-- Phase 8: Onboarding -->
+    <string name="onboarding_skip">Überspringen</string>
+    <string name="onboarding_welcome_title">Willkommen bei Flowtimer</string>
+    <string name="onboarding_welcome_body">Dein Ruhe-Timer fürs Training – komplett ohne Tippen. Lege das Handy während des Satzes einfach neben dir ab.</string>
+    <string name="onboarding_set_title">Ablegen = Set</string>
+    <string name="onboarding_set_body">Liegt das Handy ruhig, erkennt Flowtimer dein Set und zählt still mit. Du musst nichts starten.</string>
+    <string name="onboarding_rest_title">Aufheben = Rest</string>
+    <string name="onboarding_rest_body">Hebst du das Handy wieder hoch, startet der Rest-Countdown automatisch – mit Sound und Vibration. Erlaube Benachrichtigungen, damit er auch bei gesperrtem Display durchkommt.</string>
+    <string name="onboarding_next">Weiter</string>
+    <string name="onboarding_start">Los geht\'s</string>
+    <!-- UAT-Fix-Runde -->
+    <string name="settings_rest_trigger">Rest-Start</string>
+    <string name="settings_rest_trigger_hint">Wann soll der Countdown starten? Manuell startet ihn nur über „Satz loggen“.</string>
+    <string name="settings_rest_pick_up">Aufheben</string>
+    <string name="settings_rest_put_down">Ablegen</string>
+    <string name="settings_rest_manual">Manuell</string>
+    <string name="settings_rest_manual_hint">Der Countdown startet nur, wenn du „Satz loggen“ tippst – Bewegung löst nichts aus, die Sensoren bleiben aus.</string>
+    <string name="settings_volume_value">Lautstärke: %1$d %%</string>
+    <string name="settings_volume_hint">Beim Loslassen hörst du den ausgewählten Ton in der eingestellten Lautstärke.</string>
+    <string name="settings_vibration">Vibration</string>
+    <string name="settings_vibration_value">Dauer: %1$d ms</string>
+    <string name="settings_vibration_hint">Beim Loslassen oder per Test-Button spürst du die Vibration direkt.</string>
+    <string name="settings_vibration_test">Vibration testen</string>
+    <string name="settings_sound_enabled">Alarm-Sound</string>
+    <string name="settings_sound_enabled_hint">Aus: nur Vibration, kein Ton.</string>
+    <string name="settings_duck_audio">Andere Audio-Apps leiser</string>
+    <string name="settings_duck_audio_hint">Beim Alarm werden laufende Musik/Apps kurz leiser gestellt.</string>
+    <string name="settings_appearance">Darstellung</string>
+    <string name="settings_dark_mode">Dark Mode</string>
+    <string name="settings_dark_mode_hint">Dunkle Oberfläche für schlechte Lichtverhältnisse.</string>
+    <!-- Phase 12: Übungsliste + Detail -->
+    <string name="tab_exercises">Übungen</string>
+    <string name="exercises_title">Übungen</string>
+    <string name="exercises_search_hint">Übung suchen…</string>
+    <string name="exercises_clear_search">Suche löschen</string>
+    <string name="exercises_empty">Keine Übungen gefunden</string>
+    <plurals name="exercise_pr_badge">
+        <item quantity="one">PR %1$s kg × %2$d Wdh</item>
+        <item quantity="other">PR %1$s kg × %2$d Wdh</item>
+    </plurals>
+    <string name="exercise_best">Bestleistung</string>
+    <string name="exercise_e1rm">e1RM %1$d kg</string>
+    <string name="exercise_last">Zuletzt: %1$s kg × %2$d</string>
+    <string name="exercise_no_logs">Noch keine Einträge — starte deinen ersten Satz.</string>
+    <!-- v2 custom exercises (create/delete) -->
+    <string name="exercise_create_title">Übung anlegen</string>
+    <string name="exercise_name_label">Name</string>
+    <string name="exercise_muscle_label">Muskelgruppe</string>
+    <string name="exercise_create_confirm">Anlegen</string>
+    <string name="exercise_create_cancel">Abbrechen</string>
+    <string name="exercise_delete">Übung löschen</string>
+    <string name="exercise_delete_title">Übung löschen?</string>
+    <string name="exercise_delete_body">„%1$s“ wird dauerhaft entfernt.</string>
+    <string name="exercise_delete_confirm">Löschen</string>
+    <string name="exercise_delete_cancel">Abbrechen</string>
+    <string name="exercises_empty_title">Noch keine Übungen</string>
+    <string name="exercises_empty_body">Lege deine erste Übung an – Name und Muskelgruppe genügen.</string>
+    <!-- Phase 13: Session -->
+    <string name="training_start">Training starten</string>
+    <string name="session_weight">Gewicht</string>
+    <string name="session_kg">kg</string>
+    <string name="session_reps">Wiederholungen</string>
+    <string name="session_reps_unit">Wdh</string>
+    <string name="session_log_set">Satz loggen</string>
+    <string name="session_sensor_ready">Sensor bereit</string>
+    <string name="session_sensor_watch">Ablegen zum Starten</string>
+    <string name="session_skip_rest">Rest überspringen</string>
+    <string name="session_add_set">Weiteren Satz hinzufügen</string>
+    <string name="session_volume">Volumen</string>
+    <string name="session_set_counter">Set %1$d / %2$d</string>
+    <string name="session_pr_live">PR %1$s kg</string>
+    <!-- V2.1 Stage & Motion: Rest-/Finish-Bühne -->
+    <string name="session_phase_rest">Rest</string>
+    <string name="session_phase_paused">Pausiert</string>
+    <string name="session_phase_over">Über</string>
+    <string name="session_nudge_minus">15 Sekunden abziehen</string>
+    <string name="session_nudge_plus">30 Sekunden dazugeben</string>
+    <string name="session_time_a11y_min_sec">%1$s %2$s</string>
+    <plurals name="session_time_minutes">
+        <item quantity="one">%1$d Minute</item>
+        <item quantity="other">%1$d Minuten</item>
+    </plurals>
+    <plurals name="session_time_a11y_sec">
+        <item quantity="one">%1$d Sekunde</item>
+        <item quantity="other">%1$d Sekunden</item>
+    </plurals>
+    <string name="session_time_a11y_over">%1$s über der Zielzeit</string>
+    <string name="session_set_a11y">Satz %1$d von %2$d, %3$s</string>
+    <plurals name="session_sets_done">
+        <item quantity="one">%1$d abgeschlossen</item>
+        <item quantity="other">%1$d abgeschlossen</item>
+    </plurals>
+    <string name="session_pr_card_label">Neuer Rekord</string>
+    <string name="session_done_subtitle">%1$s · %2$s</string>
+    <plurals name="summary_set_count">
+        <item quantity="one">%1$d Satz</item>
+        <item quantity="other">%1$d Sätze</item>
+    </plurals>
+    <!--
+      V4 §2.2: Pause/Resume auf der Bühne. Bis hierher gab es das nur als
+      Notification-Action — für „ich muss kurz weg“ der falsche Ort.
+    -->
+    <string name="session_pause">Pause anhalten</string>
+    <string name="session_resume">Weiterlaufen lassen</string>
+    <!--
+      V4 §3.1: Warnung, wenn der Hintergrund-Anker fehlt. Der Zustand existierte
+      im Engine (backgroundAnchorFailed), war aber nirgends sichtbar — der
+      Nutzer erfuhr nie, dass die Erkennung bei ausgeschaltetem Display nicht
+      mehr garantiert ist.
+    -->
+    <string name="session_anchor_warning">Hintergrund gestört — App offen lassen</string>
+    <!-- Erster Frame der Bühne, bevor der Prefill aus der DB da ist (§2.7). -->
+    <string name="session_loading">Training wird vorbereitet</string>
+    <!--
+      V4 §3.2: Dock der laufenden Session. Der Shell brauchte einen Zustand
+      „Session läuft, Bühne zu“; vorher beendete jedes Verlassen die Session.
+    -->
+    <string name="dock_resume_short">Weiter</string>
+    <string name="dock_end_short">Ende</string>
+    <string name="dock_end">Beenden</string>
+    <string name="dock_end_confirm_title">Training beenden?</string>
+    <string name="dock_end_confirm_text">„%1$s“ wird als abgeschlossen gespeichert. Das lässt sich nicht rückgängig machen.</string>
+    <string name="dock_resting">Pause läuft · %1$s</string>
+    <string name="dock_paused">Pausiert · %1$s</string>
+    <string name="dock_working">Bereit für den nächsten Satz</string>
+    <string name="dock_finished">Letzter Satz — Fertig antippen</string>
+    <string name="dock_a11y">Laufendes Training: %1$s, %2$s, %3$s</string>
+    <string-array name="session_done_headlines">
+        <item>Stark. Fertig.</item>
+        <item>Das sitzt.</item>
+        <item>Sätze im Sack.</item>
+        <item>Geschafft. Sauber.</item>
+    </string-array>
+    <!-- Phase 14: Verlauf/Progress -->
+    <string name="history_pr_header">Bestleistungen</string>
+    <string name="history_pr_sub">%1$s · %2$s</string>
+    <string name="history_targets_header">Ziele</string>
+    <string name="history_target_progress">%1$s kg → %2$s kg × %3$d</string>
+    <string name="history_target_delete">Ziel löschen</string>
+    <string name="target_delete_title">Ziel löschen?</string>
+    <string name="target_delete_body">Das Ziel für „%1$s“ wird entfernt.</string>
+    <string name="history_detail_prs">PRs</string>
+    <string name="history_detail_empty">Keine Sätze in dieser Session</string>
+    <string name="history_detail_unnamed_set">Satz %1$d</string>
+    <string name="history_detail_set_line">Set %1$d · Ziel %2$d s · Ist %3$d s · %4$s</string>
+    <string name="history_detail_pr">PR</string>
+    <string name="history_detail_repeat">Workout wiederholen</string>
+
+    <!-- Session-Notiz (v4 §3.4) -->
+    <string name="history_note_label">Notiz</string>
+    <string name="history_note_placeholder">Wie lief die Einheit?</string>
+    <string name="history_note_saved">Notiz gespeichert</string>
+
+    <!-- PR-Verlauf (Bestwert vor dieser Session → Bestwert heute) -->
+    <string name="history_pr_history_title">Gegen deinen Bestwert</string>
+    <string name="history_pr_history_line">%1$s → %2$s</string>
+    <string name="history_pr_history_first">erster Eintrag</string>
+    <string name="history_pr_history_new">neuer Bestwert</string>
+
+    <!-- Zwei-Pane-Layout auf großen Screens: rechte Spalte ohne Auswahl -->
+    <string name="detail_pane_placeholder">Links eine Übung auswählen</string>
+    <string name="target_create">Ziel setzen</string>
+    <string name="target_start">Start: %1$s kg</string>
+    <string name="target_kg_label">Zielgewicht (kg)</string>
+    <string name="target_reps_label">Zielwiederholungen</string>
+    <string name="target_create_confirm">Anlegen</string>
+    <string name="dialog_confirm">Übernehmen</string>
+    <!-- Phase 15: Builder -->
+    <string name="builder_title">Workout bauen</string>
+    <string name="builder_name_label">Workout-Name</string>
+    <string name="builder_name_hint">Name des Workouts (optional)</string>
+    <string name="builder_row_name">%1$d. %2$s</string>
+    <string name="builder_sets_label">Sätze:</string>
+    <string name="builder_sets_minus">Einen Satz weniger</string>
+    <string name="builder_sets_plus">Einen Satz mehr</string>
+    <string name="builder_move_up">Übung nach oben schieben</string>
+    <string name="builder_move_down">Übung nach unten schieben</string>
+    <string name="builder_remove">Aus dem Workout entfernen</string>
+    <string name="builder_add_exercise">Übung hinzufügen</string>
+    <string name="builder_empty_title">Noch keine Übung im Plan</string>
+    <string name="builder_empty_body">Stelle dein Workout zusammen — Reihenfolge und Satzanzahl legst du hier fest.</string>
+    <string name="builder_pick_title">Übungen auswählen</string>
+    <string name="builder_in_plan">Im Plan</string>
+    <string name="builder_not_in_plan">Nicht im Plan</string>
+    <string name="builder_pick_empty_library">Du hast noch keine Übungen. Leg im Tab „Übungen" deine erste an.</string>
+    <string name="builder_pick_no_matches">Keine Übung passt zu „%1$s".</string>
+    <string name="builder_done">Fertig</string>
+    <plurals name="builder_dropped_items">
+        <item quantity="one">1 Übung aus dem Plan wurde gelöscht und entfernt.</item>
+        <item quantity="other">%1$d Übungen aus dem Plan wurden gelöscht und entfernt.</item>
+    </plurals>
+    <plurals name="builder_exercise_count">
+        <item quantity="one">%1$d Übung</item>
+        <item quantity="other">%1$d Übungen</item>
+    </plurals>
+    <plurals name="builder_set_count">
+        <item quantity="one">%1$d Satz</item>
+        <item quantity="other">%1$d Sätze</item>
+    </plurals>
+    <string name="builder_summary">%1$s · %2$s</string>
+    <!-- Phase 15: Settings -->
+    <string name="settings_training">Training</string>
+    <string name="settings_auto_mode">Auto-Modus</string>
+    <string name="settings_auto_mode_hint">Handy aufheben = Satz loggen + Rest startet. Aus: alles per Buttons.</string>
+    <string name="settings_delete_data">Alle Daten löschen</string>
+    <string name="settings_data">Daten</string>
+    <string name="settings_delete_data_hint">Löscht alle Übungen, Sessions und Ziele endgültig.</string>
+    <!-- Sensor-Diagnose (Geräte-UAT): welcher Erkennungspfad hier läuft -->
+    <string name="settings_sensor_pipeline">Sensor-Diagnose</string>
+    <string name="settings_sensor_pipeline_trigger">Hardware-Trigger</string>
+    <string name="settings_sensor_pipeline_accel">Accelerometer</string>
+    <string name="settings_sensor_pipeline_idle">Keine Session aktiv — Erkennung ist aus.</string>
+    <string name="settings_sensor_pipeline_value">Ablegen: %1$s · Aufheben: %2$s</string>
+    <string name="settings_sensor_pipeline_fallback_hint">Accelerometer aktiv: Die Erkennung läuft permanent und hält die CPU wach — das kostet mehr Akku als die Hardware-Trigger.</string>
+    <string name="settings_delete_first">Wirklich löschen?</string>
+    <string name="settings_delete_second">Endgültig löschen</string>
+    <string name="settings_delete_cancel">Abbrechen</string>
+    <!-- V4 §3.6: Launcher-Shortcut + Quick-Settings-Kachel -->
+    <string name="shortcut_train_short">Trainieren</string>
+    <string name="shortcut_train_long">Training starten</string>
+    <string name="shortcut_settings_short">Einstellungen</string>
+    <string name="shortcut_settings_long">Einstellungen öffnen</string>
+    <string name="tile_train_label">Training</string>
+</resources>

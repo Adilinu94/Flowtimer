@@ -3,31 +3,35 @@ package com.flowtimer.app.service
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
+import com.flowtimer.app.data.RestTrigger
 import com.flowtimer.app.data.TimerPreferences
 import com.flowtimer.app.data.recording.SessionEnded
 import com.flowtimer.app.data.recording.SessionEvent
 import com.flowtimer.app.data.recording.SessionStarted
 import com.flowtimer.app.data.recording.SetCompleted
 import com.flowtimer.app.data.recording.TriggerSource
+import com.flowtimer.app.domain.RestTiming
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.ceil
-import kotlin.math.max
 
-class TimerEngine(private val context: Context) : MotionDetector.Listener {
+class TimerEngine(private val context: Context) : MotionDetector.Listener, RestControl {
 
     companion object {
         const val ACTION_START = "com.flowtimer.app.action.START"
@@ -46,24 +50,15 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
      * rest countdown, motion detection and the foreground-service/notification;
      * the controller owns exercise/weight/reps/PR and emits the write-ahead
      * recording itself via [emitTrainingEvent].
+     *
+     * The type lives in [RestControl] (V4 §2.8) so it can be faked in a test.
      */
-    interface TrainingListener {
-        /** Phone put down — auto-mode "Set läuft". */
-        fun onSetStarted()
-
-        /** A set completed: sensor pick-up (auto) or manual next-set. */
-        fun onSetCompleted(trigger: TriggerSource)
-
-        /** Rest skipped (notification "Nächster Satz"/"Skip" during rest). */
-        fun onSkipRest()
-    }
-
-    var trainingListener: TrainingListener? = null
+    override var trainingListener: TrainingListener? = null
 
     private val preferences = TimerPreferences(context)
 
     private val _state = MutableStateFlow(TimerState())
-    val state: StateFlow<TimerState> = _state.asStateFlow()
+    override val state: StateFlow<TimerState> = _state.asStateFlow()
 
     /** One-shot physical signals for the visible session stage. */
     private val _sensorSignals = MutableSharedFlow<SensorSignal>(
@@ -71,7 +66,7 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
         extraBufferCapacity = 8,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )
-    val sensorSignals: SharedFlow<SensorSignal> = _sensorSignals.asSharedFlow()
+    override val sensorSignals: SharedFlow<SensorSignal> = _sensorSignals.asSharedFlow()
 
     private val _soundUri = MutableStateFlow("")
     val soundUri: StateFlow<String> = _soundUri.asStateFlow()
@@ -84,10 +79,10 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
     private val _minSetDurationSec = MutableStateFlow(0)
     val minSetDurationSec: StateFlow<Int> = _minSetDurationSec.asStateFlow()
 
-    // Which motion event starts the rest countdown (UAT): false = pick-up
-    // (zero-tap default), true = put-down.
-    private val _restStartsOnPutDown = MutableStateFlow(false)
-    val restStartsOnPutDown: StateFlow<Boolean> = _restStartsOnPutDown.asStateFlow()
+    // Which event starts the rest countdown: pick-up (zero-tap default),
+    // put-down, or MANUAL (buttons only — sensors stay off, see startSession).
+    private val _restTrigger = MutableStateFlow(RestTrigger.PICK_UP)
+    override val restTrigger: StateFlow<RestTrigger> = _restTrigger.asStateFlow()
 
     // Chime volume 0..1 (UAT).
     private val _soundVolume = MutableStateFlow(1f)
@@ -111,25 +106,37 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
     // --- Session recording (05-02) -----------------------------------------
     // Emit-only event channel: the hooks below add NO behavior, they only
     // observe branch points and fire events. The single consumer is the
-    // SessionRecorder wired in FlowtimerApp. DROP_OLDEST keeps tryEmit
-    // non-blocking — a dropped event is preferable to a stalled core loop.
-    private val _sessionEvents = MutableSharedFlow<SessionEvent>(
-        replay = 0,
-        extraBufferCapacity = 16,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST,
-    )
-    val sessionEvents: SharedFlow<SessionEvent> = _sessionEvents.asSharedFlow()
+    // SessionRecorder wired in FlowtimerApp.
+    //
+    // An UNLIMITED channel (the same shape SessionRecorder already uses for its
+    // write queue), not a SharedFlow: events are rare, and the channel is the
+    // only truth path into the database. The previous
+    // SharedFlow(DROP_OLDEST, 16) silently discarded a SetCompleted when the
+    // buffer was momentarily full — i.e. a logged set vanished from the
+    // history. A channel also buffers events emitted before the single
+    // collector (wired in FlowtimerApp.onCreate) has subscribed, which the
+    // replay-less SharedFlow dropped on the floor.
+    private val sessionEventChannel = Channel<SessionEvent>(Channel.UNLIMITED)
+    val sessionEvents: Flow<SessionEvent> = sessionEventChannel.receiveAsFlow()
 
-    // Timestamps feeding SetCompleted fields. Wall clock (epoch ms) because
-    // they cross the persistence boundary (P-5-5); elapsedRealtime stays
-    // engine-internal.
-    private var lastSetStartedAt: Long? = null
-    private var lastRestStartedAt: Long? = null
-    private var lastRestTarget: Int = 0
+    // Timestamps feeding SetCompleted fields. Every value that crosses the
+    // persistence boundary is wall clock (epoch ms, P-5-5); the deltas that
+    // only serve the session in progress come from the monotonic clock, so a
+    // time-zone/DST jump or an NTP correction can no longer fabricate a
+    // multi-hour rest.
+    /**
+     * Rest/set bookkeeping (V4 §2.6). One shared value type instead of five
+     * loose fields: the same arithmetic also runs in SessionController, and
+     * having it twice meant fixing every change twice.
+     */
+    private val timing = RestTiming(
+        wallClockMs = { System.currentTimeMillis() },
+        elapsedMs = { SystemClock.elapsedRealtime() },
+    )
     private var suppressNextSetEmit = false
 
     private fun emit(event: SessionEvent) {
-        _sessionEvents.tryEmit(event)
+        sessionEventChannel.trySend(event)
     }
 
     init {
@@ -156,7 +163,18 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
             }
         }
         scope.launch {
-            preferences.restStartsOnPutDown.collect { _restStartsOnPutDown.value = it }
+            preferences.restTrigger.collect { mode ->
+                _restTrigger.value = mode
+                // Live switch (settings are reachable with a docked session):
+                // MANUAL needs no sensors at all, so stop them — no wake-ups,
+                // no wake lock, no battery cost. Switching back to a sensor
+                // mode re-arms them. start()/stop() are idempotent (running
+                // guard), so a redundant collect is a no-op.
+                if (_state.value.sessionActive) {
+                    if (mode == RestTrigger.MANUAL) motionDetector?.stop()
+                    else motionDetector?.start()
+                }
+            }
         }
         scope.launch {
             preferences.soundVolume.collect { _soundVolume.value = it.coerceIn(0f, 1f) }
@@ -179,9 +197,11 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
         }
     }
 
-    fun resume() {
+    override fun resume() {
         val current = _state.value
         if (current.phase == TimerPhase.Running) return
+        // V4 §2.2: closing the pause; the frozen stretch is added to the offset.
+        timing.onResumed()
         val remainingMs = current.remainingSeconds * 1000L
         _state.update {
             it.copy(
@@ -189,13 +209,23 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
                 overtimeSeconds = 0,
                 setInProgress = false,
                 targetEndElapsed = SystemClock.elapsedRealtime() + remainingMs,
+                // Legacy standalone flow: there is no exercise-bound rest, so
+                // the whole is whatever the countdown started from.
+                restTargetSeconds = if (it.restTargetSeconds > 0) {
+                    it.restTargetSeconds
+                } else {
+                    it.remainingSeconds.coerceAtLeast(1)
+                },
             )
         }
-        // 06-03: while the app is visible the tick runs in the engine scope
-        // alone — no service, no notification. The service (and its
-        // notification) only comes up when the app actually goes to the
-        // background with a live timer.
-        startServiceIfBackground(ACTION_START)
+        // V4 §1.2: anchor the service while the app is still visible.
+        // Android 17 only grants a foreground service while-in-use (WIU)
+        // capabilities — which the audio framework requires for playback and
+        // focus requests in the background — when it was started while the app
+        // was visible. Starting it in onAppBackgrounded() (as this used to)
+        // relies on the post-foreground grace period, and a service without WIU
+        // has its chime and ducking silently suppressed. See anchorService().
+        anchorService(ACTION_START)
         startTick()
     }
 
@@ -203,47 +233,58 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
     @Volatile
     internal var appInForeground: Boolean = true
 
+    /**
+     * Whether this engine has promoted [TimerService] to the foreground.
+     *
+     * Only our belief about the service; it is deliberately reset whenever the
+     * engine itself tears the service down. A stale `true` is harmless because
+     * TimerService only stops itself when nothing needs it (idle timeout).
+     */
+    @Volatile
+    private var serviceAnchored = false
+
+    /** True while the given state needs a foreground service to stay reliable. */
+    private fun needsService(state: TimerState): Boolean =
+        state.sessionActive || state.phase == TimerPhase.Running || state.phase == TimerPhase.Overtime
+
     /** Called by the app when the UI leaves the foreground. */
     fun onAppBackgrounded() {
         appInForeground = false
-        val state = _state.value
         // The service must also anchor a running SET, not just a running rest
         // countdown: while the phone lies on the bench the timer phase is Idle,
         // and without a foreground service sensor delivery is not guaranteed —
         // the pick-up trigger (the core value) could be missed. Any active
         // session therefore keeps the service alive.
-        val needsService = state.sessionActive ||
-            state.phase == TimerPhase.Running ||
-            state.phase == TimerPhase.Overtime
-        if (needsService) {
-            // Foreground-service start right after leaving the visible UI;
-            // guarded because some OEMs reject background FGS starts.
-            startServiceIfBackground(ACTION_START)
-        }
+        //
+        // This is now a backstop only: the normal path anchors the service
+        // earlier, while an activity is still visible (V4 §1.2).
+        if (needsService(_state.value)) anchorService(ACTION_START)
     }
 
     /** Called by the app when the UI returns to the foreground. */
     fun onAppForegrounded() {
         appInForeground = true
-        val state = _state.value
-        if (state.phase != TimerPhase.Idle || state.sessionActive) {
-            // Drop notification + service; the engine tick keeps running —
-            // startService on a stopped service is a harmless no-op cycle.
-            try {
-                context.startService(
-                    Intent(context, TimerService::class.java).setAction(ACTION_STOP),
-                )
-            } catch (_: IllegalStateException) {
-                // Extremely defensive: only reachable if called while the
-                // app were somehow backgrounded again mid-transition.
-            }
-        }
+        // The service is NOT dropped on re-entering the foreground any more.
+        // An FGS cannot survive being stopped and restarted around every
+        // background trip without losing its while-in-use capability, and the
+        // product promise is a timer that stays visible ("your rest timer lives
+        // where you can see it"). It is torn down by endSession(), by the
+        // engine when nothing is running, or by TimerService's idle timeout.
+        if (!needsService(_state.value)) stopService()
     }
 
-    private fun startServiceIfBackground(action: String) {
-        if (appInForeground) return
+    /**
+     * Promotes [TimerService] to the foreground. Called while an activity is
+     * visible so the service is granted while-in-use capabilities; the guard
+     * makes repeat calls free.
+     */
+    private fun anchorService(action: String) {
+        if (serviceAnchored) return
         try {
-            context.startForegroundService(Intent(context, TimerService::class.java).setAction(action))
+            context.startForegroundService(
+                Intent(context, TimerService::class.java).setAction(action),
+            )
+            serviceAnchored = true
             _backgroundAnchorFailed.value = false
         } catch (_: Exception) {
             // ForegroundServiceStartNotAllowedException on exotic OEMs: the
@@ -251,7 +292,31 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
             // is lost. Surfaced through backgroundAnchorFailed so the UI can
             // warn instead of failing silently (auto-detection may miss the
             // pick-up while the screen is off).
+            serviceAnchored = false
             _backgroundAnchorFailed.value = true
+        }
+    }
+
+    /**
+     * Told by [TimerService] when it has actually gone away (self-stop, idle
+     * timeout, ACTION_STOP). Without this the engine would believe a service
+     * was still anchored after the system tore it down and would skip the next
+     * necessary start — losing the background anchor for a later rest.
+     */
+    internal fun onServiceStopped() {
+        serviceAnchored = false
+    }
+
+    /** Tears the foreground service down via its own self-stop path. */
+    private fun stopService() {
+        serviceAnchored = false
+        try {
+            context.startService(
+                Intent(context, TimerService::class.java).setAction(ACTION_STOP),
+            )
+        } catch (_: IllegalStateException) {
+            // Extremely defensive: only reachable if called while the app were
+            // somehow backgrounded again mid-transition.
         }
     }
 
@@ -261,12 +326,14 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
      * detection is not reliable with the screen off — the UI shows a hint.
      */
     private val _backgroundAnchorFailed = MutableStateFlow(false)
-    val backgroundAnchorFailed: StateFlow<Boolean> = _backgroundAnchorFailed.asStateFlow()
+    override val backgroundAnchorFailed: StateFlow<Boolean> = _backgroundAnchorFailed.asStateFlow()
 
-    fun pause() {
+    override fun pause() {
         tickJob?.cancel()
         val current = _state.value
         if (current.phase != TimerPhase.Running) return
+        // V4 §2.2: a paused countdown must not appear in the history as rest.
+        timing.onPaused()
         _state.update {
             it.copy(
                 phase = TimerPhase.Paused,
@@ -285,6 +352,8 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
                 remainingSeconds = current.selectedPreset,
                 overtimeSeconds = 0,
                 targetEndElapsed = null,
+                restLabel = null,
+                restTargetSeconds = 0,
             )
         }
     }
@@ -322,8 +391,7 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
         }
         // Recording: with the incremented set a new rest begins.
         if (current.sessionActive) {
-            lastRestStartedAt = System.currentTimeMillis()
-            lastRestTarget = current.selectedPreset
+            timing.onRestStarted(current.selectedPreset)
         }
     }
 
@@ -367,10 +435,10 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
         _minSetDurationSec.value = clamped
     }
 
-    /** Selects which motion event starts the rest countdown (UAT) and persists it. */
-    fun selectRestStartsOnPutDown(value: Boolean) {
-        scope.launch { preferences.saveRestStartsOnPutDown(value) }
-        _restStartsOnPutDown.value = value
+    /** Selects which event starts the rest countdown (or MANUAL) and persists it. */
+    fun selectRestTrigger(mode: RestTrigger) {
+        scope.launch { preferences.saveRestTrigger(mode) }
+        _restTrigger.value = mode
     }
 
     /** Selects the chime volume 0..1 (UAT) and persists it. */
@@ -402,7 +470,7 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
     /** Marks the set as running (phone put down). See D-41. */
     fun onSetStarted() {
         // Recording: the set start timestamp feeds SetCompleted.
-        lastSetStartedAt = System.currentTimeMillis()
+        timing.onSetStarted()
         _state.update { it.copy(setInProgress = true) }
         trainingListener?.onSetStarted()
     }
@@ -433,11 +501,16 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
 
     override fun onPutDown() {
         _sensorSignals.tryEmit(SensorSignal.PutDown)
-        if (_restStartsOnPutDown.value) RestFeedback.sensorTrigger(context)
+        // MANUAL: motion never drives the cycle — the log button does. The
+        // early return also guards a stray queued event after a mid-session
+        // switch to MANUAL (the detector is stopped, but a signal may
+        // already be in flight).
+        if (_restTrigger.value == RestTrigger.MANUAL) return
+        if (_restTrigger.value == RestTrigger.PUT_DOWN) RestFeedback.sensorTrigger(context)
         // UAT: the roles of the two motion events simply swap when the rest
         // should start on put-down — symmetric to the zero-tap default, the
         // recording hooks keep firing at the same branch points.
-        if (_restStartsOnPutDown.value) {
+        if (_restTrigger.value == RestTrigger.PUT_DOWN) {
             onSetFinished()
         } else {
             onSetStarted()
@@ -446,8 +519,9 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
 
     override fun onPickUp() {
         _sensorSignals.tryEmit(SensorSignal.PickUp)
-        if (!_restStartsOnPutDown.value) RestFeedback.sensorTrigger(context)
-        if (_restStartsOnPutDown.value) {
+        if (_restTrigger.value == RestTrigger.MANUAL) return
+        if (_restTrigger.value == RestTrigger.PICK_UP) RestFeedback.sensorTrigger(context)
+        if (_restTrigger.value == RestTrigger.PUT_DOWN) {
             onSetStarted()
         } else {
             onSetFinished()
@@ -458,7 +532,7 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
      * Starts a workout session (D-38): activates motion detection. The rest timer
      * itself still starts manually or automatically on the first pick-up after a set.
      */
-    fun startSession() {
+    override fun startSession() {
         if (_state.value.sessionActive) return
         // Phase 13: a training controller emits its own SessionStarted (with
         // the workout name) via emitTrainingEvent — skip the legacy one.
@@ -467,14 +541,21 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
                 SessionStarted(
                     timestamp = System.currentTimeMillis(),
                     presetSeconds = _state.value.selectedPreset,
+                    monotonicMs = SystemClock.elapsedRealtime(),
                 ),
             )
         }
-        lastSetStartedAt = null
-        lastRestStartedAt = null
-        lastRestTarget = 0
+        timing.reset()
         _state.update { it.copy(sessionActive = true, setInProgress = false) }
-        motionDetector?.start()
+        // MANUAL sessions need no motion data at all — skipping the detector
+        // keeps the sensors (and the wake lock the fallback would claim)
+        // off for the whole session.
+        if (_restTrigger.value != RestTrigger.MANUAL) motionDetector?.start()
+        // V4 §1.2: a session is user-initiated and this runs with a visible
+        // activity, so this is the moment to claim while-in-use capabilities
+        // for the whole session — through the rest countdowns, which are where
+        // the chime has to fire while the screen is off.
+        anchorService(ACTION_START)
     }
 
     /**
@@ -482,13 +563,18 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
      * set counter to 1, overtime to 0 and the timer to Idle — no idle battery drain.
      * Idempotent: safe to call when no session is active.
      */
-    fun endSession() {
+    override fun endSession() {
         // Recording: FINALIZE before any state reset (P-5-3). endSession is
         // idempotent — the guard keeps a stray second call from finalizing
         // nothing; the recorder drops events without an open session anyway.
         // Phase 13: a training controller emits its own SessionEnded.
         if (_state.value.sessionActive && trainingListener == null) {
-            emit(SessionEnded(timestamp = System.currentTimeMillis()))
+            emit(
+                SessionEnded(
+                    timestamp = System.currentTimeMillis(),
+                    monotonicMs = SystemClock.elapsedRealtime(),
+                ),
+            )
         }
         motionDetector?.stop()
         tickJob?.cancel()
@@ -502,6 +588,7 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
                 remainingSeconds = it.selectedPreset,
                 targetEndElapsed = null,
                 restLabel = null,
+                restTargetSeconds = 0,
             )
         }
         // D-38: stop the foreground service via its self-stop path. A direct
@@ -510,18 +597,41 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
         // stopForeground + stopSelf, the same path the notification stop
         // button uses. Plain startService is safe here: endSession is only
         // invoked from the UI (app in foreground).
-        context.startService(
-            Intent(context, TimerService::class.java).setAction(ACTION_STOP),
-        )
+        stopService()
     }
+
+    /**
+     * Which sensor pipeline is live, mirrored from the detector so consumers
+     * (TimerService's wake-lock decision, the settings diagnostics row) can
+     * observe it as part of the engine state without reaching into the
+     * detector.
+     */
+    private val _sensorPipeline = MutableStateFlow(MotionDetector.SensorPipeline.OFF)
+    val sensorPipeline: StateFlow<MotionDetector.SensorPipeline> = _sensorPipeline.asStateFlow()
 
     /** Sensor pipeline controlled by the session flow; wired from FlowtimerApp. */
     internal var motionDetector: MotionDetector? = null
+        set(value) {
+            field = value
+            if (value == null) {
+                _sensorPipeline.value = MotionDetector.SensorPipeline.OFF
+            } else {
+                // Mirror instead of delegating: a state reader must not swap the
+                // flow instance it is collecting when the pipeline changes.
+                scope.launch { value.pipeline.collect { _sensorPipeline.value = it } }
+            }
+        }
 
-    fun stop() {
+    override fun stop() {
         tickJob?.cancel()
         _state.update {
-            it.copy(phase = TimerPhase.Idle, overtimeSeconds = 0, targetEndElapsed = null, restLabel = null)
+            it.copy(
+                phase = TimerPhase.Idle,
+                overtimeSeconds = 0,
+                targetEndElapsed = null,
+                restLabel = null,
+                restTargetSeconds = 0,
+            )
         }
     }
 
@@ -531,7 +641,7 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
      * rest runs. The engine's own tick + background service/notification path
      * is reused unchanged.
      */
-    fun startRest(seconds: Int, label: String? = null) {
+    override fun startRest(seconds: Int, label: String?) {
         tickJob?.cancel()
         _state.update {
             it.copy(
@@ -543,8 +653,11 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
                 // per-exercise rest value.
                 targetEndElapsed = null,
                 restLabel = label,
+                // V4 §3.7: the progress notification draws elapsed/total.
+                restTargetSeconds = seconds,
             )
         }
+        timing.onRestStarted(seconds)
         resume()
     }
 
@@ -554,7 +667,7 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
      * FlowtimerApp, so training events reach the recorder identically to the
      * legacy flow.
      */
-    fun emitTrainingEvent(event: SessionEvent) {
+    override fun emitTrainingEvent(event: SessionEvent) {
         emit(event)
     }
 
@@ -569,35 +682,15 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener {
      */
     private fun emitSetCompleted(trigger: TriggerSource) {
         val state = _state.value
-        val setStartedAt = lastSetStartedAt
-        val restStartedAt = lastRestStartedAt
-        val restActualSeconds = when (trigger) {
-            TriggerSource.SENSOR ->
-                if (setStartedAt != null && restStartedAt != null) {
-                    ((setStartedAt - restStartedAt) / 1000L).toInt()
-                } else {
-                    0
-                }
-
-            TriggerSource.MANUAL ->
-                if (restStartedAt != null) {
-                    ((System.currentTimeMillis() - restStartedAt) / 1000L).toInt()
-                } else {
-                    0
-                }
-        }
-        _sessionEvents.tryEmit(
+        val snapshot = timing.snapshot(fromSensor = trigger == TriggerSource.SENSOR)
+        emit(
             SetCompleted(
                 timestamp = System.currentTimeMillis(),
                 setIndex = state.currentSet,
-                setStartedAt = when {
-                    trigger == TriggerSource.SENSOR && setStartedAt != null -> setStartedAt
-                    restStartedAt != null -> restStartedAt
-                    else -> System.currentTimeMillis()
-                },
-                restTargetSeconds = lastRestTarget,
-                restActualSeconds = restActualSeconds,
-                overtimeSeconds = max(0, restActualSeconds - lastRestTarget),
+                setStartedAt = snapshot.setStartedAt,
+                restTargetSeconds = snapshot.restTargetSeconds,
+                restActualSeconds = snapshot.restActualSeconds,
+                overtimeSeconds = snapshot.overtimeSeconds,
                 trigger = trigger,
             ),
         )

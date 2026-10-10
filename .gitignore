@@ -14,6 +14,11 @@ graphify-out/
 .planning/graphs/
 .planning/.media-cache/
 
+# Satoshi-Fontquelle (Indian Type Foundry / Fontshare) — User-Asset, kein
+# Build-Input: gebündelt werden die 4 Schnitte in app/src/main/res/font/.
+# Der Ordner liegt bewusst unversioniert im Repo-Root (D-46/04-01-SUMMARY).
+satoshi/
+
 # CommandCode: lokale Session-Artefakte
 .commandcode/
 .claude/

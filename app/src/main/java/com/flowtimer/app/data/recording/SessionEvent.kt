@@ -7,7 +7,11 @@ package com.flowtimer.app.data.recording
  * heuristically in the recorder.
  *
  * All timestamps are epoch ms (System.currentTimeMillis); elapsedRealtime
- * never crosses the persistence boundary (Pitfall P-5-5).
+ * never crosses the persistence boundary (Pitfall P-5-5). The monotonic
+ * [SessionStarted.monotonicMs]/[SessionEnded.monotonicMs] values ride along
+ * purely as an in-process delta source (a DST jump or clock sync between
+ * start and end used to be able to fabricate or swallow a whole session),
+ * and are never written to the database.
  */
 sealed interface SessionEvent {
     val timestamp: Long
@@ -17,6 +21,8 @@ data class SessionStarted(
     override val timestamp: Long,
     val presetSeconds: Int,
     val name: String = FREE_TRAINING,
+    /** SystemClock.elapsedRealtime() at start — delta source only, not persisted. */
+    val monotonicMs: Long? = null,
 ) : SessionEvent
 
 /**
@@ -42,6 +48,19 @@ data class SetCompleted(
 ) : SessionEvent
 
 data class SessionEnded(
+    override val timestamp: Long,
+    /** SystemClock.elapsedRealtime() at end — delta source only, not persisted. */
+    val monotonicMs: Long? = null,
+) : SessionEvent
+
+/**
+ * "Alle Daten löschen": clears the training tables. It travels the same
+ * ordered channel as the recording events so the wipe can never overtake a
+ * SessionStarted/SetCompleted that is still queued — a wipe that ran first
+ * left the recorder holding a session id whose row no longer existed, and
+ * every following set insert failed silently on the foreign key.
+ */
+data class TrainingDataWiped(
     override val timestamp: Long,
 ) : SessionEvent
 

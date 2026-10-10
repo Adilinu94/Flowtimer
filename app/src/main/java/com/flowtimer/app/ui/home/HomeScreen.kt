@@ -27,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,34 +36,31 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flowtimer.app.FlowtimerApp
 import com.flowtimer.app.R
+import com.flowtimer.app.domain.AppDateFormats
 import com.flowtimer.app.domain.Best
-import com.flowtimer.app.domain.MUSCLE_GROUPS
-import com.flowtimer.app.domain.SessionRecord
-import com.flowtimer.app.domain.bestForLogs
+import com.flowtimer.app.domain.MUSCLE_KEYS
 import com.flowtimer.app.domain.fmtDur
 import com.flowtimer.app.domain.fmtVol
-import com.flowtimer.app.domain.fmtW
-import com.flowtimer.app.domain.streakCount
-import com.flowtimer.app.domain.weekAgg
-import com.flowtimer.app.domain.weekStartLocal
 import com.flowtimer.app.entity.SetLogEntity
 import com.flowtimer.app.ui.components.GlassSurface
 import com.flowtimer.app.ui.components.StreakWeekCard
+import com.flowtimer.app.ui.components.muscleLabel
+import com.flowtimer.app.ui.components.weightRepsText
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
 import com.flowtimer.app.ui.theme.FlowtimerTypography
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Locale
-
-private val HOME_DATE = DateTimeFormatter.ofPattern("EEEE, d. MMMM", Locale.GERMAN)
 
 /**
  * Home (Heute) — the start screen, ported from GetFitPro's HomeScreen layout
  * (header + hero + streak strip + stat row + "browse by muscle") into the
  * Flowtimer design: BentoInk hero box with lime accents, glass streak/stats,
  * Satoshi type. German labels; no profile name and no intensity/RPE.
+ *
+ * Every label comes from `strings.xml` (this screen used to be the one place
+ * that hardcoded German literals, including a `contentDescription`), and every
+ * number comes precomputed from [HomeViewModel] instead of being reduced inside
+ * the composition.
  */
 @Composable
 fun HomeScreen(
@@ -71,52 +70,16 @@ fun HomeScreen(
 ) {
     val app = LocalContext.current.applicationContext as FlowtimerApp
     val viewModel: HomeViewModel = viewModel { HomeViewModel(app.database) }
-    val sessions by viewModel.sessions.collectAsStateWithLifecycle()
-    val exercises by viewModel.exercises.collectAsStateWithLifecycle()
-    val setLogs by viewModel.setLogs.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
-    val now = remember { System.currentTimeMillis() }
-    val zone = remember { ZoneId.systemDefault() }
-    val todayTime = remember(now, zone) { Instant.ofEpochMilli(now).atZone(zone) }
-    // Derived from the same `now`/`zone` as everything else — this used to read
-    // Calendar.getInstance(), a second clock that could disagree with the date
-    // shown right next to it.
-    val greeting = remember(todayTime) {
+    val greeting = stringResource(
         when {
-            todayTime.hour < 12 -> "Guten Morgen"
-            todayTime.hour < 18 -> "Guten Tag"
-            else -> "Guten Abend"
-        }
-    }
-    val dateText = remember(todayTime) { todayTime.format(HOME_DATE) }
-    val today = remember(todayTime) { todayTime.toLocalDate() }
-
-    // remember(): these two used to run on every recomposition, each allocating
-    // a full list over the whole session history on the UI thread.
-    val week = remember(sessions, now) {
-        weekAgg(
-            sessions.map {
-                SessionRecord(it.id, it.dateMs, it.name, it.durationSec, it.totalSets, it.volumeKg, it.prs)
-            },
-            weekStartLocal(now),
-        )
-    }
-    // The shared WeekStrip works on calendar dates, not on a weekday index —
-    // that index used to come from Calendar.DAY_OF_WEEK with a hand-rolled
-    // Monday-first offset, a second way to get the same week wrong.
-    val sessionDays = remember(sessions, zone) {
-        sessions.map { Instant.ofEpochMilli(it.dateMs).atZone(zone).toLocalDate() }.toSet()
-    }
-    val streak = remember(sessions, now, zone) {
-        streakCount(sessions.map { it.dateMs }, now, zone)
-    }
-    val counts = remember(exercises) { exercises.groupingBy { it.muscle }.eachCount() }
-    val lastByExercise = remember(setLogs) {
-        setLogs.groupBy { it.exerciseId }.mapValues { (_, v) -> v.maxByOrNull { it.dateMs } }
-    }
-    val bestByExercise = remember(setLogs) {
-        setLogs.groupBy { it.exerciseId }.mapValues { (_, v) -> bestForLogs(v) }
-    }
+            state.hour < 12 -> R.string.home_greeting_morning
+            state.hour < 18 -> R.string.home_greeting_day
+            else -> R.string.home_greeting_evening
+        },
+    )
+    val dateText = remember(state.today) { state.today.format(AppDateFormats.current().longDate) }
 
     Column(
         modifier = Modifier
@@ -152,7 +115,10 @@ fun HomeScreen(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_settings),
-                    contentDescription = "Einstellungen",
+                    // Reuses the settings title: a second "Einstellungen"
+                    // literal in the code was the one string on this screen
+                    // that never reached strings.xml.
+                    contentDescription = stringResource(R.string.settings_title),
                     tint = FlowtimerColors.TextPrimary,
                     modifier = Modifier.size(22.dp),
                 )
@@ -162,38 +128,36 @@ fun HomeScreen(
         HeroCard(onStart = onGoExercises)
 
         Spacer(Modifier.height(16.dp))
-        StreakWeekCard(streak = streak, today = today, sessionDays = sessionDays)
+        StreakWeekCard(streak = state.streak, today = state.today, sessionDays = state.sessionDays)
 
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatCard(week.workouts.toString(), "Workouts", Modifier.weight(1f))
-            StatCard(fmtDur(week.durationSec), "Zeit", Modifier.weight(1f))
-            StatCard(fmtVol(week.totalVolumeKg), "Volumen kg", Modifier.weight(1f))
+            StatCard(
+                value = state.week.workouts.toString(),
+                label = stringResource(R.string.home_stat_workouts),
+                modifier = Modifier.weight(1f),
+            )
+            StatCard(
+                value = fmtDur(state.week.durationSec),
+                label = stringResource(R.string.home_stat_time),
+                modifier = Modifier.weight(1f),
+            )
+            StatCard(
+                value = fmtVol(state.week.totalVolumeKg),
+                label = stringResource(R.string.home_stat_volume),
+                modifier = Modifier.weight(1f),
+            )
         }
 
         // Deine Übungen — last weight × reps per exercise, PR highlighted
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        SectionHeader(
+            title = stringResource(R.string.home_your_exercises),
+            actionLabel = stringResource(R.string.home_all),
+            onAction = onGoExercises,
+        )
+        if (state.exercises.isEmpty()) {
             Text(
-                text = "Deine Übungen",
-                style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                color = FlowtimerColors.TextPrimary,
-            )
-            Text(
-                text = "Alle",
-                style = FlowtimerTypography.caption.copy(fontWeight = FontWeight.Bold),
-                color = FlowtimerColors.TextPrimary,
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .clickable(onClick = onGoExercises),
-            )
-        }
-        if (exercises.isEmpty()) {
-            Text(
-                text = "Noch keine Übungen — leg deine erste an.",
+                text = stringResource(R.string.home_no_exercises),
                 style = FlowtimerTypography.body,
                 color = FlowtimerColors.InkMuted,
             )
@@ -207,19 +171,19 @@ fun HomeScreen(
                     .padding(horizontal = 24.dp, vertical = 12.dp),
             ) {
                 Text(
-                    text = "Übung anlegen",
+                    text = stringResource(R.string.home_create_exercise),
                     style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
                     color = FlowtimerColors.OnPrimary,
                 )
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                exercises.forEach { ex ->
+                state.exercises.forEach { ex ->
                     ExerciseCard(
                         name = ex.name,
                         muscle = ex.muscle,
-                        last = lastByExercise[ex.id],
-                        best = bestByExercise[ex.id],
+                        last = state.lastByExercise[ex.id],
+                        best = state.bestByExercise[ex.id],
                         onClick = { onOpenExercise(ex.id) },
                     )
                 }
@@ -227,33 +191,51 @@ fun HomeScreen(
         }
 
         // categories
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "Nach Muskelgruppe",
-                style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                color = FlowtimerColors.TextPrimary,
-            )
-            Text(
-                text = "Alle",
-                style = FlowtimerTypography.caption.copy(fontWeight = FontWeight.Bold),
-                color = FlowtimerColors.TextPrimary,
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .clickable(onClick = onGoExercises),
-            )
-        }
+        SectionHeader(
+            title = stringResource(R.string.home_by_muscle),
+            actionLabel = stringResource(R.string.home_all),
+            onAction = onGoExercises,
+        )
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            MUSCLE_GROUPS.forEach { muscle ->
-                CategoryCard(muscle, counts[muscle] ?: 0, onClick = onGoExercises)
+            MUSCLE_KEYS.forEach { muscle ->
+                CategoryCard(muscleLabel(muscle), state.muscleCounts[muscle] ?: 0, onClick = onGoExercises)
             }
         }
+    }
+}
+
+/**
+ * Section headline with a right-aligned "Alle" action. The action keeps the
+ * 48 dp minimum touch target ([minimumInteractiveComponentSize]) — a bare
+ * 12 sp caption sits far below the accessibility floor.
+ */
+@Composable
+private fun SectionHeader(
+    title: String,
+    actionLabel: String,
+    onAction: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+            color = FlowtimerColors.TextPrimary,
+        )
+        Text(
+            text = actionLabel,
+            style = FlowtimerTypography.caption.copy(fontWeight = FontWeight.Bold),
+            color = FlowtimerColors.TextPrimary,
+            modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .clickable(onClick = onAction),
+        )
     }
 }
 
@@ -267,18 +249,18 @@ private fun HeroCard(onStart: () -> Unit) {
             .padding(22.dp),
     ) {
         Text(
-            text = "HEUTE · BEREIT",
+            text = stringResource(R.string.home_hero_label),
             style = FlowtimerTypography.smallLabel,
             color = FlowtimerColors.AccentLime,
         )
         Text(
-            text = "Freies Training",
+            text = stringResource(R.string.home_hero_free_training),
             style = FlowtimerTypography.h2,
             color = FlowtimerColors.PureWhite,
             modifier = Modifier.padding(top = 8.dp),
         )
         Text(
-            text = "Wähle eine Übung und leg los",
+            text = stringResource(R.string.home_hero_subtitle),
             style = FlowtimerTypography.body,
             color = FlowtimerColors.PureWhite.copy(alpha = 0.72f),
             modifier = Modifier.padding(top = 3.dp),
@@ -304,7 +286,7 @@ private fun HeroCard(onStart: () -> Unit) {
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                text = "Training starten",
+                text = stringResource(R.string.training_start),
                 style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
                 color = FlowtimerColors.OnPrimary,
             )
@@ -361,7 +343,9 @@ private fun CategoryCard(name: String, count: Int, onClick: () -> Unit) {
                 color = FlowtimerColors.TextPrimary,
             )
             Text(
-                text = "$count Übungen",
+                // Plural-form resource instead of a hardcoded "$count Übungen":
+                // the literal read "1 Übungen" for a single exercise.
+                text = pluralStringResource(R.plurals.home_exercise_count, count, count),
                 style = FlowtimerTypography.smallLabel,
                 color = FlowtimerColors.InkMuted,
             )
@@ -387,13 +371,13 @@ private fun ExerciseCard(name: String, muscle: String, last: SetLogEntity?, best
                 color = FlowtimerColors.TextPrimary,
             )
             Text(
-                text = muscle,
+                text = muscleLabel(muscle),
                 style = FlowtimerTypography.caption,
                 color = FlowtimerColors.InkMuted,
             )
         }
         Text(
-            text = if (last != null) "${fmtW(last.weightKg)} kg × ${last.reps}" else "—",
+            text = if (last != null) weightRepsText(last.weightKg, last.reps) else "—",
             style = FlowtimerTypography.bodyLarge,
             color = if (last != null) FlowtimerColors.TextPrimary else FlowtimerColors.InkMuted,
         )

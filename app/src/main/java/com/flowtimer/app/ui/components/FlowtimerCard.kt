@@ -1,7 +1,9 @@
 package com.flowtimer.app.ui.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -25,8 +27,12 @@ import com.flowtimer.app.ui.theme.FlowtimerSpacing
  * is how the dark-mode contrast bug spread across three screens.
  *
  * Pass [onClick] to make it interactive: it then gets the shared [pressScale]
- * plus a ripple, so tappable cards feel identical everywhere.
+ * plus a ripple, so tappable cards feel identical everywhere. Pass
+ * [onLongClick] too when the card also carries a destructive action — a long
+ * press is the conventional "show me the dangerous option" gesture and keeps
+ * that option out of the thumb's resting path (V4 §3.3).
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FlowtimerCard(
     modifier: Modifier = Modifier,
@@ -34,19 +40,21 @@ fun FlowtimerCard(
     color: Color = FlowtimerColors.CardSurface,
     contentPadding: PaddingValues = PaddingValues(FlowtimerSpacing.base),
     onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val interactive = if (onClick != null) {
+    val interactive = if (onClick != null || onLongClick != null) {
         Modifier
             .pressScale(interactionSource)
             .clip(shape)
-            .clickable(
+            .combinedClickable(
                 interactionSource = interactionSource,
                 // Ripple stays: press-scale alone is invisible to focus
                 // navigation and to users who need the touch confirmation.
                 indication = ripple(),
-                onClick = onClick,
+                onClick = onClick ?: {},
+                onLongClick = onLongClick,
             )
     } else {
         Modifier.clip(shape)
