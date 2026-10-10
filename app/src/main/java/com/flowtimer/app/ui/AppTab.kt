@@ -503,15 +503,15 @@ private fun NavItem(
     onClick: () -> Unit,
 ) {
     // Equal-sized, identically-shaped pill behind every item; the selected one
-    // is filled with Ink, the rest stay transparent. The label is always
-    // visible: four unlabeled glyphs forced users to recall what "Bauen" and
-    // "Fortschritt" looked like instead of reading it (Nielsen #6).
+    // is filled white (Nothing inverted selection), the rest stay transparent.
+    // The label is always visible: four unlabeled glyphs forced users to recall
+    // what "Bauen" and "Fortschritt" looked like instead of reading it.
     Column(
         modifier = Modifier
             .width(FlowtimerSize.navItemWidth)
             .heightIn(min = FlowtimerSize.touchTarget)
             .clip(FlowtimerRadius.pill)
-            .background(if (selected) FlowtimerColors.OnPrimary else Color.Transparent)
+            .background(if (selected) FlowtimerColors.TextDisplay else Color.Transparent)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .padding(vertical = FlowtimerSpacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -521,13 +521,13 @@ private fun NavItem(
             // The label right below already names the destination; announcing
             // it twice makes every tab read itself out two times.
             contentDescription = null,
-            tint = if (selected) FlowtimerColors.AccentLime else FlowtimerColors.InkMuted,
+            tint = if (selected) FlowtimerColors.Black else FlowtimerColors.TextSecondary,
             modifier = Modifier.size(FlowtimerSize.icon),
         )
         Text(
             text = label,
-            style = FlowtimerTypography.smallLabel,
-            color = if (selected) FlowtimerColors.AccentLime else FlowtimerColors.InkMuted,
+            style = FlowtimerTypography.label,
+            color = if (selected) FlowtimerColors.Black else FlowtimerColors.TextSecondary,
             maxLines = 1,
         )
     }

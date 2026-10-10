@@ -114,7 +114,7 @@ private fun RailItem(
             .width(FlowtimerSize.navRailItemWidth)
             .heightIn(min = FlowtimerSize.touchTarget)
             .clip(FlowtimerRadius.pill)
-            .background(if (selected) FlowtimerColors.OnPrimary else Color.Transparent)
+            .background(if (selected) FlowtimerColors.TextDisplay else Color.Transparent)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .padding(vertical = FlowtimerSpacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -124,13 +124,13 @@ private fun RailItem(
             // The label below already names the destination; announcing it
             // twice makes every item read itself out twice.
             contentDescription = null,
-            tint = if (selected) FlowtimerColors.AccentLime else FlowtimerColors.InkMuted,
+            tint = if (selected) FlowtimerColors.Black else FlowtimerColors.TextSecondary,
             modifier = Modifier.size(FlowtimerSize.icon),
         )
         Text(
             text = label,
-            style = FlowtimerTypography.smallLabel,
-            color = if (selected) FlowtimerColors.AccentLime else FlowtimerColors.InkMuted,
+            style = FlowtimerTypography.label,
+            color = if (selected) FlowtimerColors.Black else FlowtimerColors.TextSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -152,8 +152,8 @@ fun DetailPanePlaceholder(
     ) {
         Text(
             text = text,
-            style = FlowtimerTypography.bodyLarge,
-            color = FlowtimerColors.InkMuted,
+            style = FlowtimerTypography.bodyStrong,
+            color = FlowtimerColors.TextSecondary,
             modifier = Modifier.padding(PaddingValues(FlowtimerSpacing.xl)),
         )
     }

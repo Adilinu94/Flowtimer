@@ -91,7 +91,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                     modifier = Modifier
                         .align(Alignment.End)
                         .clickable(onClick = onFinish)
-                        .padding(FlowtimerSpacing.base),
+                        .padding(FlowtimerSpacing.md),
                 )
 
                 Spacer(modifier = Modifier.weight(1f))
@@ -110,11 +110,11 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = stringResource(titleFor(current)),
-                            style = FlowtimerTypography.h2,
+                            style = FlowtimerTypography.heading,
                             color = FlowtimerColors.TextPrimary,
                             textAlign = TextAlign.Center,
                         )
-                        Spacer(modifier = Modifier.height(FlowtimerSpacing.base))
+                        Spacer(modifier = Modifier.height(FlowtimerSpacing.md))
                         Text(
                             text = stringResource(bodyFor(current)),
                             style = FlowtimerTypography.body,
@@ -133,7 +133,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                             modifier = Modifier
                                 .size(8.dp)
                                 .background(
-                                    color = if (index == page) FlowtimerColors.Ink else FlowtimerColors.Track,
+                                    color = if (index == page) FlowtimerColors.TextPrimary else FlowtimerColors.Track,
                                     shape = CircleShape,
                                 ),
                         )
@@ -171,7 +171,7 @@ private fun bodyFor(page: Int) = when (page) {
 
 /**
  * Phone silhouette that mirrors the zero-tap loop: upright (welcome),
- * laid flat with a lime screen ("Ablegen = Set"), held upright with a lime
+ * laid flat with a white screen ("Ablegen = Set"), held upright with a white
  * countdown arc ("Aufheben = Rest").
  */
 @Composable
@@ -185,8 +185,8 @@ private fun PhoneGlyph(page: Int) {
         animationSpec = tween(durationMillis = 400),
         label = "phoneRotation",
     )
-    val phoneOutline = FlowtimerColors.Ink
-    val phoneAccent = FlowtimerColors.AccentLime
+    val phoneOutline = FlowtimerColors.TextPrimary
+    val phoneAccent = FlowtimerColors.TextDisplay
     Canvas(modifier = Modifier.size(112.dp).rotate(rotation)) {
         val w = 46.dp.toPx()
         val h = 92.dp.toPx()

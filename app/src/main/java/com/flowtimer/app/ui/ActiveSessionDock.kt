@@ -33,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flowtimer.app.R
@@ -103,7 +102,7 @@ fun ActiveSessionDock(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.sm),
+                .padding(horizontal = FlowtimerSpacing.md, vertical = FlowtimerSpacing.sm),
         ) {
             PulsingDot()
             Spacer(Modifier.width(FlowtimerSpacing.sm))
@@ -117,14 +116,16 @@ fun ActiveSessionDock(
             ) {
                 Text(
                     text = name,
-                    style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                    style = FlowtimerTypography.bodyStrong,
                     color = FlowtimerColors.TextPrimary,
                     maxLines = 1,
                 )
                 Text(
                     text = "$counter · $status",
-                    style = FlowtimerTypography.smallLabel,
-                    color = FlowtimerColors.InkMuted,
+                    // Countdown/status line: mono by the numbers rule (the
+                    // divider-row treatment follows in Phase 20).
+                    style = FlowtimerTypography.caption,
+                    color = FlowtimerColors.TextSecondary,
                     maxLines = 1,
                 )
             }
@@ -135,7 +136,7 @@ fun ActiveSessionDock(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(56.dp)
-                    .background(FlowtimerColors.AccentLime, FlowtimerRadius.pill)
+                    .background(FlowtimerColors.TextDisplay, FlowtimerRadius.pill)
                     .clickable(interactionSource = resumeInteraction, indication = null) {
                         haptics.confirm()
                         onResume()
@@ -143,8 +144,8 @@ fun ActiveSessionDock(
             ) {
                 Text(
                     text = stringResource(R.string.dock_resume_short),
-                    style = FlowtimerTypography.smallLabel.copy(fontWeight = FontWeight.Bold),
-                    color = FlowtimerColors.OnPrimary,
+                    style = FlowtimerTypography.action,
+                    color = FlowtimerColors.Black,
                 )
             }
 
@@ -156,7 +157,7 @@ fun ActiveSessionDock(
                     .size(FlowtimerSize.touchTarget)
                     .border(
                         width = 1.dp,
-                        color = FlowtimerColors.InkMuted.copy(alpha = 0.4f),
+                        color = FlowtimerColors.TextSecondary.copy(alpha = 0.4f),
                         shape = FlowtimerRadius.pill,
                     )
                     .clickable(interactionSource = endInteraction, indication = null) {
@@ -166,8 +167,8 @@ fun ActiveSessionDock(
             ) {
                 Text(
                     text = stringResource(R.string.dock_end_short),
-                    style = FlowtimerTypography.smallLabel,
-                    color = FlowtimerColors.InkMuted,
+                    style = FlowtimerTypography.label,
+                    color = FlowtimerColors.TextSecondary,
                 )
             }
         }
@@ -184,20 +185,20 @@ fun ActiveSessionDock(
                         confirmEnd = false
                         onEnd()
                     },
-                    colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.Ink),
+                    colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.TextPrimary),
                 ) { Text(stringResource(R.string.dock_end)) }
             },
             dismissButton = {
                 TextButton(
                     onClick = { confirmEnd = false },
-                    colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.InkMuted),
+                    colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.TextSecondary),
                 ) { Text(stringResource(R.string.exercise_create_cancel)) }
             },
         )
     }
 }
 
-/** The system-is-alive marker: one lime dot, breathing (still when reduced motion is on). */
+/** The system-is-alive marker: one white dot, breathing (still when reduced motion is on). */
 @Composable
 private fun PulsingDot() {
     val reduced = rememberReducedMotion()
@@ -219,12 +220,12 @@ private fun PulsingDot() {
         Box(
             modifier = Modifier
                 .size(8.dp)
-                .background(FlowtimerColors.AccentLime.copy(alpha = 0.25f), CircleShape),
+                .background(FlowtimerColors.TextDisplay.copy(alpha = 0.25f), CircleShape),
         )
         Box(
             modifier = Modifier
                 .size((8 * scale).dp)
-                .background(FlowtimerColors.AccentLime, CircleShape),
+                .background(FlowtimerColors.TextDisplay, CircleShape),
         )
     }
 }
