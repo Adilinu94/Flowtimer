@@ -8,76 +8,130 @@ import androidx.compose.ui.unit.sp
 import com.flowtimer.app.R
 
 /**
- * Satoshi is the single typeface for the whole system (design/BRAND-SYSTEM.md).
- * Weights 400 / 500 / 700 / 900 (D-47: Medium covers the former SemiBold role,
- * Black covers the former ExtraBold/hero role).
+ * Nothing font stack (Phase 17, per D-V3-02): Doto for timer heroes (36sp+
+ * only, never body), Space Grotesk for UI/body, Space Mono for
+ * numbers/labels (always ALL CAPS, caller-side). All OFL-licensed and
+ * bundled locally — the app stays offline (no INTERNET permission).
+ *
+ * Doto is a variable wght 400-700 file; Compose picks the closest cut per
+ * FontWeight (SemiBold 600 and Medium 500 both resolve into the variable
+ * range).
  */
-val Satoshi = FontFamily(
-    Font(R.font.satoshi_regular, FontWeight.Normal),
-    Font(R.font.satoshi_medium, FontWeight.Medium),
-    Font(R.font.satoshi_bold, FontWeight.Bold),
-    Font(R.font.satoshi_black, FontWeight.Black),
+val Doto = FontFamily(
+    Font(R.font.doto_variable, FontWeight.Medium),
+    Font(R.font.doto_variable, FontWeight.SemiBold),
+)
+
+val Grotesk = FontFamily(
+    Font(R.font.grotesk_regular, FontWeight.Normal),
+    Font(R.font.grotesk_medium, FontWeight.Medium),
+)
+
+val Mono = FontFamily(
+    Font(R.font.mono_regular, FontWeight.Normal),
+    Font(R.font.mono_bold, FontWeight.Bold),
 )
 
 object FlowtimerTypography {
-    // The 140 sp `display` style was removed in V4 §2.3: V3-REDESIGN.md §3
-    // reserved it for a bench mode that was never built, so it was a dead token
-    // — the largest type in the system, unreferenced by any screen. `hero` is
-    // the largest style that actually renders.
-    val hero = TextStyle(
-        fontFamily = Satoshi,
-        fontWeight = FontWeight.Black,
-        fontSize = 84.sp,
-        lineHeight = 84.sp,
-        letterSpacing = (-0.84).sp,
-        fontFeatureSettings = "tnum", // D-49: tabular digits verified in all bundled cuts
+    /** Rest-countdown hero (Doto 72sp). Mono and Doto are tabular by design — no feature flag needed. */
+    val displayXl = TextStyle(
+        fontFamily = Doto,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 72.sp,
+        lineHeight = 72.sp,
+        letterSpacing = (-2.16).sp,
     )
-    /** Stat-scale numerals and exercise names (v3 "stat" role). */
-    val stat = TextStyle(
-        fontFamily = Satoshi,
-        fontWeight = FontWeight.Bold,
-        fontSize = 56.sp,
-        lineHeight = 60.sp,
-        letterSpacing = (-0.56).sp,
-        fontFeatureSettings = "tnum",
+
+    /** Section hero (Doto 48sp). */
+    val displayLg = TextStyle(
+        fontFamily = Doto,
+        fontWeight = FontWeight.Medium,
+        fontSize = 48.sp,
+        lineHeight = 50.sp,
+        letterSpacing = (-0.96).sp,
     )
-    val h1 = TextStyle(
-        fontFamily = Satoshi,
-        fontWeight = FontWeight.Bold,
-        fontSize = 40.sp,
-        lineHeight = 42.sp,
-        fontFeatureSettings = "tnum",
+
+    /**
+     * Doto FLOOR (36sp): never render Doto below this size — the dot matrix
+     * stops being legible. Body text always uses Grotesk.
+     */
+    val displayMd = TextStyle(
+        fontFamily = Doto,
+        fontWeight = FontWeight.Medium,
+        fontSize = 36.sp,
+        lineHeight = 40.sp,
+        letterSpacing = (-0.72).sp,
     )
-    val h2 = TextStyle(
-        fontFamily = Satoshi,
-        fontWeight = FontWeight.Bold,
+
+    /** Screen titles (Grotesk 24sp Medium). */
+    val heading = TextStyle(
+        fontFamily = Grotesk,
+        fontWeight = FontWeight.Medium,
         fontSize = 24.sp,
         lineHeight = 29.sp,
-        fontFeatureSettings = "tnum", // v3: tabular digits from 24sp up
+        letterSpacing = (-0.24).sp,
     )
+
+    /** Subsections (Grotesk 18sp Medium). */
+    val subheading = TextStyle(
+        fontFamily = Grotesk,
+        fontWeight = FontWeight.Medium,
+        fontSize = 18.sp,
+        lineHeight = 23.sp,
+    )
+
+    /** Body text (Grotesk 16sp Regular). */
     val body = TextStyle(
-        fontFamily = Satoshi,
+        fontFamily = Grotesk,
         fontWeight = FontWeight.Normal,
         fontSize = 16.sp,
         lineHeight = 24.sp,
     )
-    val bodyLarge = TextStyle(
-        fontFamily = Satoshi,
+
+    /** Emphasized body (Grotesk 16sp Medium). */
+    val bodyStrong = TextStyle(
+        fontFamily = Grotesk,
         fontWeight = FontWeight.Medium,
         fontSize = 16.sp,
         lineHeight = 24.sp,
     )
-    val caption = TextStyle(
-        fontFamily = Satoshi,
-        fontWeight = FontWeight.Medium,
+
+    /** Secondary body (Grotesk 14sp Regular). */
+    val bodySm = TextStyle(
+        fontFamily = Grotesk,
+        fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
-        lineHeight = 20.sp,
+        lineHeight = 21.sp,
+        letterSpacing = 0.14.sp,
     )
-    val smallLabel = TextStyle(
-        fontFamily = Satoshi,
-        fontWeight = FontWeight.Medium,
+
+    /** Timestamps, footnotes (Mono 12sp, caller renders ALL CAPS where labels). */
+    val caption = TextStyle(
+        fontFamily = Mono,
+        fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
+        lineHeight = 17.sp,
+        letterSpacing = 0.48.sp,
+    )
+
+    /** Instrument labels (Mono 11sp Bold, always ALL CAPS caller-side). */
+    val label = TextStyle(
+        fontFamily = Mono,
+        fontWeight = FontWeight.Bold,
+        fontSize = 11.sp,
+        lineHeight = 13.sp,
+        letterSpacing = 0.88.sp,
+    )
+
+    /**
+     * Button text (Mono 13sp Bold, always ALL CAPS caller-side). The single
+     * sanctioned scale exception: buttons need 13sp for the 44-56dp targets.
+     */
+    val action = TextStyle(
+        fontFamily = Mono,
+        fontWeight = FontWeight.Bold,
+        fontSize = 13.sp,
         lineHeight = 16.sp,
-        letterSpacing = 0.24.sp, // UPPERCASE handling stays caller-side
+        letterSpacing = 0.78.sp,
     )
 }

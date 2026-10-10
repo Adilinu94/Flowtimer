@@ -27,9 +27,10 @@ fun CountdownRing(
     foregroundColor: Color = Color.Unspecified,
 ) {
     // Resolve theme defaults here — composable getters can't live in default
-    // parameter expressions.
-    val trackColor = if (backgroundColor == Color.Unspecified) FlowtimerColors.Surface else backgroundColor
-    val arcColor = if (foregroundColor == Color.Unspecified) FlowtimerColors.AccentLime else foregroundColor
+    // parameter expressions. Nothing default: white progress on a #222222
+    // border track (Phase 17; geometry, spring and color glide untouched).
+    val trackColor = if (backgroundColor == Color.Unspecified) FlowtimerColors.Border else backgroundColor
+    val arcColor = if (foregroundColor == Color.Unspecified) FlowtimerColors.TextDisplay else foregroundColor
 
     val animatedProgress by animateFloatAsState(
         targetValue = progress,

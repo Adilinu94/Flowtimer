@@ -112,7 +112,7 @@ fun WeekBars(
             textAlign = android.graphics.Paint.Align.CENTER
             textSize = with(density) { 12.sp.toPx() }
             color = inkMuted.toArgb()
-            typeface = ResourcesCompat.getFont(context, R.font.satoshi_medium) ?: Typeface.DEFAULT
+            typeface = ResourcesCompat.getFont(context, R.font.mono_regular) ?: Typeface.DEFAULT
         }
     }
 
