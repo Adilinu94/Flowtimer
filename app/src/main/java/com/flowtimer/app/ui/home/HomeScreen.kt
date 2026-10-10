@@ -52,10 +52,9 @@ import com.flowtimer.app.ui.theme.FlowtimerTypography
 import java.util.Locale
 
 /**
- * Home (Heute) — the start screen, ported from GetFitPro's HomeScreen layout
- * (header + hero + streak strip + stat row + "browse by muscle") into the
- * Flowtimer design: BentoInk hero box with lime accents, glass streak/stats,
- * Satoshi type. German labels; no profile name and no intensity/RPE.
+ * Home (Heute) — the start screen: header + hero + streak strip + stat row +
+ * "browse by muscle" in the Nothing dark system (white signal, Grotesk/Mono/
+ * Doto type). German labels; no profile name and no intensity/RPE.
  *
  * Every label comes from `strings.xml` (this screen used to be the one place
  * that hardcoded German literals, including a `contentDescription`), and every
@@ -98,11 +97,11 @@ fun HomeScreen(
                 Text(
                     text = greeting,
                     style = FlowtimerTypography.caption,
-                    color = FlowtimerColors.InkMuted,
+                    color = FlowtimerColors.TextSecondary,
                 )
                 Text(
                     text = dateText,
-                    style = FlowtimerTypography.h2,
+                    style = FlowtimerTypography.heading,
                     color = FlowtimerColors.TextPrimary,
                 )
             }
@@ -159,21 +158,21 @@ fun HomeScreen(
             Text(
                 text = stringResource(R.string.home_no_exercises),
                 style = FlowtimerTypography.body,
-                color = FlowtimerColors.InkMuted,
+                color = FlowtimerColors.TextSecondary,
             )
             Spacer(Modifier.height(12.dp))
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .clip(FlowtimerRadius.pill)
-                    .background(FlowtimerColors.AccentLime)
+                    .background(FlowtimerColors.TextDisplay)
                     .clickable(onClick = onGoExercises)
                     .padding(horizontal = 24.dp, vertical = 12.dp),
             ) {
                 Text(
                     text = stringResource(R.string.home_create_exercise),
-                    style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                    color = FlowtimerColors.OnPrimary,
+                    style = FlowtimerTypography.action,
+                    color = FlowtimerColors.Black,
                 )
             }
         } else {
@@ -225,12 +224,12 @@ private fun SectionHeader(
     ) {
         Text(
             text = title,
-            style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+            style = FlowtimerTypography.bodyStrong,
             color = FlowtimerColors.TextPrimary,
         )
         Text(
             text = actionLabel,
-            style = FlowtimerTypography.caption.copy(fontWeight = FontWeight.Bold),
+            style = FlowtimerTypography.action,
             color = FlowtimerColors.TextPrimary,
             modifier = Modifier
                 .minimumInteractiveComponentSize()
@@ -245,24 +244,24 @@ private fun HeroCard(onStart: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(FlowtimerRadius.card)
-            .background(FlowtimerColors.BentoInk)
+            .background(FlowtimerColors.Surface)
             .padding(22.dp),
     ) {
         Text(
             text = stringResource(R.string.home_hero_label),
-            style = FlowtimerTypography.smallLabel,
-            color = FlowtimerColors.AccentLime,
+            style = FlowtimerTypography.label,
+            color = FlowtimerColors.TextDisplay,
         )
-        Text(
-            text = stringResource(R.string.home_hero_free_training),
-            style = FlowtimerTypography.h2,
-            color = FlowtimerColors.PureWhite,
+            Text(
+                text = stringResource(R.string.home_hero_free_training),
+                style = FlowtimerTypography.heading,
+            color = FlowtimerColors.TextDisplay,
             modifier = Modifier.padding(top = 8.dp),
         )
         Text(
             text = stringResource(R.string.home_hero_subtitle),
             style = FlowtimerTypography.body,
-            color = FlowtimerColors.PureWhite.copy(alpha = 0.72f),
+            color = FlowtimerColors.TextSecondary,
             modifier = Modifier.padding(top = 3.dp),
         )
         Row(
@@ -270,8 +269,8 @@ private fun HeroCard(onStart: () -> Unit) {
                 .fillMaxWidth()
                 .padding(top = 18.dp)
                 .height(52.dp)
-                .clip(FlowtimerRadius.sm)
-                .background(FlowtimerColors.AccentLime)
+                .clip(FlowtimerRadius.compact)
+                .background(FlowtimerColors.TextDisplay)
                 .clickable(onClick = onStart),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
@@ -279,16 +278,14 @@ private fun HeroCard(onStart: () -> Unit) {
             Icon(
                 painter = painterResource(R.drawable.ic_play),
                 contentDescription = null,
-                // OnPrimary: lime is identical in both schemes, so content on
-                // it must stay dark — TextPrimary flips to near-white.
-                tint = FlowtimerColors.OnPrimary,
+                tint = FlowtimerColors.Black,
                 modifier = Modifier.size(22.dp),
             )
             Spacer(Modifier.width(8.dp))
             Text(
                 text = stringResource(R.string.training_start),
-                style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                color = FlowtimerColors.OnPrimary,
+                style = FlowtimerTypography.action,
+                color = FlowtimerColors.Black,
             )
         }
     }
@@ -306,13 +303,14 @@ private fun StatCard(value: String, label: String, modifier: Modifier = Modifier
         ) {
             Text(
                 text = value,
-                style = FlowtimerTypography.h2,
+                // TODO-NOTHING-19: non-hero h1 (stat value) — Phase 19 assigns Grotesk.
+                style = FlowtimerTypography.displayMd,
                 color = FlowtimerColors.TextPrimary,
             )
             Text(
                 text = label,
-                style = FlowtimerTypography.smallLabel,
-                color = FlowtimerColors.InkMuted,
+                style = FlowtimerTypography.label,
+                color = FlowtimerColors.TextSecondary,
             )
         }
     }
@@ -334,20 +332,20 @@ private fun CategoryCard(name: String, count: Int, onClick: () -> Unit) {
             modifier = Modifier
                 .size(10.dp)
                 .clip(FlowtimerRadius.pill)
-                .background(FlowtimerColors.AccentLime),
+                .background(FlowtimerColors.TextDisplay),
         )
         Column {
             Text(
                 text = name,
-                style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold, fontSize = 14.sp),
+                style = FlowtimerTypography.bodyStrong.copy(fontSize = 14.sp),
                 color = FlowtimerColors.TextPrimary,
             )
             Text(
                 // Plural-form resource instead of a hardcoded "$count Übungen":
                 // the literal read "1 Übungen" for a single exercise.
                 text = pluralStringResource(R.plurals.home_exercise_count, count, count),
-                style = FlowtimerTypography.smallLabel,
-                color = FlowtimerColors.InkMuted,
+                style = FlowtimerTypography.label,
+                color = FlowtimerColors.TextSecondary,
             )
         }
     }
@@ -360,39 +358,39 @@ private fun ExerciseCard(name: String, muscle: String, last: SetLogEntity?, best
         modifier = Modifier
             .fillMaxWidth()
             .clip(FlowtimerRadius.card)
-            .background(FlowtimerColors.CardSurface)
+            .background(FlowtimerColors.Surface)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Column(Modifier.weight(1f)) {
             Text(
                 text = name,
-                style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                style = FlowtimerTypography.bodyStrong,
                 color = FlowtimerColors.TextPrimary,
             )
             Text(
                 text = muscleLabel(muscle),
                 style = FlowtimerTypography.caption,
-                color = FlowtimerColors.InkMuted,
+                color = FlowtimerColors.TextSecondary,
             )
         }
         Text(
             text = if (last != null) weightRepsText(last.weightKg, last.reps) else "—",
-            style = FlowtimerTypography.bodyLarge,
-            color = if (last != null) FlowtimerColors.TextPrimary else FlowtimerColors.InkMuted,
+            style = FlowtimerTypography.bodyStrong,
+            color = if (last != null) FlowtimerColors.TextPrimary else FlowtimerColors.TextSecondary,
         )
         if (best != null) {
             Spacer(Modifier.width(8.dp))
             Box(
                 modifier = Modifier
                     .clip(FlowtimerRadius.pill)
-                    .background(FlowtimerColors.AccentLime)
+                    .background(FlowtimerColors.TextDisplay)
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             ) {
                 Text(
                     text = "PR",
-                    style = FlowtimerTypography.smallLabel.copy(fontWeight = FontWeight.Bold),
-                    color = FlowtimerColors.OnPrimary,
+                    style = FlowtimerTypography.action,
+                    color = FlowtimerColors.Black,
                 )
             }
         }
