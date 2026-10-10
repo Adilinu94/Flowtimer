@@ -1,6 +1,7 @@
 package com.flowtimer.app.ui.history
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
@@ -39,7 +40,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -116,8 +116,21 @@ fun HistoryScreen(
     deleteCandidate?.let { candidate ->
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { deleteCandidate = null },
-            title = { Text(stringResource(R.string.history_delete_title)) },
-            text = { Text(stringResource(R.string.history_delete_body)) },
+            containerColor = FlowtimerColors.SurfaceRaised,
+            title = {
+                Text(
+                    stringResource(R.string.history_delete_title),
+                    style = FlowtimerTypography.heading,
+                    color = FlowtimerColors.TextPrimary,
+                )
+            },
+            text = {
+                Text(
+                    stringResource(R.string.history_delete_body),
+                    style = FlowtimerTypography.body,
+                    color = FlowtimerColors.TextSecondary,
+                )
+            },
             confirmButton = {
                 androidx.compose.material3.TextButton(
                     onClick = {
@@ -133,7 +146,7 @@ fun HistoryScreen(
                 androidx.compose.material3.TextButton(
                     onClick = { deleteCandidate = null },
                     colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
-                        contentColor = FlowtimerColors.InkMuted,
+                        contentColor = FlowtimerColors.TextSecondary,
                     ),
                 ) { Text(stringResource(R.string.history_delete_cancel)) }
             },
@@ -143,8 +156,21 @@ fun HistoryScreen(
     deleteTargetCandidate?.let { candidate ->
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { deleteTargetCandidate = null },
-            title = { Text(stringResource(R.string.target_delete_title)) },
-            text = { Text(stringResource(R.string.target_delete_body, candidate.name)) },
+            containerColor = FlowtimerColors.SurfaceRaised,
+            title = {
+                Text(
+                    stringResource(R.string.target_delete_title),
+                    style = FlowtimerTypography.heading,
+                    color = FlowtimerColors.TextPrimary,
+                )
+            },
+            text = {
+                Text(
+                    stringResource(R.string.target_delete_body, candidate.name),
+                    style = FlowtimerTypography.body,
+                    color = FlowtimerColors.TextSecondary,
+                )
+            },
             confirmButton = {
                 androidx.compose.material3.TextButton(
                     onClick = {
@@ -160,7 +186,7 @@ fun HistoryScreen(
                 androidx.compose.material3.TextButton(
                     onClick = { deleteTargetCandidate = null },
                     colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
-                        contentColor = FlowtimerColors.InkMuted,
+                        contentColor = FlowtimerColors.TextSecondary,
                     ),
                 ) { Text(stringResource(R.string.history_delete_cancel)) }
             },
@@ -187,7 +213,7 @@ fun HistoryScreen(
                     data = dashboard,
                     weeklyGoal = weeklyGoal,
                     onWeeklyGoalSelected = viewModel::setWeeklyGoal,
-                    modifier = Modifier.padding(top = FlowtimerSpacing.base, bottom = FlowtimerSpacing.md),
+                    modifier = Modifier.padding(top = FlowtimerSpacing.md, bottom = FlowtimerSpacing.md),
                 )
             }
 
@@ -264,14 +290,15 @@ private fun HistoryFilterBar(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(FlowtimerColors.CardSurface, FlowtimerRadius.pill)
-                .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.md),
+                .background(FlowtimerColors.Surface, FlowtimerRadius.pill)
+                .border(1.dp, FlowtimerColors.Border, FlowtimerRadius.pill)
+                .padding(horizontal = FlowtimerSpacing.md, vertical = FlowtimerSpacing.md),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     painter = painterResource(R.drawable.ic_search),
                     contentDescription = null,
-                    tint = FlowtimerColors.InkMuted,
+                    tint = FlowtimerColors.TextSecondary,
                     modifier = Modifier.size(FlowtimerSize.iconSm),
                 )
                 Spacer(Modifier.width(FlowtimerSpacing.sm))
@@ -286,7 +313,7 @@ private fun HistoryFilterBar(
                             Text(
                                 text = stringResource(R.string.history_search_hint),
                                 style = FlowtimerTypography.body,
-                                color = FlowtimerColors.InkMuted,
+                                color = FlowtimerColors.TextSecondary,
                             )
                         }
                         inner()
@@ -300,7 +327,7 @@ private fun HistoryFilterBar(
                         Icon(
                             painter = painterResource(R.drawable.ic_close),
                             contentDescription = stringResource(R.string.history_search_clear),
-                            tint = FlowtimerColors.InkMuted,
+                            tint = FlowtimerColors.TextSecondary,
                             modifier = Modifier.size(FlowtimerSize.iconSm),
                         )
                     }
@@ -334,18 +361,19 @@ private fun HistoryPeriod.labelRes(): Int = when (this) {
 private fun PeriodChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Text(
         text = label,
-        style = FlowtimerTypography.caption,
-        color = if (selected) FlowtimerColors.AccentLime else FlowtimerColors.TextPrimary,
+        style = FlowtimerTypography.label,
+        color = if (selected) FlowtimerColors.Black else FlowtimerColors.TextPrimary,
         modifier = Modifier
             .clip(FlowtimerRadius.pill)
             .background(
-                if (selected) FlowtimerColors.ContrastSurface else FlowtimerColors.BlueWhite,
+                if (selected) FlowtimerColors.TextDisplay else FlowtimerColors.Surface,
             )
+            .border(1.dp, FlowtimerColors.Border, FlowtimerRadius.pill)
             .clickable(onClick = onClick)
             // 48 dp minimum: the chips were 32 dp of text with a pill around
             // them, below the accessibility floor.
             .heightIn(min = FlowtimerSize.touchTarget)
-            .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.sm),
+            .padding(horizontal = FlowtimerSpacing.md, vertical = FlowtimerSpacing.sm),
     )
 }
 
@@ -353,9 +381,9 @@ private fun PeriodChip(label: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 private fun MonthHeader(label: String) {
     Text(
-        text = label,
-        style = FlowtimerTypography.smallLabel,
-        color = FlowtimerColors.InkMuted,
+        text = label.uppercase(),
+        style = FlowtimerTypography.label,
+        color = FlowtimerColors.TextSecondary,
         modifier = Modifier
             .fillMaxWidth()
             .background(FlowtimerColors.ScaffoldBackground)
@@ -368,8 +396,8 @@ private fun NoMatches() {
     Text(
         text = stringResource(R.string.history_no_matches),
         style = FlowtimerTypography.body,
-        color = FlowtimerColors.InkMuted,
-        modifier = Modifier.fillMaxWidth().padding(FlowtimerSpacing.base),
+        color = FlowtimerColors.TextSecondary,
+        modifier = Modifier.fillMaxWidth().padding(FlowtimerSpacing.md),
     )
 }
 
@@ -377,9 +405,9 @@ private fun NoMatches() {
 private fun SectionHeader(text: String) {
     Text(
         text = text,
-        style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+        style = FlowtimerTypography.bodyStrong,
         color = FlowtimerColors.TextPrimary,
-        modifier = Modifier.padding(horizontal = FlowtimerSpacing.base),
+        modifier = Modifier.padding(horizontal = FlowtimerSpacing.md),
     )
 }
 
@@ -390,15 +418,16 @@ private fun PrCard(entry: PrEntry, zone: ZoneId) {
     FlowtimerCard(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(
-            horizontal = FlowtimerSpacing.base,
+            horizontal = FlowtimerSpacing.md,
             vertical = FlowtimerSpacing.md,
         ),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
+                    // TODO-NOTHING-19: exercise name is body (not dot) in the list spec.
                     text = entry.name,
-                    style = FlowtimerTypography.bodyLarge,
+                    style = FlowtimerTypography.bodyStrong,
                     color = FlowtimerColors.TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -406,19 +435,20 @@ private fun PrCard(entry: PrEntry, zone: ZoneId) {
                 Text(
                     text = stringResource(R.string.history_pr_sub, muscleLabel(entry.muscle), date),
                     style = FlowtimerTypography.caption,
-                    color = FlowtimerColors.InkMuted,
+                    color = FlowtimerColors.TextSecondary,
                 )
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
+                    // TODO-NOTHING-19: PR value is body (not dot) in the list spec.
                     text = weightRepsText(entry.best.weightKg, entry.best.reps),
-                    style = FlowtimerTypography.bodyLarge,
+                    style = FlowtimerTypography.bodyStrong,
                     color = FlowtimerColors.TextPrimary,
                 )
                 Text(
                     text = stringResource(R.string.exercise_e1rm, entry.best.e1rm),
                     style = FlowtimerTypography.caption,
-                    color = FlowtimerColors.InkMuted,
+                    color = FlowtimerColors.TextSecondary,
                 )
             }
         }
@@ -438,7 +468,7 @@ private fun TargetCard(entry: TargetEntry, onDelete: () -> Unit) {
     FlowtimerCard(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(
-            start = FlowtimerSpacing.base,
+            start = FlowtimerSpacing.md,
             end = FlowtimerSpacing.sm,
             top = FlowtimerSpacing.md,
             bottom = FlowtimerSpacing.md,
@@ -447,8 +477,9 @@ private fun TargetCard(entry: TargetEntry, onDelete: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
+                    // TODO-NOTHING-19: target name is body (not dot) in the list spec.
                     text = entry.name,
-                    style = FlowtimerTypography.bodyLarge,
+                    style = FlowtimerTypography.bodyStrong,
                     color = FlowtimerColors.TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -461,7 +492,7 @@ private fun TargetCard(entry: TargetEntry, onDelete: () -> Unit) {
                         t.targetReps,
                     ),
                     style = FlowtimerTypography.caption,
-                    color = FlowtimerColors.InkMuted,
+                    color = FlowtimerColors.TextSecondary,
                 )
                 Spacer(Modifier.height(FlowtimerSpacing.sm))
                 LinearProgressIndicator(
@@ -469,7 +500,7 @@ private fun TargetCard(entry: TargetEntry, onDelete: () -> Unit) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(6.dp),
-                    color = FlowtimerColors.AccentLime,
+                    color = FlowtimerColors.TextDisplay,
                     trackColor = FlowtimerColors.Track.copy(alpha = FlowtimerAlpha.Muted),
                 )
             }
@@ -477,7 +508,7 @@ private fun TargetCard(entry: TargetEntry, onDelete: () -> Unit) {
                 Icon(
                     painter = painterResource(R.drawable.ic_delete),
                     contentDescription = stringResource(R.string.history_target_delete),
-                    tint = FlowtimerColors.InkMuted,
+                    tint = FlowtimerColors.TextSecondary,
                     modifier = Modifier.size(FlowtimerSize.iconMd),
                 )
             }
@@ -515,14 +546,15 @@ private fun SessionCard(
         onClick = onClick,
         onLongClick = onLongPress,
         contentPadding = PaddingValues(
-            horizontal = FlowtimerSpacing.base,
+            horizontal = FlowtimerSpacing.md,
             vertical = FlowtimerSpacing.md,
         ),
     ) {
         Column {
             Text(
+                // TODO-NOTHING-19: session date is body (not dot) in the list spec.
                 text = started.format(AppDateFormats.current().dateTime),
-                style = FlowtimerTypography.bodyLarge,
+                style = FlowtimerTypography.bodyStrong,
                 color = FlowtimerColors.TextPrimary,
             )
             Text(
@@ -533,12 +565,12 @@ private fun SessionCard(
                     avgRest,
                 ),
                 style = FlowtimerTypography.caption,
-                color = FlowtimerColors.InkMuted,
+                color = FlowtimerColors.TextSecondary,
             )
             Text(
                 text = deleteActionLabelTip,
-                style = FlowtimerTypography.smallLabel,
-                color = FlowtimerColors.InkMuted,
+                style = FlowtimerTypography.label,
+                color = FlowtimerColors.TextSecondary,
                 modifier = Modifier.padding(top = FlowtimerSpacing.xs),
             )
         }
@@ -557,20 +589,20 @@ private fun EmptyHistory() {
         Icon(
             painter = painterResource(R.drawable.ic_tab_progress),
             contentDescription = null,
-            tint = FlowtimerColors.InkMuted,
+            tint = FlowtimerColors.TextSecondary,
             modifier = Modifier.size(56.dp),
         )
         Spacer(modifier = Modifier.height(FlowtimerSpacing.md))
         Text(
             text = stringResource(R.string.history_empty_title),
-            style = FlowtimerTypography.h2,
+            style = FlowtimerTypography.heading,
             color = FlowtimerColors.TextPrimary,
         )
         Spacer(modifier = Modifier.height(FlowtimerSpacing.sm))
         Text(
             text = stringResource(R.string.history_empty_body),
             style = FlowtimerTypography.body,
-            color = FlowtimerColors.InkMuted,
+            color = FlowtimerColors.TextSecondary,
         )
     }
 }

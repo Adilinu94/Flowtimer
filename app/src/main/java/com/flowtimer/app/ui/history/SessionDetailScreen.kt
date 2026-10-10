@@ -35,8 +35,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flowtimer.app.FlowtimerApp
@@ -117,7 +115,7 @@ fun SessionDetailScreen(
         contentPadding = PaddingValues(
             start = FlowtimerSpacing.lg,
             end = FlowtimerSpacing.lg,
-            top = FlowtimerSpacing.base,
+            top = FlowtimerSpacing.md,
             bottom = FlowtimerSpacing.xxl,
         ),
     ) {
@@ -137,7 +135,7 @@ fun SessionDetailScreen(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = session.session.name,
-                        style = FlowtimerTypography.h2,
+                        style = FlowtimerTypography.heading,
                         color = FlowtimerColors.TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -145,7 +143,7 @@ fun SessionDetailScreen(
                     Text(
                         text = started,
                         style = FlowtimerTypography.caption,
-                        color = FlowtimerColors.InkMuted,
+                        color = FlowtimerColors.TextSecondary,
                     )
                 }
             }
@@ -223,7 +221,7 @@ fun SessionDetailScreen(
                 Text(
                     text = stringResource(R.string.history_detail_empty),
                     style = FlowtimerTypography.caption,
-                    color = FlowtimerColors.InkMuted,
+                    color = FlowtimerColors.TextSecondary,
                 )
             }
         }
@@ -347,8 +345,8 @@ private fun PrHistoryCard(rows: List<PrRow>) {
         Column(verticalArrangement = Arrangement.spacedBy(FlowtimerSpacing.md)) {
             Text(
                 text = stringResource(R.string.history_pr_history_title),
-                style = FlowtimerTypography.smallLabel,
-                color = FlowtimerColors.InkMuted,
+                style = FlowtimerTypography.label,
+                color = FlowtimerColors.TextSecondary,
             )
             rows.forEach { row ->
                 Row(
@@ -356,8 +354,9 @@ private fun PrHistoryCard(rows: List<PrRow>) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
+                        // TODO-NOTHING-19: PR-history name is body (not dot) in the list spec.
                         text = row.name,
-                        style = FlowtimerTypography.bodyLarge,
+                        style = FlowtimerTypography.body,
                         color = FlowtimerColors.TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -371,7 +370,8 @@ private fun PrHistoryCard(rows: List<PrRow>) {
                                 ?: stringResource(R.string.history_pr_history_first),
                             weightRepsText(row.today.first, row.today.second),
                         ),
-                        style = FlowtimerTypography.bodyLarge,
+                        // TODO-NOTHING-19: PR-history value is body (not dot) in the list spec.
+                        style = FlowtimerTypography.body,
                         color = FlowtimerColors.TextPrimary,
                     )
                     if (row.isNewBest) {
@@ -432,11 +432,11 @@ private fun SessionNoteField(
                     capitalization = KeyboardCapitalization.Sentences,
                 ),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = FlowtimerColors.InkMuted,
+                    focusedBorderColor = FlowtimerColors.TextSecondary,
                     unfocusedBorderColor = FlowtimerColors.Track,
-                    focusedLabelColor = FlowtimerColors.InkMuted,
-                    unfocusedLabelColor = FlowtimerColors.InkMuted,
-                    cursorColor = FlowtimerColors.AccentLime,
+                    focusedLabelColor = FlowtimerColors.TextSecondary,
+                    unfocusedLabelColor = FlowtimerColors.TextSecondary,
+                    cursorColor = FlowtimerColors.TextDisplay,
                     focusedTextColor = FlowtimerColors.TextPrimary,
                     unfocusedTextColor = FlowtimerColors.TextPrimary,
                     focusedContainerColor = Color.Transparent,
@@ -453,7 +453,7 @@ private fun SetRow(set: SessionSetEntity) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = FlowtimerSpacing.base)
+            .padding(horizontal = FlowtimerSpacing.md)
             .padding(vertical = FlowtimerSpacing.xs),
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -463,7 +463,8 @@ private fun SetRow(set: SessionSetEntity) {
                 } else {
                     set.name
                 },
-                style = FlowtimerTypography.bodyLarge,
+                // TODO-NOTHING-19: set name is body (not dot) in the list spec.
+                style = FlowtimerTypography.body,
                 color = FlowtimerColors.TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -481,14 +482,15 @@ private fun SetRow(set: SessionSetEntity) {
                     },
                 ),
                 style = FlowtimerTypography.caption,
-                color = FlowtimerColors.InkMuted,
+                color = FlowtimerColors.TextSecondary,
             )
         }
         Spacer(Modifier.width(FlowtimerSpacing.sm))
         if (set.weightKg > 0) {
             Text(
                 text = weightRepsText(set.weightKg, set.reps),
-                style = FlowtimerTypography.bodyLarge,
+                // TODO-NOTHING-19: set value is body (not dot) in the list spec.
+                style = FlowtimerTypography.body,
                 color = FlowtimerColors.TextPrimary,
             )
         }
@@ -507,14 +509,13 @@ private fun SetRow(set: SessionSetEntity) {
 private fun Badge(text: String) {
     Box(
         modifier = Modifier
-            .background(FlowtimerColors.AccentLime, CircleShape)
-            .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.xs),
+            .background(FlowtimerColors.TextDisplay, CircleShape)
+            .padding(horizontal = FlowtimerSpacing.md, vertical = FlowtimerSpacing.xs),
     ) {
         Text(
-            text = text,
-            style = FlowtimerTypography.caption.copy(fontWeight = FontWeight.Bold),
-            // Lime is identical in both schemes, so its content stays dark.
-            color = FlowtimerColors.OnPrimary,
+            text = text.uppercase(),
+            style = FlowtimerTypography.label,
+            color = FlowtimerColors.Black,
         )
     }
 }
@@ -523,13 +524,14 @@ private fun Badge(text: String) {
 private fun StatCell(label: String, value: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-            text = label,
-            style = FlowtimerTypography.smallLabel,
-            color = FlowtimerColors.InkMuted,
+            text = label.uppercase(),
+            style = FlowtimerTypography.label,
+            color = FlowtimerColors.TextSecondary,
         )
         Text(
+            // TODO-NOTHING-19: stat value is body (not dot) in the list spec.
             text = value,
-            style = FlowtimerTypography.h2,
+            style = FlowtimerTypography.bodyStrong,
             color = FlowtimerColors.TextPrimary,
         )
     }

@@ -268,7 +268,7 @@ fun DashboardSection(
             Text(
                 text = stringResource(R.string.dashboard_empty_stats),
                 style = FlowtimerTypography.caption,
-                color = FlowtimerColors.InkMuted,
+                color = FlowtimerColors.TextSecondary,
             )
         }
     }

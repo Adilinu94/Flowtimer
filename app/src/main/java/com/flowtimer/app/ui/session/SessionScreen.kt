@@ -144,7 +144,7 @@ private val StageSurfaceTint: Color
 
 /**
  * V2.1 session stage (design/V2.1-STAGE-MOTION-REDESIGN.md, Teil E): WORK,
- * REST and DONE share one immersive dark room (`BentoInk`). Phases morph via
+ * REST and DONE share one immersive dark room (Black). Phases morph via
  * [AnimatedContent] with the theatrical spring; the set dots travel between
  * phases as a shared element. System bars flip to light icons for the stage
  * and restore the app theme on exit.

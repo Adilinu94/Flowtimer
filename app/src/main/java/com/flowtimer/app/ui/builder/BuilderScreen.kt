@@ -43,7 +43,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -83,10 +82,10 @@ fun BuilderScreen(onStartSession: (List<SessionItem>, String) -> Unit) {
     ) {
         Text(
             text = stringResource(R.string.builder_title),
-            style = FlowtimerTypography.h2,
+            style = FlowtimerTypography.heading,
             color = FlowtimerColors.TextPrimary,
             modifier = Modifier
-                .padding(top = FlowtimerSpacing.base, bottom = FlowtimerSpacing.md)
+                .padding(top = FlowtimerSpacing.md, bottom = FlowtimerSpacing.md)
                 .semantics { heading() },
         )
 
@@ -167,8 +166,8 @@ fun BuilderScreen(onStartSession: (List<SessionItem>, String) -> Unit) {
                 },
                 shape = FlowtimerRadius.pill,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = FlowtimerColors.AccentLime,
-                    contentColor = FlowtimerColors.OnPrimary,
+                    containerColor = FlowtimerColors.TextDisplay,
+                    contentColor = FlowtimerColors.Black,
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -176,7 +175,7 @@ fun BuilderScreen(onStartSession: (List<SessionItem>, String) -> Unit) {
             ) {
                 Text(
                     text = stringResource(R.string.training_start),
-                    style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                    style = FlowtimerTypography.action,
                 )
             }
             Spacer(Modifier.height(FlowtimerSpacing.lg))
@@ -212,12 +211,13 @@ private fun DraftRow(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.md),
+            modifier = Modifier.padding(horizontal = FlowtimerSpacing.md, vertical = FlowtimerSpacing.md),
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
+                    // TODO-NOTHING-19: draft row name is body (not dot) in the list spec.
                     text = stringResource(R.string.builder_row_name, index + 1, item.name),
-                    style = FlowtimerTypography.bodyLarge,
+                    style = FlowtimerTypography.bodyStrong,
                     color = FlowtimerColors.TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -235,8 +235,9 @@ private fun DraftRow(
                         onClick = { onSetsChanged(item.sets - 1) },
                     )
                     Text(
+                        // TODO-NOTHING-19: stepper value is body (not dot) in the list spec.
                         text = item.sets.toString(),
-                        style = FlowtimerTypography.bodyLarge,
+                        style = FlowtimerTypography.bodyStrong,
                         color = FlowtimerColors.TextPrimary,
                         modifier = Modifier.padding(horizontal = FlowtimerSpacing.xs),
                     )
@@ -248,9 +249,10 @@ private fun DraftRow(
                     )
                 }
             }
-            // Vector arrows instead of "↑"/"↓" glyphs: Satoshi has no arrow
-            // cuts, so those fell back to a system font mid-row — and the
-            // screen reader read the raw character instead of the action.
+            // Vector arrows instead of "↑"/"↓" glyphs: the Nothing stack
+            // (Doto/Grotesk/Mono) has no arrow cuts, so those fell back to a
+            // system font mid-row — and the screen reader read the raw
+            // character instead of the action.
             OrderButton(
                 iconRes = R.drawable.ic_arrow_up,
                 desc = stringResource(R.string.builder_move_up),
@@ -267,7 +269,7 @@ private fun DraftRow(
                 Icon(
                     painter = painterResource(R.drawable.ic_close),
                     contentDescription = stringResource(R.string.builder_remove),
-                    tint = FlowtimerColors.InkMuted,
+                    tint = FlowtimerColors.TextSecondary,
                 )
             }
         }
@@ -286,7 +288,7 @@ private fun StepIcon(iconRes: Int, desc: String, enabled: Boolean, onClick: () -
         Icon(
             painter = painterResource(iconRes),
             contentDescription = desc,
-            tint = if (enabled) FlowtimerColors.TextPrimary else FlowtimerColors.InkMuted,
+            tint = if (enabled) FlowtimerColors.TextPrimary else FlowtimerColors.TextSecondary,
             modifier = Modifier.size(FlowtimerSize.iconSm),
         )
     }
@@ -302,7 +304,7 @@ private fun OrderButton(iconRes: Int, desc: String, enabled: Boolean, onClick: (
         Icon(
             painter = painterResource(iconRes),
             contentDescription = desc,
-            tint = if (enabled) FlowtimerColors.TextPrimary else FlowtimerColors.InkMuted,
+            tint = if (enabled) FlowtimerColors.TextPrimary else FlowtimerColors.TextSecondary,
             modifier = Modifier.size(FlowtimerSize.icon),
         )
     }
@@ -320,7 +322,7 @@ private fun AddExerciseCard(onClick: () -> Unit) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
-            modifier = Modifier.fillMaxWidth().padding(vertical = FlowtimerSpacing.base),
+            modifier = Modifier.fillMaxWidth().padding(vertical = FlowtimerSpacing.md),
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_add),
@@ -330,7 +332,7 @@ private fun AddExerciseCard(onClick: () -> Unit) {
             Spacer(Modifier.width(FlowtimerSpacing.sm))
             Text(
                 text = stringResource(R.string.builder_add_exercise),
-                style = FlowtimerTypography.bodyLarge,
+                style = FlowtimerTypography.bodyStrong,
                 color = FlowtimerColors.TextPrimary,
             )
         }
@@ -343,7 +345,7 @@ private fun EmptyBuilder(onAdd: () -> Unit) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = stringResource(R.string.builder_empty_title),
-                style = FlowtimerTypography.h2,
+                style = FlowtimerTypography.heading,
                 color = FlowtimerColors.TextPrimary,
             )
             Spacer(Modifier.height(FlowtimerSpacing.sm))
@@ -358,8 +360,8 @@ private fun EmptyBuilder(onAdd: () -> Unit) {
                 onClick = onAdd,
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = FlowtimerColors.AccentLime,
-                    contentColor = FlowtimerColors.OnPrimary,
+                    containerColor = FlowtimerColors.TextDisplay,
+                    contentColor = FlowtimerColors.Black,
                 ),
                 modifier = Modifier.heightIn(min = FlowtimerSize.touchTarget),
             ) {
@@ -390,7 +392,14 @@ private fun ExercisePickerDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.builder_pick_title)) },
+        containerColor = FlowtimerColors.SurfaceRaised,
+        title = {
+            Text(
+                stringResource(R.string.builder_pick_title),
+                style = FlowtimerTypography.heading,
+                color = FlowtimerColors.TextPrimary,
+            )
+        },
         text = {
             Column {
                 OutlinedTextField(
@@ -437,8 +446,9 @@ private fun ExercisePickerDialog(
                                     .padding(vertical = FlowtimerSpacing.sm),
                             ) {
                                 Text(
+                                    // TODO-NOTHING-19: picker row is body (not dot) in the list spec.
                                     text = exercise.name,
-                                    style = FlowtimerTypography.bodyLarge,
+                                    style = FlowtimerTypography.bodyStrong,
                                     color = FlowtimerColors.TextPrimary,
                                     modifier = Modifier.weight(1f),
                                     maxLines = 1,
@@ -468,11 +478,11 @@ private fun ExercisePickerDialog(
 @Composable
 private fun flowtimerFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = FlowtimerColors.TextPrimary,
-    unfocusedBorderColor = FlowtimerColors.InkMuted,
+    unfocusedBorderColor = FlowtimerColors.TextSecondary,
     focusedLabelColor = FlowtimerColors.TextSecondary,
     unfocusedLabelColor = FlowtimerColors.TextSecondary,
-    focusedPlaceholderColor = FlowtimerColors.InkMuted,
-    unfocusedPlaceholderColor = FlowtimerColors.InkMuted,
+    focusedPlaceholderColor = FlowtimerColors.TextSecondary,
+    unfocusedPlaceholderColor = FlowtimerColors.TextSecondary,
     cursorColor = FlowtimerColors.TextPrimary,
     focusedTextColor = FlowtimerColors.TextPrimary,
     unfocusedTextColor = FlowtimerColors.TextPrimary,

@@ -1,6 +1,7 @@
 package com.flowtimer.app.ui.exercises
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -59,8 +60,8 @@ import com.flowtimer.app.ui.theme.FlowtimerTypography
 /**
  * Übungen tab (v2) — the start screen for the user's own exercise library.
  * Live search + muscle chips above a list of user-created exercises, each
- * showing a PR badge (Lime) when a personal best exists, otherwise the last
- * logged weight × reps. A "+" button (or the empty state) opens the create
+ * showing a PR badge (white pill, black text) when a personal best exists,
+ * otherwise the last logged weight × reps. A "+" button (or the empty state) opens the create
  * dialog; tap a row opens the detail.
  */
 @Composable
@@ -89,11 +90,11 @@ fun ExercisesScreen(onOpenExercise: (String) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = stringResource(R.string.exercises_title),
-                style = FlowtimerTypography.h2,
+                style = FlowtimerTypography.heading,
                 color = FlowtimerColors.TextPrimary,
                 modifier = Modifier
                     .weight(1f)
-                    .padding(top = FlowtimerSpacing.base, bottom = FlowtimerSpacing.md),
+                    .padding(top = FlowtimerSpacing.md, bottom = FlowtimerSpacing.md),
             )
             IconButton(onClick = { showCreate = true }) {
                 Icon(
@@ -143,14 +144,15 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(FlowtimerColors.CardSurface, FlowtimerRadius.pill)
-            .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.md),
+            .background(FlowtimerColors.Surface, FlowtimerRadius.pill)
+            .border(1.dp, FlowtimerColors.Border, FlowtimerRadius.pill)
+            .padding(horizontal = FlowtimerSpacing.md, vertical = FlowtimerSpacing.md),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 painter = painterResource(R.drawable.ic_search),
                 contentDescription = null,
-                tint = FlowtimerColors.InkMuted,
+                tint = FlowtimerColors.TextSecondary,
                 modifier = Modifier.size(20.dp),
             )
             Spacer(Modifier.width(FlowtimerSpacing.sm))
@@ -165,7 +167,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
                         Text(
                             text = stringResource(R.string.exercises_search_hint),
                             style = FlowtimerTypography.body,
-                            color = FlowtimerColors.InkMuted,
+                            color = FlowtimerColors.TextSecondary,
                         )
                     }
                     inner()
@@ -176,7 +178,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
                 Icon(
                     painter = painterResource(R.drawable.ic_close),
                     contentDescription = stringResource(R.string.exercises_clear_search),
-                    tint = FlowtimerColors.InkMuted,
+                    tint = FlowtimerColors.TextSecondary,
                     modifier = Modifier
                         .size(20.dp)
                         .clickable { onQueryChange("") },
@@ -199,19 +201,17 @@ private fun MuscleChips(muscles: List<String>, selected: String?, onSelect: (Str
             Box(
                 modifier = Modifier
                     .background(
-                        // ContrastSurface, not Ink: Ink is a TEXT color and
-                        // flips to near-white in dark mode, which would put
-                        // lime on white here.
-                        color = if (isSelected) FlowtimerColors.ContrastSurface else FlowtimerColors.CardSurface,
+                        color = if (isSelected) FlowtimerColors.TextDisplay else FlowtimerColors.Surface,
                         shape = FlowtimerRadius.pill,
                     )
+                    .border(1.dp, FlowtimerColors.Border, FlowtimerRadius.pill)
                     .clickable { onSelect(name) }
-                    .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.sm),
+                    .padding(horizontal = FlowtimerSpacing.md, vertical = FlowtimerSpacing.sm),
             ) {
                 Text(
-                    text = name,
-                    style = FlowtimerTypography.caption,
-                    color = if (isSelected) FlowtimerColors.AccentLime else FlowtimerColors.TextPrimary,
+                    text = name.uppercase(),
+                    style = FlowtimerTypography.label,
+                    color = if (isSelected) FlowtimerColors.Black else FlowtimerColors.TextPrimary,
                 )
             }
         }
@@ -225,22 +225,23 @@ private fun ExerciseCard(row: ExerciseRow, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .background(FlowtimerColors.CardSurface, FlowtimerRadius.card)
+            .background(FlowtimerColors.Surface, FlowtimerRadius.card)
             .clickable(onClick = onClick)
-            .padding(FlowtimerSpacing.base),
+            .padding(FlowtimerSpacing.md),
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
+                // TODO-NOTHING-19: exercise name is body (not dot) in the list spec.
                 text = ex.name,
-                style = FlowtimerTypography.bodyLarge,
+                style = FlowtimerTypography.bodyStrong,
                 color = FlowtimerColors.TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = muscleLabel(ex.muscle),
-                style = FlowtimerTypography.caption,
-                color = FlowtimerColors.InkMuted,
+                text = muscleLabel(ex.muscle).uppercase(),
+                style = FlowtimerTypography.label,
+                color = FlowtimerColors.TextSecondary,
             )
         }
         Spacer(Modifier.width(FlowtimerSpacing.sm))
@@ -260,18 +261,16 @@ private fun Badge(row: ExerciseRow) {
                 fmtW(best.weightKg),
                 best.reps,
             ),
-            style = FlowtimerTypography.smallLabel,
-            // OnPrimary, not Ink: lime is fixed in both schemes, so the text on
-            // it must stay dark — Ink flips to near-white in dark mode.
-            color = FlowtimerColors.OnPrimary,
+            style = FlowtimerTypography.label,
+            color = FlowtimerColors.Black,
             modifier = Modifier
-                .background(FlowtimerColors.AccentLime, FlowtimerRadius.pill)
+                .background(FlowtimerColors.TextDisplay, FlowtimerRadius.pill)
                 .padding(horizontal = FlowtimerSpacing.sm, vertical = 4.dp),
         )
         last != null -> Text(
             text = weightRepsCompactText(last.weightKg, last.reps),
-            style = FlowtimerTypography.smallLabel,
-            color = FlowtimerColors.InkMuted,
+            style = FlowtimerTypography.label,
+            color = FlowtimerColors.TextSecondary,
         )
     }
 }
@@ -287,26 +286,26 @@ private fun EmptyExercises(onCreate: () -> Unit) {
     ) {
         Text(
             text = stringResource(R.string.exercises_empty_title),
-            style = FlowtimerTypography.h2,
+            style = FlowtimerTypography.heading,
             color = FlowtimerColors.TextPrimary,
         )
         Spacer(Modifier.height(FlowtimerSpacing.sm))
         Text(
             text = stringResource(R.string.exercises_empty_body),
             style = FlowtimerTypography.body,
-            color = FlowtimerColors.InkMuted,
+            color = FlowtimerColors.TextSecondary,
         )
         Spacer(Modifier.height(FlowtimerSpacing.lg))
         Box(
             modifier = Modifier
-                .background(FlowtimerColors.AccentLime, FlowtimerRadius.pill)
+                .background(FlowtimerColors.TextDisplay, FlowtimerRadius.pill)
                 .clickable(onClick = onCreate)
                 .padding(horizontal = FlowtimerSpacing.lg, vertical = FlowtimerSpacing.md),
         ) {
             Text(
                 text = stringResource(R.string.exercise_create_title),
-                style = FlowtimerTypography.bodyLarge,
-                color = FlowtimerColors.OnPrimary,
+                style = FlowtimerTypography.action,
+                color = FlowtimerColors.Black,
             )
         }
     }
@@ -324,7 +323,7 @@ private fun FilteredEmpty() {
         Text(
             text = stringResource(R.string.exercises_empty),
             style = FlowtimerTypography.body,
-            color = FlowtimerColors.InkMuted,
+            color = FlowtimerColors.TextSecondary,
         )
     }
 }
@@ -339,18 +338,25 @@ private fun CreateExerciseDialog(
     var name by remember { mutableStateOf("") }
     var muscle by remember { mutableStateOf<String?>(null) }
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = FlowtimerColors.InkMuted,
-        unfocusedBorderColor = FlowtimerColors.InkMuted,
-        focusedLabelColor = FlowtimerColors.InkMuted,
-        unfocusedLabelColor = FlowtimerColors.InkMuted,
-        cursorColor = FlowtimerColors.InkMuted,
+        focusedBorderColor = FlowtimerColors.TextPrimary,
+        unfocusedBorderColor = FlowtimerColors.BorderVisible,
+        focusedLabelColor = FlowtimerColors.TextSecondary,
+        unfocusedLabelColor = FlowtimerColors.TextSecondary,
+        cursorColor = FlowtimerColors.TextPrimary,
         focusedContainerColor = Color.Transparent,
         unfocusedContainerColor = Color.Transparent,
     )
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.exercise_create_title)) },
+        containerColor = FlowtimerColors.SurfaceRaised,
+        title = {
+            Text(
+                stringResource(R.string.exercise_create_title),
+                style = FlowtimerTypography.heading,
+                color = FlowtimerColors.TextPrimary,
+            )
+        },
         text = {
             Column {
                 OutlinedTextField(
@@ -364,8 +370,8 @@ private fun CreateExerciseDialog(
                 Spacer(Modifier.height(FlowtimerSpacing.md))
                 Text(
                     text = stringResource(R.string.exercise_muscle_label),
-                    style = FlowtimerTypography.smallLabel,
-                    color = FlowtimerColors.InkMuted,
+                    style = FlowtimerTypography.label,
+                    color = FlowtimerColors.TextSecondary,
                 )
                 Spacer(Modifier.height(FlowtimerSpacing.sm))
                 FlowRow(
@@ -377,16 +383,17 @@ private fun CreateExerciseDialog(
                         Box(
                             modifier = Modifier
                                 .background(
-                                    color = if (isSelected) FlowtimerColors.ContrastSurface else FlowtimerColors.BlueWhite,
+                                    color = if (isSelected) FlowtimerColors.TextDisplay else FlowtimerColors.Surface,
                                     shape = FlowtimerRadius.pill,
                                 )
+                                .border(1.dp, FlowtimerColors.Border, FlowtimerRadius.pill)
                                 .clickable { muscle = option }
-                                .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.sm),
+                                .padding(horizontal = FlowtimerSpacing.md, vertical = FlowtimerSpacing.sm),
                         ) {
                             Text(
-                                text = muscleLabel(option),
-                                style = FlowtimerTypography.caption,
-                                color = if (isSelected) FlowtimerColors.AccentLime else FlowtimerColors.TextPrimary,
+                                text = muscleLabel(option).uppercase(),
+                                style = FlowtimerTypography.label,
+                                color = if (isSelected) FlowtimerColors.Black else FlowtimerColors.TextPrimary,
                             )
                         }
                     }
@@ -403,7 +410,7 @@ private fun CreateExerciseDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.InkMuted),
+                colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.TextSecondary),
             ) { Text(stringResource(R.string.exercise_create_cancel)) }
         },
     )

@@ -22,8 +22,8 @@ import com.flowtimer.app.ui.theme.FlowtimerSpacing
 
 /**
  * The one card container. Before this existed the app had four parallel
- * dialects for "a card" — a raw `PureWhite.copy(0.72f)` background, a
- * [GlassSurface], an M3 `Surface`, and a `background(BentoInk) + clip` — which
+ * dialects for "a card" — a raw translucent white background, a
+ * [GlassSurface], an M3 `Surface`, and a `background + clip` — which
  * is how the dark-mode contrast bug spread across three screens.
  *
  * Pass [onClick] to make it interactive: it then gets the shared [pressScale]

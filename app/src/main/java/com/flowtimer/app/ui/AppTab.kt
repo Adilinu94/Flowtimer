@@ -286,7 +286,7 @@ fun AppRoot(
                             stageVisible = false
                         },
                         modifier = Modifier.padding(
-                            horizontal = FlowtimerSpacing.base,
+                            horizontal = FlowtimerSpacing.md,
                             vertical = FlowtimerSpacing.xs,
                         ),
                     )
@@ -307,7 +307,7 @@ fun AppRoot(
                         onSelect = { tab = it },
                         modifier = Modifier
                             .align(Alignment.CenterVertically)
-                            .padding(start = FlowtimerSpacing.base),
+                            .padding(start = FlowtimerSpacing.md),
                     )
                     Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
                         Box(modifier = Modifier.weight(1f).fillMaxWidth()) { content() }
@@ -337,7 +337,7 @@ fun AppRoot(
                                 .fillMaxWidth()
                                 .navigationBarsPadding()
                                 .padding(
-                                    horizontal = FlowtimerSpacing.base,
+                                    horizontal = FlowtimerSpacing.md,
                                     vertical = FlowtimerSpacing.md,
                                 ),
                             contentAlignment = Alignment.Center,

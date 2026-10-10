@@ -64,8 +64,8 @@ import java.util.UUID
 
 /**
  * Exercise detail (v2 custom library) — a top-level route above the tab bar.
- * Shows the muscle group, the solid #1D1D1D best/PR card with Lime text, and
- * a delete action that removes the exercise plus its logged sets.
+ * Shows the muscle group, the best/PR card, and a delete action that removes
+ * the exercise plus its logged sets.
  */
 @Composable
 fun ExerciseDetailScreen(
@@ -116,8 +116,9 @@ fun ExerciseDetailScreen(
             }
             Spacer(Modifier.width(FlowtimerSpacing.sm))
             Text(
+                // TODO-NOTHING-19: exercise name is subheading (not dot) in the detail spec.
                 text = ex.name,
-                style = FlowtimerTypography.h2,
+                style = FlowtimerTypography.subheading,
                 color = FlowtimerColors.TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -127,16 +128,20 @@ fun ExerciseDetailScreen(
                 Icon(
                     painter = painterResource(R.drawable.ic_delete),
                     contentDescription = stringResource(R.string.exercise_delete),
-                    tint = FlowtimerColors.InkMuted,
+                    tint = FlowtimerColors.TextSecondary,
                 )
             }
         }
         Box(
             modifier = Modifier
-                .background(FlowtimerColors.CardSurface, FlowtimerRadius.pill)
-                .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.sm),
+                .background(FlowtimerColors.Surface, FlowtimerRadius.pill)
+                .padding(horizontal = FlowtimerSpacing.md, vertical = FlowtimerSpacing.sm),
         ) {
-            Text(muscleLabel(ex.muscle), style = FlowtimerTypography.caption, color = FlowtimerColors.TextPrimary)
+            Text(
+                muscleLabel(ex.muscle).uppercase(),
+                style = FlowtimerTypography.label,
+                color = FlowtimerColors.TextPrimary,
+            )
         }
         Spacer(Modifier.height(FlowtimerSpacing.md))
         BestCard(best = best, last = last)
@@ -160,8 +165,21 @@ fun ExerciseDetailScreen(
     if (showDelete) {
         AlertDialog(
             onDismissRequest = { showDelete = false },
-            title = { Text(stringResource(R.string.exercise_delete_title)) },
-            text = { Text(stringResource(R.string.exercise_delete_body, ex.name)) },
+            containerColor = FlowtimerColors.SurfaceRaised,
+            title = {
+                Text(
+                    stringResource(R.string.exercise_delete_title),
+                    style = FlowtimerTypography.heading,
+                    color = FlowtimerColors.TextPrimary,
+                )
+            },
+            text = {
+                Text(
+                    stringResource(R.string.exercise_delete_body, ex.name),
+                    style = FlowtimerTypography.body,
+                    color = FlowtimerColors.TextSecondary,
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -175,7 +193,7 @@ fun ExerciseDetailScreen(
             dismissButton = {
                 TextButton(
                     onClick = { showDelete = false },
-                    colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.InkMuted),
+                    colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.TextSecondary),
                 ) { Text(stringResource(R.string.exercise_delete_cancel)) }
             },
         )
@@ -214,25 +232,32 @@ private fun TargetDialog(
     val targetKg = targetText.toDoubleOrNull()
     val targetReps = repsText.toIntOrNull()
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = FlowtimerColors.InkMuted,
-        unfocusedBorderColor = FlowtimerColors.InkMuted,
-        focusedLabelColor = FlowtimerColors.InkMuted,
-        unfocusedLabelColor = FlowtimerColors.InkMuted,
-        cursorColor = FlowtimerColors.InkMuted,
+        focusedBorderColor = FlowtimerColors.TextPrimary,
+        unfocusedBorderColor = FlowtimerColors.BorderVisible,
+        focusedLabelColor = FlowtimerColors.TextSecondary,
+        unfocusedLabelColor = FlowtimerColors.TextSecondary,
+        cursorColor = FlowtimerColors.TextPrimary,
         focusedContainerColor = Color.Transparent,
         unfocusedContainerColor = Color.Transparent,
     )
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.target_create)) },
+        containerColor = FlowtimerColors.SurfaceRaised,
+        title = {
+            Text(
+                stringResource(R.string.target_create),
+                style = FlowtimerTypography.heading,
+                color = FlowtimerColors.TextPrimary,
+            )
+        },
         text = {
             Column {
                 if (startKg > 0) {
                     Text(
                         text = stringResource(R.string.target_start, fmtW(startKg)),
                         style = FlowtimerTypography.caption,
-                        color = FlowtimerColors.InkMuted,
+                        color = FlowtimerColors.TextSecondary,
                     )
                     Spacer(Modifier.height(FlowtimerSpacing.sm))
                 }
@@ -268,7 +293,7 @@ private fun TargetDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.InkMuted),
+                colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.TextSecondary),
             ) { Text(stringResource(R.string.exercise_create_cancel)) }
         },
     )
@@ -280,39 +305,40 @@ private fun BestCard(best: Best?, last: SetLogEntity?) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(FlowtimerRadius.card)
-            .background(FlowtimerColors.BentoInk)
-            .padding(FlowtimerSpacing.base),
+            .background(FlowtimerColors.SurfaceRaised)
+            .padding(FlowtimerSpacing.md),
     ) {
         if (best == null && last == null) {
             Text(
                 text = stringResource(R.string.exercise_no_logs),
                 style = FlowtimerTypography.body,
-                color = FlowtimerColors.PureWhite.copy(alpha = 0.85f),
+                color = FlowtimerColors.TextSecondary,
             )
         } else {
             Column {
                 if (best != null) {
                     Text(
-                        text = stringResource(R.string.exercise_best),
-                        style = FlowtimerTypography.smallLabel,
-                        color = FlowtimerColors.PureWhite.copy(alpha = 0.7f),
+                        text = stringResource(R.string.exercise_best).uppercase(),
+                        style = FlowtimerTypography.label,
+                        color = FlowtimerColors.TextSecondary,
                     )
                     Text(
+                        // TODO-NOTHING-19: best value is body (not dot) in the detail spec.
                         text = weightRepsText(best.weightKg, best.reps),
-                        style = FlowtimerTypography.h2,
-                        color = FlowtimerColors.AccentLime,
+                        style = FlowtimerTypography.subheading,
+                        color = FlowtimerColors.TextDisplay,
                     )
                     Text(
                         text = stringResource(R.string.exercise_e1rm, best.e1rm),
                         style = FlowtimerTypography.caption,
-                        color = FlowtimerColors.PureWhite.copy(alpha = 0.7f),
+                        color = FlowtimerColors.TextSecondary,
                     )
                 }
                 if (last != null) {
                     Text(
                         text = stringResource(R.string.exercise_last, fmtW(last.weightKg), last.reps),
                         style = FlowtimerTypography.caption,
-                        color = FlowtimerColors.PureWhite,
+                        color = FlowtimerColors.TextPrimary,
                     )
                 }
             }
