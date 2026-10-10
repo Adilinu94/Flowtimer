@@ -34,9 +34,9 @@ import java.util.Locale
 
 /**
  * The current week as seven 36 dp circles (V2.1 Teil D6): Monday..Sunday with
- * the two-letter weekday abbreviation inside. A day with a session is Lime
- * filled with an Ink label; today without a session gets a 2 dp Ink ring;
- * every other day is a faint BlueGrey dot. Pure presentational — callers
+ * the two-letter weekday abbreviation inside. A day with a session is white
+ * filled with a black label; today without a session gets a 2 dp white ring;
+ * every other day is a faint border dot. Pure presentational — callers
  * derive the session days (design: `sessions.any { sameDay }`).
  *
  * This is the ONE week strip of the app. Home used to render its own variant
@@ -85,7 +85,7 @@ fun StreakWeekCard(
     ) {
         Column(
             modifier = Modifier.padding(
-                horizontal = FlowtimerSpacing.base,
+                horizontal = FlowtimerSpacing.md,
                 vertical = FlowtimerSpacing.md,
             ),
         ) {
@@ -98,13 +98,13 @@ fun StreakWeekCard(
             ) {
                 Text(
                     text = pluralStringResource(R.plurals.home_streak_days, streak, streak),
-                    style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                    style = FlowtimerTypography.bodyStrong,
                     color = FlowtimerColors.TextPrimary,
                 )
                 Text(
                     text = stringResource(R.string.home_this_week),
                     style = FlowtimerTypography.caption,
-                    color = FlowtimerColors.InkMuted,
+                    color = FlowtimerColors.TextSecondary,
                 )
             }
             WeekStrip(today = today, sessionDays = sessionDays)
@@ -129,22 +129,23 @@ private fun WeekDot(
     val background: Color
     val labelColor: Color
     val borderModifier = if (isToday && !hasSession) {
-        Modifier.border(2.dp, FlowtimerColors.Ink, CircleShape)
+        Modifier.border(2.dp, FlowtimerColors.TextDisplay, CircleShape)
     } else {
         Modifier
     }
     when {
         hasSession -> {
-            background = FlowtimerColors.AccentLime
-            labelColor = FlowtimerColors.Ink
+            // Inverted Nothing selection: white dot, black label.
+            background = FlowtimerColors.TextDisplay
+            labelColor = FlowtimerColors.Black
         }
         isToday -> {
             background = Color.Transparent
-            labelColor = FlowtimerColors.Ink
+            labelColor = FlowtimerColors.TextPrimary
         }
         else -> {
-            background = FlowtimerColors.BlueGrey.copy(alpha = 0.20f)
-            labelColor = FlowtimerColors.InkMuted
+            background = FlowtimerColors.Border.copy(alpha = 0.40f)
+            labelColor = FlowtimerColors.TextSecondary
         }
     }
 

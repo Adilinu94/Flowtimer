@@ -29,7 +29,7 @@ import com.flowtimer.app.ui.theme.rememberReducedMotion
 
 /**
  * Set progress dots for the dark session stage (V2.1 Teil D4): done sets fill
- * lime with an expressive pop at the moment of completion, the current set is
+ * white with an expressive pop at the moment of completion, the current set is
  * a translucent dot with a white ring, future sets stay dim. `currentSet = 0`
  * means no active set (rest view — everything up to `completedSets` is done).
  */
@@ -70,9 +70,11 @@ fun SetDots(
                 }
                 val color by animateColorAsState(
                     targetValue = when {
-                        isDone -> FlowtimerColors.AccentLime
-                        isCurrent -> FlowtimerColors.PureWhite.copy(alpha = 0.40f)
-                        else -> FlowtimerColors.PureWhite.copy(alpha = 0.25f)
+                        // Phase 17: done dots are white (Nothing signal),
+                        // current is a translucent dot with white ring.
+                        isDone -> FlowtimerColors.TextDisplay
+                        isCurrent -> FlowtimerColors.TextDisplay.copy(alpha = 0.40f)
+                        else -> FlowtimerColors.TextDisplay.copy(alpha = 0.25f)
                     },
                     animationSpec = FlowtimerMotion.snap(),
                     label = "set-dot-color",
@@ -87,7 +89,7 @@ fun SetDots(
                         .background(color, CircleShape)
                         .then(
                             if (isCurrent) {
-                                Modifier.border(1.5.dp, FlowtimerColors.PureWhite, CircleShape)
+                                Modifier.border(1.5.dp, FlowtimerColors.TextDisplay, CircleShape)
                             } else {
                                 Modifier
                             },

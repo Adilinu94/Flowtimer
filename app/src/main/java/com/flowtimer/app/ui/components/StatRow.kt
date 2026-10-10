@@ -20,7 +20,7 @@ import com.flowtimer.app.ui.theme.FlowtimerTypography
 
 /**
  * Metrics line of the Verlauf dashboard (V2.1 Teil D5): a 20 dp stroke icon in
- * a 40 dp tile, the label in body, the value right-aligned in h2 — counted up
+ * a 40 dp tile, the label in body, the value right-aligned in heading — counted up
  * on first view through [AnimatedCountUp]. Not clickable, therefore no press
  * scale (D2).
  */
@@ -36,7 +36,7 @@ fun StatRow(
         icon = icon,
         label = label,
         modifier = modifier,
-        value = { AnimatedCountUp(value = value, style = FlowtimerTypography.h2, color = FlowtimerColors.Ink, format = format) },
+        value = { AnimatedCountUp(value = value, style = FlowtimerTypography.heading, color = FlowtimerColors.TextPrimary, format = format) },
     )
 }
 
@@ -53,7 +53,7 @@ fun StatRow(
         icon = icon,
         label = label,
         modifier = modifier,
-        value = { AnimatedCountUp(value = value, style = FlowtimerTypography.h2, color = FlowtimerColors.Ink, format = format) },
+        value = { AnimatedCountUp(value = value, style = FlowtimerTypography.heading, color = FlowtimerColors.TextPrimary, format = format) },
     )
 }
 
@@ -72,19 +72,19 @@ private fun StatRowImpl(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .size(40.dp)
-                .background(FlowtimerColors.BlueWhiteDeep, FlowtimerRadius.sm),
+                .background(FlowtimerColors.SurfaceRaised, FlowtimerRadius.compact),
         ) {
             Icon(
                 painter = painterResource(icon),
                 contentDescription = null,
-                tint = FlowtimerColors.InkMuted,
+                tint = FlowtimerColors.TextSecondary,
                 modifier = Modifier.size(20.dp),
             )
         }
         Text(
             text = label,
             style = FlowtimerTypography.body,
-            color = FlowtimerColors.Ink,
+            color = FlowtimerColors.TextPrimary,
             modifier = Modifier
                 .weight(1f)
                 .padding(start = 12.dp),

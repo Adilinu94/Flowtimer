@@ -38,7 +38,7 @@ fun FlowtimerCard(
     modifier: Modifier = Modifier,
     shape: Shape = FlowtimerRadius.card,
     color: Color = FlowtimerColors.CardSurface,
-    contentPadding: PaddingValues = PaddingValues(FlowtimerSpacing.base),
+    contentPadding: PaddingValues = PaddingValues(FlowtimerSpacing.md),
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
