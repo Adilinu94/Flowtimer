@@ -4,7 +4,8 @@
 
 - ✅ **v1.0 MVP** — Phases 1-3 (shipped 2026-08-15)
 - ✅ **v1.1 Dashboard, Historie & Kit-Redesign** — Phases 4-9 (shipped 2026-08-16)
-- 🚧 **v2.0 Trainings-Tracking** — Phases 11-16 (geplant; Bauplan: `milestones/v2.0-BAUPLAN.md`)
+- ✅ **v2.0 Trainings-Tracking** — Phases 11-16 (code komplett 2026-08-24, off-book; V4-Plattformumbau 2026-09-13; Bauplan: `milestones/v2.0-BAUPLAN.md`)
+- 🚧 **v3.0 Nothing-Redesign** — Phases 17-21 (geplant)
 
 ## Phases
 
@@ -38,7 +39,17 @@ Detaillierter Bauplan: [.planning/milestones/v2.0-BAUPLAN.md](./milestones/v2.0-
 - [x] **Phase 13: Session** — Gewicht/Wdh-Stepper, PR live, Rest-Timer (Service/Notification), Auto-Modus (A) — implementiert + Build/33 Tests grün (On-Device-UAT ausstehend)
 - [x] **Phase 14: Verlauf/Progress** — PRs, Targets, Wochenziel-Ring, Streak, Historie (ohne Volume-Chart) — implementiert + Build/33 Tests grün (On-Device-UAT ausstehend)
 - [x] **Phase 15: Builder + Settings** — BuilderScreen (Reihenfolge/Set-Stepper/Name/Picker), PlanStore-Draft in TimerPreferences, Auto-Modus-Toggle + „Alle Daten löschen" (2-Tap) in Settings — abgeschlossen 2026-08-24 (Build + Unit-Tests grün)
-- [x] **Phase 16: Polish + QA** — Alt-Code geräumt (TimerScreen/SummaryScreen/PresetSelector/HistoryPlaceholder + tote Strings), statische QA (Permissions unverändert, kein INTERNET) — abgeschlossen 2026-08-24; **Geräte-UAT ausstehend** (kein Gerät verbunden)
+- [x] **Phase 16: Polish + QA** — Alt-Code geräumt (TimerScreen/SummaryScreen/PresetSelector/HistoryPlaceholder + tote Strings), statische QA (Permissions unverändert, kein INTERNET) — abgeschlossen 2026-08-24; V4-Umbauwellen 1–3 (2026-09-13) + Konsolidierung (2026-08-29): 165 Tests, targetSdk 37, Dock, Pause/Resume, i18n, Gyro, adaptives Layout — **Geräte-UAT weiter ausstehend** (kein Gerät verbunden)
+
+### v3.0 „Nothing-Redesign" (Phases 17-21)
+
+Design-System: Nothing Skill (OLED-Schwarz, Weiß-Signal, Rot-Interrupt, Doto/Space Grotesk/Space Mono, segmentierte Balken, 3-Layer-Hierarchie). Richtung: „Messinstrument" (App-Designer). Nutzer-Entscheidungen 2026-10-10: Dark-first → Light gleichwertig; Doto-Timer ja; Glas verbessert behalten. Zero-Tap-Loop bleibt funktional unverändert — alle Phasen sind rein visuell + Motion.
+
+- [ ] **Phase 17: Nothing Dark Contract + Fonts** — Token-Layer (OLED, Weiß, Rot), Font-Bundling (Doto/Grotesk/Mono), Typo-Skala, Satoshi-Entfernung, Dark-Mode-Default + Splash ohne Hell-Blitz
+- [ ] **Phase 18: Instrumenten-Stage** — REST mit Doto-Hero + Segment-Balken, Einrast-Moment (Signature), WORK mit Stepper-Rows + gepinnter Trust-Zone, DONE mit Doto + Stat-Rows
+- [ ] **Phase 19: Listen-Screens** — Home (Mono-Datum, Doto-Streak, Divider-Übungsliste), Übungen/Builder/Verlauf als Divider-Listen + Segmented Controls, Tabellen für PR/Set-Rows, Nothing-State-Patterns
+- [ ] **Phase 20: Shell (Settings, Dock, Notification)** — Settings verdichtet, Dock als Divider-Row, Notification Weiß/Rot, 280-Preset geklärt, Glas-System angepasst (nur Nav-Layer)
+- [ ] **Phase 21: Light-Mode + Motion-Finish** — Light-Mode gleichwertig, Motion-System (250/400ms, ease-out, numerisch, Puls/Tick), Reduced-Motion-Fallback, End-QA (Build/Tests/Lint, Kontrast-Checks)
 
 ## Phase Details
 
@@ -181,6 +192,88 @@ Detaillierter Bauplan: [.planning/milestones/v2.0-BAUPLAN.md](./milestones/v2.0-
 
 **Plans**: TBD
 
+### Phase 17: Nothing Dark Contract + Fonts
+
+**Goal**: Die App läuft im Nothing-Dark-System mit dem neuen Font-Stack — OLED-Schwarz, Weiß als Signal, Rot als Interrupt, Doto/Grotesk/Mono statt Satoshi
+**Mode**: mvp-style execution
+**Depends on**: Phase 16 (V4-Basis steht; Umbau rein visuell)
+**Requirements**: ND-DARK-01, ND-DARK-02, ND-DARK-03, ND-DARK-04, ND-TYPE-01, ND-TYPE-02, ND-TYPE-03, ND-TYPE-04
+**Success Criteria** (what must be TRUE):
+
+  1. Nutzer sieht alle Screens auf OLED-Schwarz mit Weiß-Signal und ohne einen einzigen Lime-Pixel — inkl. System-Bars und Splash ohne Hell-Blitz
+  2. Der Rest-Countdown rendert in Doto als Hero-Zahl; alle UI-Texte in Space Grotesk; alle Zahlen/Labels in Space Mono ALL CAPS
+  3. Rot erscheint nur bei Überzeit, Fehlern und destruktiven Aktionen — Screenshots aller Screens belegen null Rot im Normalzustand
+  4. Satoshi ist aus Fonts, Typografie-Objekt und Ressourcen vollständig entfernt (Grep leer)
+  5. Der Zero-Tap-Loop funktioniert nach dem Token-Austausch unverändert (Build + Unit-Tests grün, UAT-Re-Run)
+
+**Plans**: TBD
+**UI hint**: yes (UI-SPEC vor Planung)
+
+### Phase 18: Instrumenten-Stage
+
+**Goal**: Die Session-Bühne ist ein Messinstrument — Doto-Countdown mit Segment-Balken, Einrast-Moment als Signature, WORK/DONE im gleichen System
+**Mode**: mvp-style execution
+**Depends on**: Phase 17 (Dark-Contract + Fonts)
+**Requirements**: ND-STAGE-01, ND-STAGE-02, ND-STAGE-03, ND-STAGE-04, ND-STAGE-05
+**Success Criteria** (what must be TRUE):
+
+  1. Nutzer sieht im REST den Doto-Countdown mit Einheit, segmentiertem Balken und numerischem Readout — Balken füllt hart pro Sekunde, Overtime ist rot
+  2. Ablegen löst den Einrast-Moment aus (120ms Invert + `[SET NN FIXIERT]` + Doppel-Tick); Aufheben startet den Rest per Tick-Reset — unter 1s, mit Reduced-Motion-Fallback
+  3. WORK zeigt Übungsname + `SET n/m` als Hero, Stepper-Rows für Gewicht/Wdh, gepinnte Trust-Zone (Sensor-bereit + Anker-Warnung ohne Scroll)
+  4. DONE zeigt `FERTIG.` in Doto, 3 Count-up-Stat-Rows und PR-Zeilen mit 2px-Akzent
+  5. Aus 1,5m sind Countdown, Phase und Überzeit erkennbar (Distanz-Check auf Gerät/Emulator)
+
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 19: Listen-Screens
+
+**Goal**: Alle Listen-Screens folgen dem Nothing-System — Divider statt Cards, eine Hero-Zahl, Segmented Controls, Tabellen für Daten
+**Mode**: mvp-style execution
+**Depends on**: Phase 17 (Dark-Contract + Fonts)
+**Requirements**: ND-LIST-01, ND-LIST-02, ND-LIST-03, ND-LIST-04
+**Success Criteria** (what must be TRUE):
+
+  1. Home zeigt Mono-Datum (kein Greeting), Doto-Streak-Hero, weiße Trainings-Pill und Divider-Übungsliste mit `[PR]`-Tags
+  2. Übungen/Builder/Verlauf rendern als Divider-Listen mit technischen Segmented Controls; PR/Set-Rows als Tabellen ohne Zebra
+  3. Empty/Loading/Error folgen den Nothing-Patterns (`[LADE …]`, 1-Satz-Empty, rote Border + `[FEHLER: …]`)
+  4. Kein Card-Stack-Screen bleibt übrig (Audit per Screenshot aller Tabs)
+
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 20: Shell (Settings, Dock, Notification)
+
+**Goal**: Settings, Dock und Notification sprechen Nothing — verdichtete Mechanik-Rows, angepasste Glas-Nav-Schicht, Weiß/Rot-Notification
+**Mode**: mvp-style execution
+**Depends on**: Phase 17 (Dark-Contract); berührt Notification-Posting (eigener Plan mit Foreground-Detection + UAT)
+**Requirements**: ND-SHELL-01, ND-SHELL-02, ND-SHELL-03, ND-SHELL-04, ND-GLASS-01, ND-GLASS-02, ND-GLASS-03
+**Success Criteria** (what must be TRUE):
+
+  1. Settings zeigen Segmented Controls, `< NS >`-Stepper, physische Switches und Inline-Status; Diagnose ist ent-technisiert
+  2. Dock ist eine Divider-Row mit Puls-Punkt + Mono-Countdown; Notification ist Weiß/Rot mit erhaltenen ProgressStyle-Segmenten
+  3. Das 280-Preset ist geklärt (240 oder begründet) und alle Presets sind ein Segmented Control
+  4. Glas lebt nur auf der Nav-Schicht mit angepassten Tokens; Content trennt per Border (Audit aller `GlassSurface`-Stellen)
+
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 21: Light-Mode + Motion-Finish
+
+**Goal**: Light-Mode ist gleichwertig, das Motion-System ist Nothing-konform, die App ist release-geprüft
+**Mode**: mvp-style execution
+**Depends on**: Phases 17-20 (alle Dark-Screens stehen)
+**Requirements**: ND-LIGHT-01, ND-LIGHT-02, ND-LIGHT-03, ND-MOTION-01, ND-MOTION-02, ND-MOTION-03
+**Success Criteria** (what must be TRUE):
+
+  1. Light-Mode zeigt technisches Manual (`#F5F5F5`, schwarze Tinte, weiße Cards) — gleiche Fonts/Spacing/Formen/Rot-Regel wie Dark
+  2. Alle Animationen folgen dem Motion-Vertrag (150–250/300–400ms, ease-out, Opacity, numerische Zahlen, Puls/Tick-Momente); kein Spring/Bounce, kein Fade-up
+  3. Reduced Motion ersetzt jede Bewegung durch Crossfade bei erhaltener Haptik und Information
+  4. End-QA grün: Build + Unit-Tests + Lint ohne Errors, Kontrast-Checks der Hero-Elemente, Zero-Tap-UAT-Re-Run
+
+**Plans**: TBD
+**UI hint**: yes
+
 ## Progress
 
 | Phase | Milestone | Plans Complete | Status | Completed |
@@ -200,5 +293,10 @@ Detaillierter Bauplan: [.planning/milestones/v2.0-BAUPLAN.md](./milestones/v2.0-
 | 14. Verlauf/Progress | v2.0 | 0/0 | Complete | 2026-08-19 |
 | 15. Builder + Settings | v2.0 | 0/0 | Complete* | 2026-08-24 |
 | 16. Polish + QA | v2.0 | 0/0 | Complete* | 2026-08-24 |
+| 17. Nothing Dark Contract + Fonts | v3.0 | 0/0 | Not started | - |
+| 18. Instrumenten-Stage | v3.0 | 0/0 | Not started | - |
+| 19. Listen-Screens | v3.0 | 0/0 | Not started | - |
+| 20. Shell (Settings, Dock, Notification) | v3.0 | 0/0 | Not started | - |
+| 21. Light-Mode + Motion-Finish | v3.0 | 0/0 | Not started | - |
 
 \* Code komplett (Build + Unit-Tests grün); Geräte-UAT ausstehend — kein Gerät verbunden, wird nachgeholt, sobald ein Handy angeschlossen ist.

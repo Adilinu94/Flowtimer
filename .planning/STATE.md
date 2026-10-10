@@ -1,34 +1,34 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.0
-milestone_name: "Trainings-Tracking"
-status: "v2.0 Code KOMPLETT (Phasen 11–16, off-book) + Konsolidierungsrunde; Build/Tests/Lint grün; Emulator-Smoke-Test grün; Geräte-UAT auf echter Hardware ausstehend"
-stopped_at: Konsolidierung + Lint-Bugfixes committed (23dad8c, 71add19)
-last_updated: "2026-08-29T17:00:00.000Z"
-last_activity: 2026-08-29
+milestone: v3.0
+milestone_name: "Nothing-Redesign"
+status: "planning"
+stopped_at: Milestone v3.0 gestartet (Nothing-Redesign, Phasen 17-21)
+last_updated: "2026-10-10T00:00:00.000Z"
+last_activity: 2026-10-10
 progress:
-  total_phases: 6
-  completed_phases: 3
+  total_phases: 5
+  completed_phases: 0
   total_plans: 0
   completed_plans: 0
-  percent: 50
+  percent: 0
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-08-15)
+See: .planning/PROJECT.md (updated 2026-10-10)
 
 **Core value:** Der Rest-Timer startet zuverlässig und automatisch allein durch das Aufheben des Handys — ohne einen einzigen Fingertipp.
-**Current focus:** Phase 5 — Daten-Schicht & Session-Recording (geplant, bereit für /gsd-execute-phase 5)
+**Current focus:** Phase 17 — Nothing Dark Contract + Fonts (UI-SPEC wird erstellt)
 
 ## Current Position
 
-Phase: 16
-Plan: off-book (keine GSD-PLAN-Artifakte für 11–16; Code direkt implementiert)
-Status: v2.0 Code KOMPLETT — Phase 15 (Builder: Reihenfolge/Set-Stepper/Name/Picker + PlanStore-Draft; Settings: Auto-Toggle + „Alle Daten löschen") und Phase 16 (Alt-Code geräumt, statische QA) abgeschlossen; Build grün; Unit-Tests grün (51); Lint ohne Errors; Emulator-Smoke-Test grün; Geräte-UAT auf echter Hardware ausstehend
-Last activity: 2026-08-29
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements — PROJECT.md, REQUIREMENTS.md, ROADMAP.md für v3.0 angelegt; UI-SPEC Phase 17 steht als Nächstes an
+Last activity: 2026-10-10 — Milestone v3.0 gestartet
 
 ## Konsolidierungsrunde (2026-08-29)
 
@@ -148,6 +148,24 @@ Resume file: None
   Auto-Modus (Ablegen = Set, Aufheben = Rest), Notification bei gesperrtem
   Display, Vibration + Sound, Migration v3/v4 (destruktiv), Builder
   (Workout bauen/starten), „Alle Daten löschen", Verlauf/Targets.
+- **Neu in der UAT mitzuprüfen** (aus dem V4-Umbau,
+  `design/V4-UMBAU.md` §5.0/§8):
+  - **Gyro-Unterstützung** (§3.11): Schwellen `SensitivityProfile.gyroTolerance`
+    gegen Fehl- und Nichtauslösungen abgleichen; Logzeile
+    `gyroAssist=…` in `logcat` mitlesen, Pipeline-Anzeige in den Einstellungen
+    gegen die Realität prüfen (Trigger vs. Accel-Fallback).
+  - **Wake-Lock** (§1.5): nur im Accel-Fallback aktiv — auf einem Gerät *mit*
+    Trigger-Sensoren darf kein `Flowtimer::TimerService`-Lock in `dumpsys
+    power` stehen.
+  - **Recreation/Rotation** (§1.1): während einer laufenden Session drehen bzw.
+    Split-Screen öffnen — die Session darf **nicht** als COMPLETED enden und der
+    Dock muss den Zustand behalten.
+  - **≥ 600 dp** (§3.9): Tablet/Foldable aufgeklappt — Nav-Rail statt Tab-Leiste,
+    Zwei-Pane in Verlauf/Übungen.
+  - **Audio/Android 17** (§1.2): FGS startet im Vordergrund, Chime + Ducking
+    hörbar, keine `AudioHardening`-Zeile im Log.
+  - **Notiz + PR-Verlauf** (§3.4): Notiz schreiben, App killen, wieder öffnen —
+    Notiz muss stehen; PR-Karte gegen die Trainingshistorie plausibilisieren.
 - Die beiden neu gefundenen API-Gate-Bugs (Vibration API 33, Haptik API 34)
   betrafen Android 11–13. Falls ein Testgerät in dieser Spanne liegt: gezielt
   Vibration und Auswahl-Tick prüfen — genau dort war es vorher kaputt.
