@@ -75,7 +75,7 @@ object WeekBars {
 
 /**
  * The 8-week session bar chart (V2.1 Teil D6): bars grow in once on first
- * composition, the current week is Lime, past weeks are faint BlueGrey, and
+ * composition, the current week is white, past weeks are faint border, and
  * the current week's value floats above its bar. Height ∝ session count.
  */
 @Composable
@@ -101,17 +101,17 @@ fun WeekBars(
         )
     } ?: ""
 
-    val inkMuted = FlowtimerColors.InkMuted
-    val lime = FlowtimerColors.AccentLime
-    val pastBar = FlowtimerColors.BlueGrey.copy(alpha = 0.40f)
+    val labelColor = FlowtimerColors.TextSecondary
+    val currentBar = FlowtimerColors.TextDisplay
+    val pastBar = FlowtimerColors.Border.copy(alpha = 0.60f)
     val density = LocalDensity.current
     val context = LocalContext.current
-    val labelPaint = remember(density, inkMuted) {
+    val labelPaint = remember(density, labelColor) {
         android.graphics.Paint().apply {
             isAntiAlias = true
             textAlign = android.graphics.Paint.Align.CENTER
             textSize = with(density) { 12.sp.toPx() }
-            color = inkMuted.toArgb()
+            color = labelColor.toArgb()
             typeface = ResourcesCompat.getFont(context, R.font.mono_regular) ?: Typeface.DEFAULT
         }
     }
@@ -154,7 +154,7 @@ fun WeekBars(
                     ),
                 )
             }
-            drawPath(path, if (isCurrent) lime else pastBar)
+            drawPath(path, if (isCurrent) currentBar else pastBar)
 
             if (isCurrent && bar.count > 0) {
                 drawContext.canvas.nativeCanvas.drawText(

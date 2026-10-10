@@ -10,17 +10,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
 import com.flowtimer.app.ui.theme.FlowtimerTypography
 
 /**
- * The primary lime CTA (56 dp pill, BRAND-SYSTEM.md). Press feedback comes from
- * the shared [pressScale] so every pressable element in the app uses the same
- * spring — this used to be a hand-rolled copy with StiffnessMedium instead of
- * FlowtimerMotion.press(), giving the main CTA a different feel than the rest.
+ * The primary CTA (56 dp white pill, black text — Nothing white-signal rule).
+ * Press feedback comes from the shared [pressScale] so every pressable element
+ * in the app uses the same spring.
  */
 @Composable
 fun PrimaryButton(
@@ -41,8 +39,8 @@ fun PrimaryButton(
             .pressScale(interactionSource),
         shape = FlowtimerRadius.pill,
         colors = ButtonDefaults.buttonColors(
-            containerColor = FlowtimerColors.AccentLime,
-            contentColor = FlowtimerColors.OnPrimary, // stays dark on lime in both themes
+            containerColor = FlowtimerColors.TextDisplay,
+            contentColor = FlowtimerColors.Black, // black on white, 21:1
             disabledContainerColor = FlowtimerColors.Track.copy(alpha = 0.4f),
             disabledContentColor = FlowtimerColors.TextSecondary,
         ),
@@ -50,7 +48,7 @@ fun PrimaryButton(
     ) {
         Text(
             text = text,
-            style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+            style = FlowtimerTypography.action,
         )
     }
 }

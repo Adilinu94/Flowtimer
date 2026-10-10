@@ -20,9 +20,9 @@ import com.flowtimer.app.ui.theme.rememberReducedMotion
 
 /**
  * Round transport button for the dark session stage (V2.1 Teil D3): glass
- * circle with a white stroke icon for secondary nudges, solid lime with an ink
- * icon for the single primary action. Press-scale and selection haptics are
- * built in.
+ * circle with a white stroke icon for secondary nudges, solid white with a
+ * black icon for the single primary action. Press-scale and selection haptics
+ * are built in. The glass signature stays untouched (Phase 20 owns glass).
  */
 @Composable
 fun GlassIconButton(
@@ -51,12 +51,12 @@ fun GlassIconButton(
             contentAlignment = Alignment.Center,
             modifier = clickable
                 .size(size)
-                .background(FlowtimerColors.AccentLime, CircleShape),
+                .background(FlowtimerColors.TextDisplay, CircleShape),
         ) {
             Icon(
                 painter = icon,
                 contentDescription = contentDescription,
-                tint = FlowtimerColors.Ink,
+                tint = FlowtimerColors.Black,
                 modifier = Modifier.size(26.dp),
             )
         }
@@ -69,7 +69,7 @@ fun GlassIconButton(
             Icon(
                 painter = icon,
                 contentDescription = contentDescription,
-                tint = FlowtimerColors.PureWhite,
+                tint = FlowtimerColors.TextDisplay,
                 modifier = Modifier.size(24.dp),
             )
         }

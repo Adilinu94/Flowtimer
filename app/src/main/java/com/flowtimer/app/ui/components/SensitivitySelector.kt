@@ -27,7 +27,7 @@ import com.flowtimer.app.ui.theme.FlowtimerTypography
  *
  * Levels: 0 = low (conservative default, fewest false positives),
  * 1 = medium, 2 = high (aggressive). The selected level gets the
- * Kit Accent Lime CTA pill treatment per the brand system.
+ * inverted Nothing treatment (white pill, black text).
  */
 @Composable
 fun SensitivitySelector(
@@ -66,14 +66,10 @@ private fun SensitivityPill(
         onClick = onClick,
         shape = FlowtimerRadius.pill,
         colors = ButtonDefaults.buttonColors(
-            // BlueWhite (not PureWhite): PureWhite is literal #FDFDFD in BOTH
-            // schemes, so the unselected pills used to glow as pure white
-            // plates in dark mode with 2.5:1 label contrast.
-            containerColor = if (isSelected) FlowtimerColors.AccentLime else FlowtimerColors.BlueWhite,
-            // OnPrimary (not Ink): lime is identical in both schemes, so its
-            // content must stay dark. Ink flips to near-white in dark mode,
-            // which rendered the SELECTED level at 1.03:1 — invisible.
-            contentColor = if (isSelected) FlowtimerColors.OnPrimary else FlowtimerColors.TextSecondary,
+            // Inverted Nothing selection: white pill with black text for the
+            // selected level; raised surface for the rest.
+            containerColor = if (isSelected) FlowtimerColors.TextDisplay else FlowtimerColors.SurfaceRaised,
+            contentColor = if (isSelected) FlowtimerColors.Black else FlowtimerColors.TextSecondary,
         ),
         contentPadding = PaddingValues(horizontal = FlowtimerSpacing.lg, vertical = FlowtimerSpacing.sm),
         modifier = Modifier
@@ -87,7 +83,7 @@ private fun SensitivityPill(
     ) {
         Text(
             text = label,
-            style = FlowtimerTypography.caption,
+            style = FlowtimerTypography.action,
         )
     }
 }
