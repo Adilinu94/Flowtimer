@@ -11,7 +11,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import com.flowtimer.app.MainActivity
 import com.flowtimer.app.R
-import com.flowtimer.app.ui.theme.ACCENT_LIME_ARGB
+import com.flowtimer.app.ui.theme.SIGNAL_WHITE_ARGB
 import java.util.Locale
 
 /**
@@ -19,10 +19,10 @@ import java.util.Locale
  *
  * Two things were fixed here in V4:
  *
- * **§2.5 — one lime.** The accent was a private `0xFFDFFE24` constant while the
- * app rendered `#D8FF3E`, so the notification carried a visibly different accent
- * than the app it belongs to. It now reads [ACCENT_LIME_ARGB], the project's only
- * lime literal.
+ * **One white.** The accent used to be a lime literal while the app rendered
+ * a different lime, so the notification carried a visibly different accent
+ * than the app it belongs to. It now reads [SIGNAL_WHITE_ARGB], the project's
+ * only accent literal — the white signal (Nothing-Dark contract).
  *
  * **§2.4 — no hardcoded copy.** "Pausiert · …" sat in this file while the rest of
  * the app was i18n-clean, and the clock was formatted with the device locale
@@ -59,7 +59,7 @@ object TimerNotificationBuilder {
     fun build(context: Context, state: TimerState): Notification {
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setColor(ACCENT_LIME_ARGB)
+            .setColor(SIGNAL_WHITE_ARGB)
             .setContentTitle(
                 state.restLabel
                     ?: context.getString(R.string.set_counter, state.currentSet, state.selectedPreset),

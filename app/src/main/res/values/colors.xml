@@ -4,9 +4,9 @@
     <color name="ic_launcher_background">#B7D0F9</color>
 
     <!--
-      Dark launch floor. Mirrors FlowtimerColors.LightBlue in the v3 dark scheme
-      (which is the "Stage" #08090B, not a blue — the token name is a v1.1
-      leftover). Must stay in sync with ui/theme/FlowtimerColors.kt.
+      Dark launch floor. Mirrors FlowtimerColors.Black in the Nothing-Dark
+      scheme (#000000 OLED floor). Must stay in sync with
+      ui/theme/FlowtimerColors.kt.
     -->
-    <color name="flowtimer_stage">#08090B</color>
+    <color name="flowtimer_stage">#000000</color>
 </resources>

@@ -3,147 +3,128 @@ package com.flowtimer.app.ui.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * Flowtimer Kit color tokens (see design/V3-REDESIGN.md).
+ * Flowtimer Nothing-Dark color tokens (Phase 17, see 17-UI-SPEC.md).
  *
- * v3 is Dark-First: the dark scheme is the primary brand expression ("Stage"
- * near-black surfaces, one grey family, Lime as the single signal color,
- * Danger for overtime + destructive). Light is the secondary option with the
- * same semantics.
+ * Dark-first: the dark scheme is the primary brand expression — an
+ * unbroken `#000000` OLED floor, raised surfaces separated by borders
+ * (never shadows), white (`TextDisplay`) as the single signal color in
+ * the normal state, and `InterruptRed` reserved for overtime, errors and
+ * destructive actions. Data states (`Success` / `Warning` / `InterruptRed`)
+ * tint only the value itself, never backgrounds or labels.
  *
- * All text pairs are AA-verified (contrast script in repo history):
- * dark T1/T2 on S1/S2/Stage pass 4.5:1; InkMuted intentionally maps to T2
- * (not T3) because it is used at small text sizes in ~100 call sites.
+ * Text on Black (contrast-verified, see 17-UI-SPEC.md): TextDisplay 21:1,
+ * TextPrimary 16.5:1, TextSecondary ~6.3:1. InterruptRed at ~4.0:1 is only
+ * used for Bold text >= 13 sp caps or >= 18 sp (large-scale floor 3:1);
+ * otherwise a red border pairs with white text. TextDisabled is restricted
+ * to real disabled states and decorative dot grids.
+ *
+ * Light is the secondary option and currently holds INTERIM values (nearest
+ * old light values, compilable only) — Phase 21 finalizes the light contract
+ * (`#F5F5F5` paper, black ink, `#FFFFFF` cards).
  *
  * `FlowtimerColorScheme` is provided through [LocalFlowtimerColors];
  * screens read it via the `FlowtimerColors` composable accessor so the same
  * call site resolves light or dark automatically.
  */
 /**
- * The one lime, as ARGB, for the places that cannot read a composition:
- * notifications, RemoteViews, widgets (V4 §2.5).
+ * The one white, as ARGB, for the places that cannot read a composition:
+ * notifications, RemoteViews, widgets.
  *
- * Kept here, next to the schemes, because the value had drifted into three
- * places at once — `FlowtimerColors.AccentLime` (#D8FF3E), the notification
- * builder (#DFFE24) and BRAND-SYSTEM.md (#DFFE24) — so the notification carried
- * a visibly different accent than the app it belongs to. There is one literal
- * left in the project, and it is this one.
+ * The notification accent used to be a lime literal while the app rendered
+ * a different lime, so the notification carried a visibly different accent
+ * than the app it belongs to. The accent is now signal white; there is one
+ * literal left in the project, and it is this one.
  */
-val ACCENT_LIME_ARGB: Int = 0xFFD8FF3E.toInt()
-
-/** The same value as a Compose [Color]; identical in both schemes. */
-val AccentLimeColor: Color = Color(ACCENT_LIME_ARGB)
+val SIGNAL_WHITE_ARGB: Int = 0xFFFFFFFF.toInt()
 
 class FlowtimerColorScheme(
-    // Raw Kit tokens
-    val AccentLime: Color,
-    val LimeSoft: Color,
-    val LimeSofter: Color,
-    val LightBlue: Color,
-    val BlueWhite: Color,
-    val BlueWhiteDeep: Color,
-    val BlueWhiteSoft: Color,
-    val BlueGrey: Color,
-    val PureWhite: Color,
-    val Ink: Color,
-    val InkSurface: Color,
-    val InkSurfaceSoft: Color,
-    val InkMuted: Color,
-    val BentoInk: Color,
-    val GradientLime: Color,
-    val GradientBlue: Color,
-    // Derived roles
-    val Background: Color,
-    val ScaffoldBackground: Color,
+    // Nothing-Dark tokens
+    val Black: Color,
     val Surface: Color,
-    /**
-     * Translucent list/card fill. Exists because ~9 call sites used
-     * `PureWhite.copy(alpha = 0.72f)` directly — and `PureWhite` is literal
-     * white in BOTH schemes, so those cards rendered near-white text on a
-     * near-white fill in dark mode. This role flips with the theme.
-     */
-    val CardSurface: Color,
-    val ContrastSurface: Color,
+    val SurfaceRaised: Color,
+    val Border: Color,
+    val BorderVisible: Color,
+    val TextDisabled: Color,
+    val TextSecondary: Color,
+    val TextPrimary: Color,
+    val TextDisplay: Color,
+    val InterruptRed: Color,
+    val Success: Color,
+    val Warning: Color,
+    val Interactive: Color,
+    // Roles
     val Primary: Color,
     val OnPrimary: Color,
-    val TextPrimary: Color,
-    val TextSecondary: Color,
-    /** Destructive actions (delete). Readable on Surface in both schemes. */
+    val Background: Color,
+    val ScaffoldBackground: Color,
+    /**
+     * Raised card fill. Exists because call sites used to build translucent
+     * white fills directly — a literal white in dark mode rendered near-white
+     * text on a near-white fill. This role flips with the theme.
+     */
+    val CardSurface: Color,
+    /** Kept as a name for M3 `error`. Identical to [InterruptRed]. */
     val Danger: Color,
+    /** Kept as a name for ring tracks. Identical to [Border]. */
     val Track: Color,
     /** Whether this scheme is the dark variant (component branching). */
     val isDark: Boolean,
 )
 
 /**
- * v3 dark palette — the primary scheme. Elevation ladder:
- * Stage #08090B (screen floor) < S1 #15171B (scaffold) < S2 #22252B
- * (cards) < S3 #2E323A (elevated). Fill deltas stay small (1.11–1.19) —
- * separation comes from hairlines (#3A3F49) and elevation, not color jumps.
- * Text: T1 #F5F6F8 / T2 #A2A9B5. Lime #D8FF3E is the only signal color;
- * Danger #FF7A6B marks overtime + destructive.
+ * Nothing-Dark palette — the primary scheme. Elevation ladder:
+ * Black #000000 (screen floor) < Surface #111111 < SurfaceRaised #1A1A1A.
+ * Separation comes from borders (#222222 decorative, #333333 intentional),
+ * never from shadows or gradients.
  */
 val DarkFlowtimerColors = FlowtimerColorScheme(
-    AccentLime = AccentLimeColor,
-    LimeSoft = Color(0xFFE4FF70),
-    LimeSofter = Color(0xFFDFFFA3),
-    LightBlue = Color(0xFF08090B), // Stage
-    BlueWhite = Color(0xFF15171B), // S1
-    BlueWhiteDeep = Color(0xFF22252B), // S2
-    BlueWhiteSoft = Color(0xFF101114),
-    BlueGrey = Color(0xFFA2A9B5), // T2 — safe at small text sizes
-    PureWhite = Color(0xFFFDFDFD),
-    Ink = Color(0xFFF5F6F8), // T1
-    InkSurface = Color(0xFF15171B),
-    InkSurfaceSoft = Color(0xFF22252B),
-    InkMuted = Color(0xFFA2A9B5), // T2, not T3: used at small sizes
-    BentoInk = Color(0xFF15171B),
-    GradientLime = AccentLimeColor,
-    GradientBlue = Color(0xFF101114),
-    Background = Color(0xFF08090B), // Stage
-    ScaffoldBackground = Color(0xFF15171B), // S1
-    Surface = Color(0xFF22252B), // S2
-    CardSurface = Color(0xFF22252B),
-    ContrastSurface = Color(0xFF08090B),
-    Primary = AccentLimeColor,
-    OnPrimary = Color(0xFF08090B),
-    TextPrimary = Color(0xFFF5F6F8), // T1
-    TextSecondary = Color(0xFFA2A9B5), // T2
-    Danger = Color(0xFFFF7A6B),
-    Track = Color(0xFF3A3F49), // Hair
+    Black = Color(0xFF000000),
+    Surface = Color(0xFF111111),
+    SurfaceRaised = Color(0xFF1A1A1A),
+    Border = Color(0xFF222222),
+    BorderVisible = Color(0xFF333333),
+    TextDisabled = Color(0xFF666666),
+    TextSecondary = Color(0xFF999999),
+    TextPrimary = Color(0xFFE8E8E8),
+    TextDisplay = Color(0xFFFFFFFF),
+    InterruptRed = Color(0xFFD71921),
+    Success = Color(0xFF4A9E5C),
+    Warning = Color(0xFFD4A843),
+    Interactive = Color(0xFF5B9BF6),
+    Primary = Color(0xFFFFFFFF),
+    OnPrimary = Color(0xFF000000),
+    Background = Color(0xFF000000),
+    ScaffoldBackground = Color(0xFF000000),
+    CardSurface = Color(0xFF111111),
+    Danger = Color(0xFFD71921),
+    Track = Color(0xFF222222),
     isDark = true,
 )
 
 /**
- * Light palette — secondary option, same semantics as dark. Secondary text
- * uses #54647E (AA 4.99:1 on the scaffold, 5.90:1 on card surfaces — the old
- * #5C6B87 sat at 4.47 and failed). Lime and Ink stay the signal/ink pair.
+ * Light palette — INTERIM values only (nearest old light values so the
+ * project compiles); Phase 21 finalizes the light contract. Same roles as
+ * dark, no design polish here.
  */
 val LightFlowtimerColors = FlowtimerColorScheme(
-    AccentLime = AccentLimeColor,
-    LimeSoft = Color(0xFFE6FB5E),
-    LimeSofter = Color(0xFFE2F68B),
-    LightBlue = Color(0xFFB7D0F9),
-    BlueWhite = Color(0xFFE3EBF5),
-    BlueWhiteDeep = Color(0xFFDBE9FF),
-    BlueWhiteSoft = Color(0xFFE9F2FF),
-    BlueGrey = Color(0xFFA4B4CE),
-    PureWhite = Color(0xFFFDFDFD),
-    Ink = Color(0xFF0D0E10),
-    InkSurface = Color(0xFF1D1D1D),
-    InkSurfaceSoft = Color(0xFF1D1D1D),
-    InkMuted = Color(0xFF54647E),
-    BentoInk = Color(0xFF1D1D1D),
-    GradientLime = AccentLimeColor,
-    GradientBlue = Color(0xFFE6F0FF),
+    Black = Color(0xFF0D0E10),
+    Surface = Color(0xFFFDFDFD),
+    SurfaceRaised = Color(0xFFE9F2FF),
+    Border = Color(0xFFA4B4CE),
+    BorderVisible = Color(0xFF54647E),
+    TextDisabled = Color(0xFFA4B4CE),
+    TextSecondary = Color(0xFF54647E),
+    TextPrimary = Color(0xFF0D0E10),
+    TextDisplay = Color(0xFF0D0E10),
+    InterruptRed = Color(0xFFB3261E),
+    Success = Color(0xFF4A9E5C),
+    Warning = Color(0xFFD4A843),
+    Interactive = Color(0xFF5B9BF6),
+    Primary = Color(0xFF0D0E10),
+    OnPrimary = Color(0xFFFDFDFD),
     Background = Color(0xFFB7D0F9),
     ScaffoldBackground = Color(0xFFE3EBF5),
-    Surface = Color(0xFFFDFDFD),
-    CardSurface = Color(0xB8FDFDFD), // PureWhite @ 72% — the historical look
-    ContrastSurface = Color(0xFF1D1D1D),
-    Primary = AccentLimeColor,
-    OnPrimary = Color(0xFF0D0E10),
-    TextPrimary = Color(0xFF0D0E10),
-    TextSecondary = Color(0xFF54647E),
+    CardSurface = Color(0xB8FDFDFD),
     Danger = Color(0xFFB3261E),
     Track = Color(0xFFA4B4CE),
     isDark = false,
