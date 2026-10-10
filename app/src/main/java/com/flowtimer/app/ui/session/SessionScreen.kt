@@ -66,7 +66,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -133,15 +132,15 @@ private const val DIGIT_RING_RATIO_OVERTIME = 72f / 296f
 private val StageTextPrimary: Color
     @Composable
     @ReadOnlyComposable
-    get() = FlowtimerColors.PureWhite
+    get() = FlowtimerColors.TextDisplay
 private val StageTextSecondary: Color
     @Composable
     @ReadOnlyComposable
-    get() = FlowtimerColors.PureWhite.copy(alpha = 0.64f)
+    get() = FlowtimerColors.TextDisplay.copy(alpha = 0.64f)
 private val StageSurfaceTint: Color
     @Composable
     @ReadOnlyComposable
-    get() = FlowtimerColors.PureWhite.copy(alpha = 0.08f)
+    get() = FlowtimerColors.TextDisplay.copy(alpha = 0.08f)
 
 /**
  * V2.1 session stage (design/V2.1-STAGE-MOTION-REDESIGN.md, Teil E): WORK,
@@ -198,7 +197,7 @@ fun SessionScreen(
 
     val reduced = rememberReducedMotion()
     val sensorFlash = remember { Animatable(0f) }
-    val sensorFlashColor = FlowtimerColors.AccentLime
+    val sensorFlashColor = FlowtimerColors.TextDisplay
     LaunchedEffect(controller) {
         controller.sensorSignals.collect {
             if (reduced) {
@@ -319,13 +318,13 @@ private fun WorkView(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(FlowtimerColors.BentoInk),
+            .background(FlowtimerColors.Surface),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = FlowtimerSpacing.lg, vertical = FlowtimerSpacing.base)
+                .padding(horizontal = FlowtimerSpacing.lg, vertical = FlowtimerSpacing.md)
                 // Room for the pinned zone so the last control can still be
                 // reached on a small screen.
                 .padding(bottom = 104.dp),
@@ -360,7 +359,8 @@ private fun WorkView(
             // is *about*.
             Text(
                 text = item.name,
-                style = FlowtimerTypography.stat,
+                // TODO-NOTHING-19: non-hero h1 (exercise name) — Phase 19 assigns Grotesk.
+                style = FlowtimerTypography.displayLg,
                 color = StageTextPrimary,
                 maxLines = 2,
             )
@@ -373,7 +373,8 @@ private fun WorkView(
             ) {
                 Text(
                     text = stringResource(R.string.session_set_counter, st.setNum, item.sets).uppercase(),
-                    style = FlowtimerTypography.h1,
+                    // TODO-NOTHING-19: non-hero h1 (set counter) — Phase 19 assigns Grotesk.
+                    style = FlowtimerTypography.displayMd,
                     color = StageTextPrimary,
                     modifier = Modifier.weight(1f),
                 )
@@ -449,7 +450,7 @@ private fun WorkView(
                 .fillMaxWidth()
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color.Transparent, FlowtimerColors.BentoInk),
+                        listOf(Color.Transparent, FlowtimerColors.Surface),
                     ),
                 )
                 .padding(horizontal = FlowtimerSpacing.lg, vertical = FlowtimerSpacing.sm),
@@ -525,12 +526,12 @@ private fun SetRunningCard() {
                         scaleX = ringScale
                         scaleY = ringScale
                     }
-                    .border(2.dp, FlowtimerColors.PureWhite.copy(alpha = 0.30f), CircleShape),
+                    .border(2.dp, FlowtimerColors.TextDisplay.copy(alpha = 0.30f), CircleShape),
             )
             Spacer(Modifier.width(FlowtimerSpacing.sm))
             Text(
                 text = stringResource(R.string.set_in_progress),
-                style = FlowtimerTypography.h2,
+                style = FlowtimerTypography.heading,
                 color = StageTextPrimary,
             )
         }
@@ -560,7 +561,7 @@ private fun ArmedIndicator() {
         Box(
             modifier = Modifier
                 .size(8.dp)
-                .background(FlowtimerColors.AccentLime.copy(alpha = dotAlpha), CircleShape),
+                .background(FlowtimerColors.TextDisplay.copy(alpha = dotAlpha), CircleShape),
         )
         Spacer(Modifier.width(FlowtimerSpacing.sm))
         Column {
@@ -571,7 +572,7 @@ private fun ArmedIndicator() {
             )
             Text(
                 text = stringResource(R.string.session_sensor_watch),
-                style = FlowtimerTypography.smallLabel,
+                style = FlowtimerTypography.label,
                 color = StageTextSecondary,
             )
         }
@@ -600,7 +601,7 @@ private fun AnchorWarning() {
         Spacer(Modifier.width(FlowtimerSpacing.sm))
         Text(
             text = stringResource(R.string.session_anchor_warning),
-            style = FlowtimerTypography.smallLabel.copy(fontWeight = FontWeight.Bold),
+            style = FlowtimerTypography.label.copy(fontWeight = FontWeight.Bold),
             color = StageTextPrimary,
         )
     }
@@ -628,7 +629,7 @@ private fun StageLoading() {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(FlowtimerColors.BentoInk),
+            .background(FlowtimerColors.Surface),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -641,20 +642,20 @@ private fun StageLoading() {
                     .fillMaxSize()
                     .border(
                         width = FlowtimerSize.strokeRing,
-                        color = FlowtimerColors.PureWhite.copy(alpha = 0.06f),
+                        color = FlowtimerColors.TextDisplay.copy(alpha = 0.06f),
                         shape = CircleShape,
                     ),
             )
             Text(
                 text = "0:00",
-                style = FlowtimerTypography.hero.copy(fontWeight = FontWeight.Medium),
-                color = FlowtimerColors.PureWhite.copy(alpha = alpha),
+                style = FlowtimerTypography.displayXl.copy(fontWeight = FontWeight.Medium),
+                color = FlowtimerColors.TextDisplay.copy(alpha = alpha),
             )
         }
         Spacer(Modifier.height(FlowtimerSpacing.lg))
         Text(
             text = stringResource(R.string.session_loading).uppercase(),
-            style = FlowtimerTypography.smallLabel.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
+            style = FlowtimerTypography.label.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
             color = StageTextSecondary,
         )
     }
@@ -678,12 +679,12 @@ private fun StepperCard(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.md),
+                .padding(horizontal = FlowtimerSpacing.md, vertical = FlowtimerSpacing.md),
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = label.uppercase(),
-                    style = FlowtimerTypography.smallLabel,
+                    style = FlowtimerTypography.label,
                     color = StageTextSecondary,
                 )
                 Row(
@@ -692,7 +693,8 @@ private fun StepperCard(
                 ) {
                     RollingText(
                         text = value,
-                        style = FlowtimerTypography.h1,
+                        // TODO-NOTHING-19: non-hero h1 (stepper value) — Phase 19 assigns Grotesk.
+                        style = FlowtimerTypography.displayMd,
                         color = StageTextPrimary,
                     )
                     Spacer(Modifier.width(FlowtimerSpacing.xs))
@@ -720,7 +722,7 @@ private fun RoundStepButton(label: String, onClick: () -> Unit) {
         modifier = Modifier
             .size(48.dp)
             .pressScale(interaction)
-            .background(FlowtimerColors.PureWhite.copy(alpha = 0.12f), FlowtimerRadius.pill)
+            .background(FlowtimerColors.TextDisplay.copy(alpha = 0.12f), FlowtimerRadius.pill)
             .clickable(interactionSource = interaction, indication = null) {
                 haptics.select()
                 onClick()
@@ -728,7 +730,7 @@ private fun RoundStepButton(label: String, onClick: () -> Unit) {
     ) {
         Text(
             text = label,
-            style = FlowtimerTypography.h2,
+            style = FlowtimerTypography.heading,
             color = StageTextPrimary,
         )
     }
@@ -738,13 +740,14 @@ private fun RoundStepButton(label: String, onClick: () -> Unit) {
 private fun PrBadge(weightKg: Double) {
     Text(
         text = stringResource(R.string.session_pr_live, fmtW(weightKg)),
-        style = FlowtimerTypography.caption.copy(fontWeight = FontWeight.Bold),
-        color = FlowtimerColors.Ink,
+        style = FlowtimerTypography.action,
+        // Inverted Nothing pill: white surface, black text (was lime fill).
+        color = FlowtimerColors.Black,
         textAlign = TextAlign.Center,
         modifier = Modifier
             .fillMaxWidth()
-            .background(FlowtimerColors.AccentLime, FlowtimerRadius.pill)
-            .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.sm),
+            .background(FlowtimerColors.TextDisplay, FlowtimerRadius.pill)
+            .padding(horizontal = FlowtimerSpacing.md, vertical = FlowtimerSpacing.sm),
     )
 }
 
@@ -784,7 +787,7 @@ private fun RestView(
 
     // Overtime track pulse (edge state — usually a single frame before the
     // controller advances, but the stage stays correct if it lingers).
-    var trackColor = FlowtimerColors.PureWhite.copy(alpha = 0.12f)
+    var trackColor = FlowtimerColors.TextDisplay.copy(alpha = 0.12f)
     if (isOvertime && !reduced) {
         val transition = rememberInfiniteTransition(label = "overtime-track")
         val alpha by transition.animateFloat(
@@ -796,7 +799,7 @@ private fun RestView(
             ),
             label = "overtime-track-alpha",
         )
-        trackColor = FlowtimerColors.PureWhite.copy(alpha = alpha)
+        trackColor = FlowtimerColors.TextDisplay.copy(alpha = alpha)
     }
 
     val (targetItem, targetSet) = restTarget(st)
@@ -812,9 +815,9 @@ private fun RestView(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(FlowtimerColors.BentoInk)
+            .background(FlowtimerColors.Surface)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = FlowtimerSpacing.lg, vertical = FlowtimerSpacing.base),
+            .padding(horizontal = FlowtimerSpacing.lg, vertical = FlowtimerSpacing.md),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(modifier = Modifier.fillMaxWidth()) {
@@ -831,7 +834,7 @@ private fun RestView(
 
         Text(
             text = targetLabel,
-            style = FlowtimerTypography.smallLabel.copy(letterSpacing = 2.sp),
+            style = FlowtimerTypography.label.copy(letterSpacing = 2.sp),
             color = StageTextSecondary,
             maxLines = 1,
         )
@@ -860,20 +863,11 @@ private fun RestView(
                 CountdownRing(
                     progress = progress,
                     strokeWidth = FlowtimerSize.strokeRing,
-                    // V4 §3.1: the ring colour was lerped so that *plenty* of
-                    // remaining rest rendered lime — the exact inverse of the
-                    // brand rule "lime = the system is working right now".
-                    // Lime is now reserved for the final quarter, where the
-                    // rest actually becomes urgent.
-                    foregroundColor = if (progress <= 0.25f) {
-                        FlowtimerColors.AccentLime
-                    } else {
-                        lerp(
-                            FlowtimerColors.LightBlue,
-                            FlowtimerColors.AccentLime,
-                            1f - progress,
-                        )
-                    },
+                    // Phase 17: white progress in the normal state (Nothing
+                    // white-signal rule); overtime is carried by the numerals
+                    // + phase pill in InterruptRed, not by the arc. The arc
+                    // keeps the CountdownRing default (TextDisplay on Border).
+                    foregroundColor = FlowtimerColors.TextDisplay,
                     backgroundColor = trackColor,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -896,12 +890,14 @@ private fun RestView(
                     // ring-relative (see DIGIT_RING_RATIO), so the number can
                     // never overflow the ring the way the fixed 84 sp did at
                     // large font scales.
-                    style = FlowtimerTypography.hero.copy(
+                    style = FlowtimerTypography.displayXl.copy(
                         fontWeight = FontWeight.Medium,
                         fontSize = digitSize,
                         letterSpacing = (-1.5).sp,
                     ),
-                    color = if (isOvertime) FlowtimerColors.AccentLime else StageTextPrimary,
+                    // Phase 17 overtime rule: numerals go InterruptRed (72 sp
+                    // hero clears the large-scale floor), normal stays white.
+                    color = if (isOvertime) FlowtimerColors.InterruptRed else StageTextPrimary,
                     modifier = Modifier.graphicsLayer {
                         scaleX = pulse.value
                         scaleY = pulse.value
@@ -919,14 +915,19 @@ private fun RestView(
         }
         Text(
             text = stringResource(phaseLabel).uppercase(),
-            style = FlowtimerTypography.smallLabel.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
-            color = if (isOvertime || isPaused) FlowtimerColors.AccentLime else StageTextSecondary,
+            style = FlowtimerTypography.label.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
+            // Overtime red, paused secondary, rest secondary (Nothing interrupt rule).
+            color = if (isOvertime) {
+                FlowtimerColors.InterruptRed
+            } else {
+                StageTextSecondary
+            },
             modifier = Modifier
                 .background(
-                    FlowtimerColors.PureWhite.copy(alpha = 0.10f),
+                    FlowtimerColors.TextDisplay.copy(alpha = 0.10f),
                     FlowtimerRadius.pill,
                 )
-                .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.xs),
+                .padding(horizontal = FlowtimerSpacing.md, vertical = FlowtimerSpacing.xs),
         )
 
         Spacer(Modifier.height(FlowtimerSpacing.lg))
@@ -1020,7 +1021,9 @@ private fun RestPresetRow(
                         // accessibility floor.
                         .minimumInteractiveComponentSize()
                     .background(
-                        if (isSelected) FlowtimerColors.AccentLime else StageSurfaceTint,
+                        // Selected preset: inverted Nothing look — white
+                        // surface, black text (replaces the old lime fill).
+                        if (isSelected) FlowtimerColors.TextDisplay else StageSurfaceTint,
                         FlowtimerRadius.pill,
                     )
                     .clickable {
@@ -1031,8 +1034,8 @@ private fun RestPresetRow(
             ) {
                 Text(
                     text = fmtClock(preset),
-                    style = FlowtimerTypography.caption,
-                    color = if (isSelected) FlowtimerColors.Ink else StageTextPrimary,
+                    style = FlowtimerTypography.action,
+                    color = if (isSelected) FlowtimerColors.Black else StageTextPrimary,
                 )
             }
         }
@@ -1049,7 +1052,7 @@ private fun RestPresetRow(
         ) {
             Text(
                 text = "+",
-                style = FlowtimerTypography.caption.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                style = FlowtimerTypography.bodyStrong.copy(fontSize = 18.sp),
                 color = StageTextPrimary,
             )
         }
@@ -1086,7 +1089,7 @@ private fun SummaryView(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(FlowtimerColors.BentoInk)
+            .background(FlowtimerColors.Surface)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = FlowtimerSpacing.lg, vertical = FlowtimerSpacing.lg),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1094,21 +1097,17 @@ private fun SummaryView(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(240.dp)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            FlowtimerColors.AccentLime.copy(alpha = 0.16f),
-                            Color.Transparent,
-                        ),
-                    ),
-                ),
+                .height(240.dp),
+            // Phase 17: no gradient wash (Nothing gradient ban) — the DONE
+            // headline carries the moment on flat black. Phase 18 restyles
+            // this block as the Doto hero.
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = headline,
-                    style = FlowtimerTypography.h1,
+                    // TODO-NOTHING-19: non-hero h1 — Phase 19 assigns Grotesk.
+                    style = FlowtimerTypography.displayMd,
                     color = StageTextPrimary,
                     textAlign = TextAlign.Center,
                 )
@@ -1140,7 +1139,7 @@ private fun SummaryView(
                 StatMiniCard(label = stringResource(R.string.summary_sets)) {
                     AnimatedCountUp(
                         value = st.completedSets,
-                        style = FlowtimerTypography.h2.copy(fontSize = 28.sp),
+                        style = FlowtimerTypography.heading.copy(fontSize = 28.sp),
                         color = StageTextPrimary,
                     )
                 }
@@ -1149,7 +1148,7 @@ private fun SummaryView(
                 StatMiniCard(label = stringResource(R.string.session_volume)) {
                     AnimatedCountUp(
                         value = st.volumeKg.toFloat(),
-                        style = FlowtimerTypography.h2.copy(fontSize = 28.sp),
+                        style = FlowtimerTypography.heading.copy(fontSize = 28.sp),
                         color = StageTextPrimary,
                         format = { fmtVol(it.toDouble()) },
                     )
@@ -1159,7 +1158,7 @@ private fun SummaryView(
                 StatMiniCard(label = stringResource(R.string.summary_duration)) {
                     AnimatedCountUp(
                         value = durationSec,
-                        style = FlowtimerTypography.h2.copy(fontSize = 28.sp),
+                        style = FlowtimerTypography.heading.copy(fontSize = 28.sp),
                         color = StageTextPrimary,
                         format = { fmtDur(it) },
                     )
@@ -1183,7 +1182,7 @@ private fun SummaryView(
             modifier = Modifier
                 .fillMaxWidth()
                 .pressScale(ghostInteraction)
-                .border(1.dp, FlowtimerColors.PureWhite.copy(alpha = 0.30f), FlowtimerRadius.pill)
+                .border(1.dp, FlowtimerColors.TextDisplay.copy(alpha = 0.30f), FlowtimerRadius.pill)
                 .clickable(interactionSource = ghostInteraction, indication = null) {
                     haptics.confirm()
                     controller.addSet()
@@ -1192,7 +1191,7 @@ private fun SummaryView(
         ) {
             Text(
                 text = stringResource(R.string.session_add_set),
-                style = FlowtimerTypography.caption,
+                style = FlowtimerTypography.action,
                 color = StageTextPrimary,
             )
         }
@@ -1253,13 +1252,13 @@ private fun StatMiniCard(label: String, value: @Composable () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = FlowtimerSpacing.base),
+                .padding(vertical = FlowtimerSpacing.md),
         ) {
             value()
             Spacer(Modifier.height(FlowtimerSpacing.xs))
             Text(
                 text = label.uppercase(),
-                style = FlowtimerTypography.smallLabel,
+                style = FlowtimerTypography.label,
                 color = StageTextSecondary,
             )
         }
@@ -1293,33 +1292,43 @@ private fun PRCard(pr: com.flowtimer.app.domain.PrItem, index: Int) {
                 scaleY = scale
                 this.alpha = alpha
             }
-            .background(FlowtimerColors.AccentLime, FlowtimerRadius.card)
-            .padding(horizontal = FlowtimerSpacing.base, vertical = FlowtimerSpacing.md),
+            // Phase 17: PR row on SurfaceRaised with a 2 px red accent bar
+            // (Nothing table pattern) instead of the old lime fill. The full
+            // data-table treatment follows in Phase 19.
+            .background(FlowtimerColors.SurfaceRaised, FlowtimerRadius.card)
+            .padding(horizontal = FlowtimerSpacing.md, vertical = FlowtimerSpacing.md),
     ) {
+        Box(
+            modifier = Modifier
+                .width(2.dp)
+                .height(40.dp)
+                .background(FlowtimerColors.InterruptRed),
+        )
+        Spacer(Modifier.width(FlowtimerSpacing.sm))
         Icon(
             painter = painterResource(R.drawable.ic_award),
             contentDescription = null,
-            tint = FlowtimerColors.Ink,
+            tint = FlowtimerColors.TextPrimary,
             modifier = Modifier.size(22.dp),
         )
         Spacer(Modifier.width(FlowtimerSpacing.sm))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.session_pr_card_label).uppercase(),
-                style = FlowtimerTypography.smallLabel,
-                color = FlowtimerColors.Ink.copy(alpha = 0.70f),
+                style = FlowtimerTypography.label,
+                color = FlowtimerColors.TextSecondary,
             )
             Text(
                 text = pr.name,
-                style = FlowtimerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                color = FlowtimerColors.Ink,
+                style = FlowtimerTypography.bodyStrong,
+                color = FlowtimerColors.TextPrimary,
                 maxLines = 1,
             )
         }
         Text(
             text = weightRepsText(pr.weightKg, pr.reps),
             style = FlowtimerTypography.caption.copy(fontWeight = FontWeight.Bold),
-            color = FlowtimerColors.Ink,
+            color = FlowtimerColors.TextPrimary,
         )
     }
 }
@@ -1339,11 +1348,11 @@ private fun NumberInputDialog(
 ) {
     var text by remember { mutableStateOf(initial) }
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = FlowtimerColors.InkMuted,
-        unfocusedBorderColor = FlowtimerColors.InkMuted,
-        focusedLabelColor = FlowtimerColors.InkMuted,
-        unfocusedLabelColor = FlowtimerColors.InkMuted,
-        cursorColor = FlowtimerColors.InkMuted,
+        focusedBorderColor = FlowtimerColors.TextSecondary,
+        unfocusedBorderColor = FlowtimerColors.TextSecondary,
+        focusedLabelColor = FlowtimerColors.TextSecondary,
+        unfocusedLabelColor = FlowtimerColors.TextSecondary,
+        cursorColor = FlowtimerColors.TextSecondary,
         focusedContainerColor = Color.Transparent,
         unfocusedContainerColor = Color.Transparent,
     )
@@ -1367,13 +1376,13 @@ private fun NumberInputDialog(
                     onDone()
                 },
                 enabled = text.isNotBlank(),
-                colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.Ink),
+                colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.TextPrimary),
             ) { Text(stringResource(R.string.dialog_confirm)) }
         },
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.InkMuted),
+                colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.TextSecondary),
             ) { Text(stringResource(R.string.exercise_create_cancel)) }
         },
     )
