@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: "Nothing-Redesign"
 status: "planning"
-stopped_at: Milestone v3.0 gestartet (Nothing-Redesign, Phasen 17-21)
+stopped_at: Phase 17 UI-SPEC approved (4x PASS, 2x FLAG nicht-blockierend)
 last_updated: "2026-10-10T00:00:00.000Z"
 last_activity: 2026-10-10
 progress:
@@ -25,10 +25,10 @@ See: .planning/PROJECT.md (updated 2026-10-10)
 
 ## Current Position
 
-Phase: Not started (defining requirements)
+Phase: 17 (UI-SPEC approved, bereit für /gsd-plan-phase 17)
 Plan: —
-Status: Defining requirements — PROJECT.md, REQUIREMENTS.md, ROADMAP.md für v3.0 angelegt; UI-SPEC Phase 17 steht als Nächstes an
-Last activity: 2026-10-10 — Milestone v3.0 gestartet
+Status: UI-SPEC approved 2026-10-10 (Researcher + Checker, 4x PASS, 2x FLAG) — nächster Schritt: /gsd-plan-phase 17
+Last activity: 2026-10-10 — Phase 17 UI-SPEC approved
 
 ## Konsolidierungsrunde (2026-08-29)
 
