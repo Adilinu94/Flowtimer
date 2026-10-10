@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Doto variable font (ROND + wght axes), OFL-licensed, bundled locally.
+  Covers display roles 36 sp+ (displayMd floor, displayLg, displayXl).
+-->
+<font-family xmlns:android="http://schemas.android.com/apk/res/android">
+    <font
+        android:fontStyle="normal"
+        android:fontWeight="400"
+        android:font="@font/doto_variable" />
+</font-family>
