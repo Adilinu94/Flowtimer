@@ -1,7 +1,8 @@
 ---
 phase: 17
 slug: nothing-dark-contract-fonts
-status: draft
+status: approved
+reviewed_at: 2026-10-10
 shadcn_initialized: false
 preset: none
 created: 2026-10-10
@@ -321,11 +322,11 @@ Phase 17 fügt **keine** Interaction hinzu und ändert **kein** Verhalten (Zero-
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
+- [x] Dimension 1 Copywriting: PASS
+- [x] Dimension 2 Visuals: PASS
+- [x] Dimension 3 Color: PASS
+- [x] Dimension 4 Typography: FLAG (Token-Layer 10 Größen + 4 Weights > 4/2-Cap, aber per-Screen-Budget max 3 + 2 via ND-TYPE-03 begrenzt; Empfehlung: Budget in Phasen 18–20 pro Screen durchsetzen, 11/12/13-sp-Mono nie mischen)
+- [x] Dimension 5 Spacing: FLAG (xxs 2dp nur optische Gaps, xxxxl 96dp nur Hero-Atemraum; Empfehlung: 2dp nie als Layout-Padding, 96dp kein Sektions-Abstand)
+- [x] Dimension 6 Registry Safety: PASS (keine Registry, Fonts OFL-lokal, kein INTERNET)
 
-**Approval:** pending
+**Approval:** approved (gsd-ui-checker, 2026-10-10 — 4× PASS, 2× FLAG nicht-blockierend)
