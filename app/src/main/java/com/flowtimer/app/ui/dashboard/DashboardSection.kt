@@ -40,6 +40,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.flowtimer.app.R
 import com.flowtimer.app.data.db.SessionWithSets
@@ -162,13 +163,14 @@ fun DashboardSection(
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 text = "${stats.weekSessions}/$weeklyGoal",
-                                style = FlowtimerTypography.h2,
-                                color = FlowtimerColors.Ink,
+                                // TODO-NOTHING-19: non-hero h1 (ring value) — Phase 19 assigns Grotesk.
+                                style = FlowtimerTypography.displayMd,
+                                color = FlowtimerColors.TextPrimary,
                             )
                             Text(
                                 text = stringResource(R.string.dashboard_week_goal),
-                                style = FlowtimerTypography.smallLabel,
-                                color = FlowtimerColors.InkMuted,
+                                style = FlowtimerTypography.label,
+                                color = FlowtimerColors.TextSecondary,
                             )
                         }
                     }
@@ -215,7 +217,7 @@ fun DashboardSection(
             verticalArrangement = Arrangement.spacedBy(FlowtimerSpacing.sm),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = FlowtimerSpacing.base),
+                .padding(horizontal = FlowtimerSpacing.md),
         ) {
             StatRow(
                 icon = R.drawable.ic_activity,
@@ -252,11 +254,11 @@ fun DashboardSection(
         Spacer(modifier = Modifier.height(FlowtimerSpacing.lg))
         Text(
             text = stringResource(R.string.dashboard_weeks_8).uppercase(),
-            style = FlowtimerTypography.smallLabel,
-            color = FlowtimerColors.InkMuted,
+            style = FlowtimerTypography.label,
+            color = FlowtimerColors.TextSecondary,
             modifier = Modifier
                 .align(Alignment.Start)
-                .padding(horizontal = FlowtimerSpacing.base),
+                .padding(horizontal = FlowtimerSpacing.md),
         )
         Spacer(modifier = Modifier.height(FlowtimerSpacing.sm))
         WeekBars(bars = bars, today = today)
@@ -294,19 +296,20 @@ private fun StreakBlock(currentStreak: Int, bestStreak: Int) {
             Icon(
                 painter = painterResource(R.drawable.ic_flame),
                 contentDescription = null,
-                tint = FlowtimerColors.Ink,
+                tint = FlowtimerColors.TextPrimary,
                 modifier = Modifier.size(24.dp),
             )
             Row(verticalAlignment = Alignment.Bottom) {
                 AnimatedCountUp(
                     value = currentStreak,
-                    style = FlowtimerTypography.h1,
-                    color = FlowtimerColors.Ink,
+                    // TODO-NOTHING-19: non-hero h1 (streak count) — Phase 19 assigns Grotesk.
+                    style = FlowtimerTypography.displayMd,
+                    color = FlowtimerColors.TextPrimary,
                 )
                 Text(
                     text = unit,
-                    style = FlowtimerTypography.bodyLarge,
-                    color = FlowtimerColors.InkMuted,
+                    style = FlowtimerTypography.bodyStrong,
+                    color = FlowtimerColors.TextSecondary,
                     modifier = Modifier
                         .padding(start = 6.dp, bottom = 5.dp),
                 )
@@ -315,7 +318,7 @@ private fun StreakBlock(currentStreak: Int, bestStreak: Int) {
         Text(
             text = stringResource(R.string.dashboard_best_streak, bestStreak),
             style = FlowtimerTypography.caption,
-            color = FlowtimerColors.InkMuted,
+            color = FlowtimerColors.TextSecondary,
             modifier = Modifier.padding(top = 2.dp),
         )
     }
@@ -324,8 +327,8 @@ private fun StreakBlock(currentStreak: Int, bestStreak: Int) {
 @Composable
 private fun WeeklyRingCanvas(weekSessions: Int, weeklyGoal: Int, modifier: Modifier = Modifier) {
     val progress = (weekSessions.toFloat() / weeklyGoal.coerceAtLeast(1)).coerceIn(0f, 1f)
-    val ringTrack = FlowtimerColors.BlueGrey.copy(alpha = 0.40f)
-    val ringAccent = FlowtimerColors.AccentLime
+    val ringTrack = FlowtimerColors.Border.copy(alpha = 0.60f)
+    val ringAccent = FlowtimerColors.TextDisplay
     Canvas(modifier = modifier) {
         val stroke = 12.dp.toPx()
         val inset = stroke / 2
@@ -363,7 +366,7 @@ private fun GoalPill(goal: Int, selected: Boolean, onClick: () -> Unit) {
             .size(FlowtimerSize.touchTarget)
             .pressScale(interaction)
             .background(
-                if (selected) FlowtimerColors.AccentLime else FlowtimerColors.BlueWhiteDeep,
+                if (selected) FlowtimerColors.TextDisplay else FlowtimerColors.SurfaceRaised,
                 FlowtimerRadius.pill,
             )
             .clickable(
@@ -374,8 +377,9 @@ private fun GoalPill(goal: Int, selected: Boolean, onClick: () -> Unit) {
     ) {
         Text(
             text = goal.toString(),
-            style = FlowtimerTypography.bodyLarge,
-            color = FlowtimerColors.Ink,
+            // Goal digit: mono by the numbers rule (segment text follows Phase 20).
+            style = FlowtimerTypography.caption.copy(fontWeight = FontWeight.Bold),
+            color = if (selected) FlowtimerColors.Black else FlowtimerColors.TextPrimary,
         )
     }
 }
