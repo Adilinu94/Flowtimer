@@ -37,7 +37,7 @@ import com.flowtimer.app.ui.theme.FlowtimerSpacing
 fun FlowtimerCard(
     modifier: Modifier = Modifier,
     shape: Shape = FlowtimerRadius.card,
-    color: Color = FlowtimerColors.CardSurface,
+    color: Color = FlowtimerColors.Surface,
     contentPadding: PaddingValues = PaddingValues(FlowtimerSpacing.md),
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,

@@ -76,7 +76,7 @@ class ComponentGalleryUiTest {
                             modifier = Modifier
                                 .fillMaxSize()
                                 .verticalScroll(rememberScrollState())
-                                .padding(FlowtimerSpacing.base),
+                                .padding(FlowtimerSpacing.md),
                             verticalArrangement = Arrangement.spacedBy(FlowtimerSpacing.md),
                         ) {
                             PrimaryButton(text = "Satz loggen", onClick = {})
