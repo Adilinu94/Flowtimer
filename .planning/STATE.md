@@ -136,18 +136,44 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-08-16T07:01:33.589Z
-Stopped at: Completed 04-02-PLAN.md
-Resume file: None
+Last session: 2026-10-19T22:55:00.000Z
+Stopped at: Phase 17 Plan 06 — Gates grün, Nav Icon-only umgesetzt, **menschliche UAT-Freigabe offen**
+Resume file: `.planning/phases/17-nothing-dark-contract-fonts/17-06-SUMMARY.md` (Checkpoint-Protokoll)
 
 ## Operator Next Steps
 
-- **Geräte-UAT auf echter Hardware** — der Emulator-Smoke-Test (API 36, x86_64)
-  zeigt beide Tabs korrekt und crashfrei, kann aber die Kernfunktion nicht
-  prüfen: Ablegen/Aufheben braucht echte Beschleunigungssensoren. Zu testen:
-  Auto-Modus (Ablegen = Set, Aufheben = Rest), Notification bei gesperrtem
-  Display, Vibration + Sound, Migration v3/v4 (destruktiv), Builder
-  (Workout bauen/starten), „Alle Daten löschen", Verlauf/Targets.
+### Sofort (nächste Sitzung)
+
+1. **Phase-17-UAT am Handy** — der Debug-Build ist installiert
+   (`55j7xkiffixsyhxg`, Xiaomi 21081111RG, Android 14). Offene Punkte aus
+   `17-06-SUMMARY.md`, Abschnitt „Offener Checkpoint":
+   - Dark-Kaltstart ohne hellen Frame, kein Lime-Pixel
+   - Doto-Hero im Rest-Countdown, Grotesk-Body, Mono-CAPS-Labels
+   - kein Rot in den vier Tabs, Overtime färbt Numerals und Balken rot
+   - kein horizontales Jitter im Doto-Countdown
+   - **Zero-Tap-Loop**: Ablegen = Set, Aufheben = Rest startet automatisch
+   - Bottom-Nav: vier Icons unterscheidbar, aktiver Tab am weißen Dot
+2. Nach „approved" Phase 17 schließen und Phase 18 planen. Light-Finalisierung
+   bleibt Phase 21, Glas-Umbau bleibt Phase 20.
+3. Der Bottom-Nav ist **Icon-only** (Nutzerentscheid 2026-10-19). Wenn der
+   Nutzer doch wieder Namen sehen will, ist das eine kleine Rückbau-Arbeit an
+   `AppTab.kt`/`AdaptiveScaffold.kt` plus eine Entscheidung, wie „Fortschritt"
+   in die Spalte passt (Label-Rolle = 83,7 dp, Spalte = 72 dp).
+
+### Geräte-UAT auf echter Hardware
+
+- Der Emulator-Smoke-Test (API 36, x86_64) lief am 2026-10-19 in **drei
+  ANRs** (FocusEvent-Timeout 5015–5018 ms). Die Traces zeigen keinen
+  App-Deadlock, sondern VSync-/Compose-Layout-Pässe bei hoher Systemlast
+  (`system_server` 62 %, `graphics.composer` 58 % kernel) auf einem Host mit
+  ~3 GB freiem RAM und laufenden Gradle-Daemons. Auf dem echten Gerät:
+  Kaltstart 0,5–1,7 s, kein ANR, kein Crash. Als Umgebungsproblem
+  eingeordnet — **bei wiederholtem Auftreten auf dem Emulator erneut
+  prüfen, nicht als grün werten**.
+- Zu testen (Kernfunktion braucht echte Sensoren): Auto-Modus (Ablegen = Set,
+  Aufheben = Rest), Notification bei gesperrtem Display, Vibration + Sound,
+  Migration v3/v4 (destruktiv), Builder (Workout bauen/starten),
+  „Alle Daten löschen", Verlauf/Targets.
 - **Neu in der UAT mitzuprüfen** (aus dem V4-Umbau,
   `design/V4-UMBAU.md` §5.0/§8):
   - **Gyro-Unterstützung** (§3.11): Schwellen `SensitivityProfile.gyroTolerance`
@@ -161,7 +187,8 @@ Resume file: None
     Split-Screen öffnen — die Session darf **nicht** als COMPLETED enden und der
     Dock muss den Zustand behalten.
   - **≥ 600 dp** (§3.9): Tablet/Foldable aufgeklappt — Nav-Rail statt Tab-Leiste,
-    Zwei-Pane in Verlauf/Übungen.
+    Zwei-Pane in Verlauf/Übungen. Die Rail ist auf Icon-only mitgezogen worden;
+    ihr 72-dp-Item ist damit breiter als nötig (Ausholzen gehört Phase 20).
   - **Audio/Android 17** (§1.2): FGS startet im Vordergrund, Chime + Ducking
     hörbar, keine `AudioHardening`-Zeile im Log.
   - **Notiz + PR-Verlauf** (§3.4): Notiz schreiben, App killen, wieder öffnen —
