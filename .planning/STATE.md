@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: "Nothing-Redesign"
-status: "planning"
-stopped_at: Phase 17 UI-SPEC approved (4x PASS, 2x FLAG nicht-blockierend)
-last_updated: "2026-10-10T00:00:00.000Z"
-last_activity: 2026-10-10
+status: "executing"
+stopped_at: Phase 17 Plan 06 — Gate-Kette gruen, Bottom-Nav Icon-only (Nutzerentscheid 2026-10-19), menschliche UAT-Freigabe offen
+last_updated: "2026-10-19T23:10:00.000Z"
+last_activity: 2026-10-19
 progress:
   total_phases: 5
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
-  percent: 0
+  total_plans: 6
+  completed_plans: 5
+  percent: 83
 ---
 
 # Project State
@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-10-10)
 
 **Core value:** Der Rest-Timer startet zuverlässig und automatisch allein durch das Aufheben des Handys — ohne einen einzigen Fingertipp.
-**Current focus:** Phase 17 — Nothing Dark Contract + Fonts (UI-SPEC wird erstellt)
+**Current focus:** Phase 17 — Nothing Dark Contract + Fonts; Gate-Kette grün, es fehlt nur die menschliche UAT-Freigabe
 
 ## Current Position
 
-Phase: 17 (UI-SPEC approved, bereit für /gsd-plan-phase 17)
-Plan: —
-Status: UI-SPEC approved 2026-10-10 (Researcher + Checker, 4x PASS, 2x FLAG) — nächster Schritt: /gsd-plan-phase 17
-Last activity: 2026-10-10 — Phase 17 UI-SPEC approved
+Phase: 17 (Plan 06 — Abschluss in Arbeit, menschlicher Checkpoint offen)
+Plan: 17-06
+Status: Eliminierungs-/Build-/Test-/Lint-Gates grün (Debug-Build auf echtem Gerät installiert und geprüft); Bottom-Nav auf Icon-only umgestellt (Nutzerentscheid 2026-10-19); **offen: menschliche UAT-Freigabe (Dark-Kaltstart, Doto-Countdown, Overtime-Rot, Zero-Tap-Loop)**
+Last activity: 2026-10-19 — Nav-Icon-only umgesetzt, auf Gerät verifiziert, 4 neue Tab-Icons gezeichnet
 
 ## Konsolidierungsrunde (2026-08-29)
 

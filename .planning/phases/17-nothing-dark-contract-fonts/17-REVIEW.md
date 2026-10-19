@@ -1,0 +1,105 @@
+---
+phase: 17-nothing-dark-contract-fonts
+baseline: cb43fe7
+status: in_progress
+reviewer: main-agent
+reviewed_at: 2026-10-16
+---
+
+# Phase 17: Remap Review
+
+Die unabhaengige Subagent-Review brach mit einem Providerfehler ab
+(Azure-Ressource der Session stimmt nicht ueberein). Dieser Bericht ist daher
+eine direkte Source-/Contract-Review des Hauptagenten, keine unabhaengige Freigabe.
+
+## Runde 1: Zustaende, Kontrast, Typografie und bestehende Tests
+
+| ID | Schwere | Fund / Referenz | Korrekturstand |
+|---|---|---|---|
+| R17-01 | Medium | `SessionScreen.kt`, RestView: Overtime hatte weissen Ring/Track bei roten Numerals; UI-SPEC verlangt beide rot. | Arc und gepulster Track verwenden InterruptRed; normaler Track verwendet Border. Finales Build-/Test-Gate ausstehend. |
+| R17-02 | Medium | `SessionScreen.kt`, PRCard: roter Dekorbalken im normalen DONE-Zustand verletzt Interrupt-Reservierung. | BorderVisible statt InterruptRed, Layout erhalten. |
+| R17-03 | Medium | `FlowtimerTheme.kt`: MaterialTheme erhielt keine Typography; implizite Dialog-/Field-Texte fielen auf Plattformfonts zurueck. | Alle 15 M3-Standardrollen auf Nothing-Rollen gebunden; Dark-/Light-Regressionstests ergaenzt. |
+| R17-04 | Medium | `ui/` label-/action-Aufrufe: mehrere Nav-, Segment- und CTA-Texte ohne vorgeschriebene CAPS. | Caller-seitiges uppercase, keine String-Ressource geaendert. Vollscan folgt. |
+| R17-05 | Medium | `BuilderScreen.kt`, Wiederherstellungsfehler: kleiner roter caption-Text unterschreitet den Contract-Floor. | TextPrimary mit InterruptRed-Border, bestehender Text/Handler erhalten. |
+| R17-06 | Medium | `SettingsScreen.kt`, Loeschdialog: impliziter kleiner roter Buttontext ohne Contract-Border. | Explizite action-CAPS-Rolle plus rote Border. |
+| R17-07 | Medium | `ComponentGalleryUiTest.kt:134-142,179-180`: Assertions erwarteten nach CAPS-Remap noch Mixed Case. | Erwartungen auf CAPS aktualisiert; Touch-/Fontscale-Checks erhalten. |
+| R17-08 | High (Compile) | `BuilderScreen.kt` und `SettingsScreen.kt`: Review-Borderfix ohne `foundation.border`-Import. | Imports ergaenzt; Build-Gate folgt. |
+
+Neue Funde: 8. Build/Test/Lint dieser ersten Fixrunde am 2026-10-16 gruen.
+
+## Runde 2: Plattformpfade, Item-Vollscan und Vertragskonsistenz
+
+| ID | Schwere | Fund / Referenz | Korrekturstand |
+|---|---|---|---|
+| R17-09 | Medium | `SessionScreen.kt`, WorkView/StageLoading/RestView/SummaryView: Vollflaechen waren Surface statt Black. | Dark-OLED-Floors korrigiert, keine Layout-/Handleraenderung. |
+| R17-10 | Medium | `SessionScreen.kt`, WorkView: verbleibender Brush.verticalGradient in der gepinnten Trust-Zone. | Flache Hintergrundfuellung, Pinning unveraendert. |
+| R17-11 | Medium (Dokumentation) | `FlowtimerTypography.kt:16`, `doto_family.xml`: behaupteter wght-Bereich 400-700; Datei hat wght 100-900, Default 900, ROND 0-100. | Bereich korrigiert, explizite 500/600-Achsen plus Regressionstest, XML auf 500. Lokaler Compose-Bytecode belegt: vorheriger Font-Aufruf setzte bereits Gewichtsachsen; ein 900er Renderfehler war nur eine Hypothese, kein bestaetigter Bug. |
+| R17-12 | Medium | Dialogaktionen in ActiveSessionDock/HistoryScreen/ExerciseDetailScreen/ExercisesScreen/SessionScreen sowie Builder-Empty/Picker und Onboarding-Skip waren noch Mixed Case. | Explizite action/CAPS, Copy-Ressourcen und Handler unveraendert. |
+| R17-13 | Medium | Settings-Hints, Home-Greeting und Dashboard/SessionDetail-Empty-Zweittexte waren trotz lesbarem Inhalt caption statt bodySm. | Call-Sites klassifiziert und auf bodySm remappt; echte Metadaten bleiben caption. |
+
+Neue Funde: 5. Laufender Stand: 13 Funde; finale Gate-Kette nach letzter Korrektur folgt.
+
+## Runde 3: Dark/Light-Vertragsgrenzen und Kompilierung
+
+| ID | Schwere | Fund / Referenz | Korrekturstand |
+|---|---|---|---|
+| R17-14 | High (Lesbarkeit) | `LightFlowtimerColors`: TextDisplay und Black sind beide #0D0E10; direkter Dark-Remap machte aktive Pills/Primary-CTAs im Light-Pfad unlesbar. | Dark verwendet weiterhin TextDisplay/Black; Light verwendet denselben Signal-Fill mit vorhandenem OnPrimary. Betroffene CTA-/Selected-/Switch-/Nav-Call-Sites korrigiert, zwei gerenderte Dark/Light-Textfarbtests. Keine neuen Tokens, keine Light-Politur. |
+| R17-15 | High (Lesbarkeit) | `SessionScreen.kt` erbte Light-Tokens: dunkle Numerals auf dem jetzt dunklen Screen-Floor; alte Buehne nutzte weisse Stage-Texte auch unter Light. | AppTab bindet die bestehende Dark-Buehne an FlowtimerTheme(true); Dark-Mode-Praeferenz und System-Bar-Restore bleiben unveraendert, gleichwertige Light-Buehne erst Phase 21. |
+| R17-16 | High (Compile) | Explizites Font-variationSettings erfordert ExperimentalTextApi-Opt-in. | Opt-in lokal an Doto und Regressionstest ergaenzt; komplette Kette erneut erforderlich. |
+| R17-17 | Medium | Floating Field-Labels in Builder/Exercises/ExerciseDetail/SessionDetail umgingen label/CAPS. | Explizite label-Rolle mit caller-seitigen CAPS, Felddaten/Handler unveraendert. |
+
+Neue Funde: 4. Laufender Stand: 17 Funde.
+
+## Runde 4: 14-Linsen-Vollscan und Laufzeitgrenze
+
+| ID | Schwere | Fund / Referenz | Korrekturstand |
+|---|---|---|---|
+| R17-18 | Low (Dokumentation) | `17-UI-SPEC.md`, Typography/Glas-Inventar/Kontrast: 10 statt 11 Rollen, 13 statt 12 Aufrufe; mehrere ungenaue Kontrastwerte. Summaries 02–04 wiederholten inzwischen korrigierte Zwischenstände. | Live-Zählung und sRGB-Messwerte eingetragen, historische Summaries mit expliziten Abschlusskorrekturen ergänzt. Design-Werte und Freigabeumfang unverändert. |
+| R17-19 | Medium (Lint) | `doto_family.xml:11`: neue Achsenangabe nur API 28+, minSdk 26; XML-Familie hat keine App-Verbraucher. | Unnötige XML-Achsenangabe entfernt, explizite Compose-500/600 beibehalten. Finale Kette grün: 125 App + 46 Core Tests; 0 Lint-Errors, wieder 16 bestehende Warnungen. |
+| R17-20 | High (Laufzeit, Ursache offen) | Emulator API 36.1, Debug-Kaltstart: FocusEvent-Timeout 5015–5018 ms, drei ANR-Ereignisse. Trace: Android-VSync/Compose-Layout, kein bewiesener App-Deadlock. | Trace gesichert; keine spekulative Codeänderung. Kontrollvergleich mit Baseline und Wiederanlauf läuft. Kein Runtime-/UAT-Pass behauptet. |
+
+Neue Funde: 3. Laufender Stand: 20 Funde (19 korrigiert, Laufzeituntersuchung offen).
+
+## Runde 5: Geraetepruefung (echtes Geraet statt Emulator)
+
+Der Emulator (API 36.1, 2 GB RAM) zeigte drei ANRs. Die Traces zeigten keinen App-Deadlock, sondern `DisplayEventReceiver.getLatestVsyncEventData` bzw. einen Compose-Layout-Pass, bei CPU-Last durch `system_server` (62 %) und `graphics.composer` (58 % kernel) auf einem Host mit ~3 GB freiem RAM und laufenden Gradle-Daemons. Ein ANR hatte `Foreground: No`. Auf dem echten Geraet (Xiaomi 21081111RG, Android 14) lagen die Kaltstarts bei 1,2-1,7 s ohne ANR und ohne Crash. Einstufung: Umgebungs-/Host-Druckproblem, keine belegte App-Regression — mit dem Vorbehalt, dass ein Emulator-ANR unter Last nicht vollstaendig ausgeschlossen ist.
+
+| ID | Schwere | Fund / Referenz | Korrekturstand |
+|---|---|---|---|
+| R17-21 | High (Lesbarkeit) | Bottom-Nav auf dem Geraet: „FORTSCHRI" wurde mitten im Wort abgeschnitten. `label` = Space Mono Bold 11 sp + 0,88 sp Tracking braucht 83,7 dp, `navItemWidth` = 72 dp. Ursache: der CAPS-Remap auf Mono, nicht die Spaltenbreite. | Nutzerentscheid: Bottom-Nav auf Icon-only. Sicht-Text entfernt, Auswahl als weisser Dot (40 dp), vier Tab-Glyphen neu gezeichnet (Haus / Hantel / Planzeilen+Plus / Balken). |
+| R17-22 | Medium (A11y) | Nach der Icon-only-Umstellung fehlte der Tab-Name: die Semantik-Dump zeigte `content-desc` nur am Icon-Kind, der fokussierbare Knoten blieb unbenannt. | Name sitzt jetzt als `contentDescription` auf dem `selectable`-Knoten, Icon ohne eigene Beschreibung. Regressionstest `NavItemSemanticsTest` prueft Name, Selected-State, Klickaktion und Abwesenheit sichtbaren Texts. |
+| R17-23 | Low (Kontrast) | Aktiver Nav-Zustand war ein gefuellter 72-dp-Block um Icon+Text; ohne Text las sich der Block als schwerer weisser Kreis. | Auswahl-Flaeche auf 40 dp Dot um das 24-dp-Glyphen verkleinert, Icon auf `iconMd` (24 dp) statt 20 dp. |
+
+Neue Funde: 3. Laufender Stand: 23 Funde (22 korrigiert, UAT-Checkpoint offen).
+
+## Gesamtergebnis
+
+- Korrigierte Funde: 22 von 23. Der offene Punkt ist kein Code-Fehler, sondern die menschliche UAT-Freigabe.
+- Aktiver Nav-Zustand entspricht jetzt der Nothing-Reservierung (weisses Signal, kein Rot) und dem Nutzerentscheid (Icon-only).
+- Die Review bleibt eine direkte Source-/Contract-Pruefung des Hauptagenten; die unabhaengige Variante scheiterte am Azure-Providerfehler und ist keine Freigabe.
+
+| Linse | Spezifischer Check / Ergebnis |
+|---|---|
+| 1 Dateien/Vollständigkeit | Vollständiger Git-Diff gegen cb43fe7: alle Remap-Ziele und Test-Source-Set enthalten; keine unbekannten Dateien gelöscht. |
+| 2 Einzelitems | Alle label/action-Aufrufe sowie caption, Farben und Selected-Branches gescannt. Kandidaten PR, numerische Presets und upstream-uppercase targetLabel sind korrekt. |
+| 3 Kategorien | Source-/Eliminierungs-/Font-/Kontrast-/Build-/Unit-/Lint-Gates getrennt von Runtime und menschlicher UAT; keine Testkategorie als Ersatz für eine andere ausgegeben. |
+| 4 Cleanup/Performance | Keine neuen Timer, Listener oder Ressourcen-Lifecycles; bestehende Animationen unverändert. Emulator-Kaltstart-ANR als R17-20 untersucht, nicht weginterpretiert. |
+| 5 Verträge | M3-15-Rollen + Custom-Tokens konsistent; bestehende public Composable-Signaturen erhalten. Keine Client/Server-Schnittstelle vorhanden/geändert. |
+| 6 Plattformpfade | Dark/Light-Selected-Tests grün; Bühne weiter dark; API-33-Glasimplementierung und Fallback unverändert; Font-XML-API-Warnung behoben. |
+| 7 Fehler/Offline | Fehlertext lesbar + rote Border, Destructive-2-Tap erhalten; Fonts lokal, Manifest weiterhin ohne INTERNET. |
+| 8 Zustände | WORK/REST/Paused/Overtime/DONE sowie Dock minimieren/fortsetzen beibehalten; Overtime-Farbe und neutraler DONE-PR-Dekor geprüft. |
+| 9 Interaktion/A11y | Back-/Click-/Picker-/Stepper-Handler im Diff unverändert; 48-dp-Gates und Light/Dark × 100/200-%-Galerie grün; rote 13-sp-Bold-Textabweichung ausdrücklich kein AA-Pass. |
+| 10 Infrastruktur | Manifest, Gradle, Launch-Themes, Farben und Font-XMLs gelesen; Konfiguration unverändert außer geplantem OLED-Farbwert und Font-Ressourcen. Globale GSD-Installation nicht verändert. |
+| 11 Sicherheit | Keine neuen Secrets, Berechtigungen oder Netzwerkflächen; keine Credentials in Review-Artefakten. Notification ausschließlich Weiß-Akzent. |
+| 12 Daten | Datenlayer, Recorder, TimerEngine, MotionDetector, TimerService und training-core unverändert im Scope-Diff; bestehende DAOs/Migrations-/Controller-Tests grün. |
+| 13 Bestehende Qualität | Neue Textfarbtests lesen tatsächliche gerenderte TextLayoutResults; Fonttest prüft Ressource, Weight und Achse; M3-Test deckt alle 15 Rollen ab, aber keine Jitter-UAT. |
+| 14 Konsistenz | 11 Typo-Rollen, 5 TTF + 3 XML, 22 TODO-NOTHING-19, 12 Glas-Aufrufe + Definition in 10 Dateien nachgemessen. STATE/ROADMAP und Checkpoint-Protokoll werden auf tatsächlichen Stand gebracht. |
+
+## Noch offene Verifikation
+
+- Alle 14 Linsen gegen den Live-Diff und die Phasengrenzen abschliessen.
+- Eliminierungs-, Font-, Glas- und Scope-Scans nach letztem Fix.
+- Finale Build-/Test-/Lint-Kette.
+- Menschliche Dark-/Countdown-Jitter-/Overtime-/Zero-Tap-UAT.
+
+Die UAT ist eine verbleibende Abhaengigkeit, kein vom Source-Review beweisbarer Pass.

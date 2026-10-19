@@ -7,7 +7,7 @@ tags: [compose, cta, selectors, settings, charts, nothing-dark]
 # Dependency graph
 requires:
   - phase: 17-02
-    provides: 10 Typo-Rollen + Font-Families
+    provides: 11 Typo-Rollen + Font-Families
 provides:
   - CTA/Selektoren/Settings/WeekBars auf Nothing-Tokens
 affects: [17-05, 17-06-gates, phase-20]
@@ -90,3 +90,7 @@ None.
 
 - Commit 0dfde7d in git log — FOUND
 - Zero-Tap-Dateien: unberührt — FOUND
+
+## Abschlusskorrekturen aus 17-06 (2026-10-16)
+
+Die historische Hint-Klassifizierung war zu weit: lesbare Settings-Hints nutzen nun bodySm; nur echte Metadaten bleiben caption. Die finale Review ergänzt caller-seitige CAPS, explizite M3-Typografie und die rote Border an der Löschbestätigung. Selected/Primary bleibt im Dark TextDisplay/Black; der bestehende Light-Pfad verwendet zur Lesbarkeit OnPrimary statt dunkel-auf-dunkel. Light-Politur und Glas-Implementierungsumbau bleiben Phase 21 beziehungsweise 20.

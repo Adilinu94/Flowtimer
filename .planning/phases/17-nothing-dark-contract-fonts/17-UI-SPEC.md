@@ -36,7 +36,7 @@ created: 2026-10-10
 | Theming-Architektur | CompositionLocals (`LocalFlowtimerColors`, Typo-/Spacing-/Radius-Objekte) bleiben als Mechanismus erhalten; **Feldnamen und Werte werden auf Nothing-Vokabular umgestellt** (Mapping-Tabellen unten) + M3-`darkColorScheme`-Neubau. Light-Scheme kompiliert mit Interim-Werten weiter (Phase 21 finalisiert) |
 | Dark Mode | **Dark-only in dieser Phase.** `FlowtimerTheme(isDark = true)` ist der verifizierte Pfad; der `isDark=false`-Pfad + Settings-Toggle bleiben funktional, bekommen aber kein Redesign (Phase 21) |
 
-**Font-Declaration (Skill-Workflow Schritt 1):** Doto Variable (wght 400–700, 1 TTF), Space Grotesk 400 + 500 (2 TTFs), Space Mono 400 + 700 (2 TTFs). 5 Dateien, keine Italics, keine weiteren Schnitte. Family-XMLs: `doto_family.xml`, `grotesk_family.xml`, `mono_family.xml`.
+**Font-Declaration (Skill-Workflow Schritt 1; Dateimetadaten am 2026-10-16 korrigiert):** Doto Variable (wght 100–900, interner Default 900, ROND 0–100; verwendet werden explizit 500/600; 1 TTF), Space Grotesk 400 + 500 (2 TTFs), Space Mono 400 + 700 (2 TTFs). 5 Dateien, keine Italics, keine weiteren Schnitte. Family-XMLs: `doto_family.xml`, `grotesk_family.xml`, `mono_family.xml`; Compose referenziert die TTFs direkt.
 
 ---
 
@@ -79,7 +79,7 @@ Nothing 8-px-Basis (tokens.md §3). `md = 12 dp` aus 04-SPEC entfällt endgülti
 
 ## Typography
 
-**Regel-Budget (tokens.md §2.2, ND-TYPE-03):** pro Screen max 3 Größen + 2 Weights; Labels immer Space Mono ALL CAPS 11–12 sp. Der Token-Layer stellt 9 Rollen + 1 Action-Rolle; Phasen 18–20 setzen das Budget pro Screen durch.
+**Regel-Budget (tokens.md §2.2, ND-TYPE-03):** pro Screen max 3 Größen + 2 Weights; Labels immer Space Mono ALL CAPS 11–12 sp. Der Token-Layer stellt 10 Rollen + 1 Action-Rolle; Phasen 18–20 setzen das Budget pro Screen durch.
 
 | Role | Font | Size | Weight | Line Height | Tracking | Usage |
 |------|------|------|--------|-------------|----------|-------|
@@ -92,7 +92,7 @@ Nothing 8-px-Basis (tokens.md §3). `md = 12 dp` aus 04-SPEC entfällt endgülti
 | bodyStrong | Space Grotesk | 16 sp | Medium 500 | 1.5 (24 sp) | 0 | Hervorgehobener Fließtext/Werte (einzige 500-Nutzung im Body) |
 | bodySm | Space Grotesk | 14 sp | Regular 400 | 1.5 (21 sp) | +0.14 sp (+0.01 em) | Sekundärer lesbarer Text |
 | caption | Space Mono | 12 sp | Regular 400 | 1.4 (17 sp) | +0.48 sp (+0.04 em) | Timestamps, Metadaten, Footnotes (nicht ALL CAPS Pflicht) |
-| label | Space Mono | 11 sp | Bold 700 | 1.2 (13 sp) | +0.88 sp (+0.08 em) | **Immer ALL CAPS** — Instrument-Labels, Sektions-Labels, Nav |
+| label | Space Mono | 11 sp | Bold 700 | 1.2 (13 sp) | +0.88 sp (+0.08 em) | **Immer ALL CAPS** — Instrument-Labels, Sektions-Labels (Bottom-Nav: siehe Nav-Icon-Hinweis unten) |
 | action | Space Mono | 13 sp | Bold 700 | 1.2 (16 sp) | +0.78 sp (+0.06 em) | **Immer ALL CAPS** — Button-Texte, Segment-Texte (einzige Ausnahme von der Skala, aus components.md §2/§8) |
 
 **Alte→neue Migration (mechanisch, kein Layout-Umbau):**
@@ -130,11 +130,29 @@ Nothing 8-px-Basis (tokens.md §3). `md = 12 dp` aus 04-SPEC entfällt endgülti
 **Weiß-Signal reserviert für — exhaustiv:**
 1. Primary-CTA-Fläche (weiße Pill, schwarzer Text)
 2. Countdown + Fortschritt im Normalzustand (Doto-Numerals + Track-Füllung weiß)
-3. Aktiver Nav-Zustand (weißer Text + Dot/Underline)
+3. Aktiver Nav-Zustand (weißer Dot hinter dem Glyphen) — siehe Hinweis unten
 4. Aktives Segment in Segmented Controls (invertiert: weiß bg/schwarz Text)
 5. Notification-`setColor`-Akzent (weiß; Overtime-Vollfläche rot erst Phase 20)
 
 **Rot reserviert für — exhaustiv:** Overtime-Phase (Numerals + Balken), Fehler-States (Border + `[FEHLER: …]`), destruktive Aktionen (Border + Text). Phase-17-Gate: Screenshots aller 4 Tabs im Normalzustand enthalten **null Rot**; Overtime-Screenshot enthält Rot.
+
+### Bottom-Nav: Icon-only (Nutzerentscheid 2026-10-19)
+
+Die vier Tabs zeigen **nur Icons**, keine Textzeile. Grund: der deutsche Name
+„Fortschritt" braucht in der Label-Rolle (Space Mono Bold 11 sp + 0,88 sp
+Tracking) 83,7 dp, die Tab-Spalte bietet 72 dp — der Name wurde mitten im
+Wort abgeschnitten. Ein Sicht-Text war mit dem Label-Contract nicht
+darstellbar; die Icon-only-Variante löst den Konflikt und erfüllt
+ND-DARK-02 (Weiß als einziges Signal) sauberer.
+
+| Aspekt | Festlegung |
+|---|---|
+| Auswahl-Zustand | Weißer **Dot** (40 dp) hinter dem aktiven Glyphen, Glyphe schwarz. Kein gefüllter Block, keine Textzeile. |
+| Inaktive Tabs | Glyphe `TextSecondary`, kein Hintergrund. |
+| Namen | Nur noch als Accessibility-Beschriftung des fokussierbaren Tab-Knotens (`contentDescription`), nicht als sichtbarer Text. Die Tab-Namen selbst sind unverändert. |
+| Glyphen | `ic_tab_home` (Haus), `ic_tab_exercises` (Hantel), `ic_tab_build` (Planzeilen + Plus), `ic_tab_progress` (Balkendiagramm). 24 dp, 2 dp Stroke, runde Enden, kein Fill. |
+| Rail (≥ 600 dp) | Identische Anatomie und identischer Auswahl-Dot, damit beide Layouts nicht auseinanderlaufen. |
+| Tab-Anzahl | Unverändert 4 (V3 §0.2). |
 
 ### Nothing-Dark-Token (`FlowtimerColors`-Rewrite; alle Werte aus tokens.md verifiziert)
 
@@ -188,23 +206,26 @@ Light-Mapping: Struktur identisch, Werte = Interim (nächstliegende alte Light-W
 | Paar | Kontrast | Urteil |
 |---|---|---|
 | TextDisplay `#FFFFFF` / Black | 21:1 | ✓ Hero, CTA-Text auf Weiß-Pill (Black auf White 21:1) |
-| TextPrimary `#E8E8E8` / Black | 16.5:1 | ✓ Body (tokens.md-verifiziert) |
-| TextSecondary `#999999` / Black | 6.3:1 | ✓ Labels, Captions; auf Surface `#111` ≈ 5.9:1 ✓ |
+| TextPrimary `#E8E8E8` / Black | 17.14:1 | ✓ Body |
+| TextSecondary `#999999` / Black | 7.37:1 | ✓ Labels, Captions; auf Surface `#111` 6.63:1 ✓ |
 | Success `#4A9E5C` / Black | ≈ 6.3:1 | ✓ Daten-Werte |
-| Warning `#D4A843` / Black | ≈ 7.4:1 | ✓ Daten-Werte (ca.-Wert, im Plan nachmessen) |
-| Interactive `#5B9BF6` / Black | ≈ 7:1 | ✓ Tappbarer Text (ca.-Wert) |
+| Warning `#D4A843` / Black | 9.48:1 | ✓ Daten-Werte |
+| Interactive `#5B9BF6` / Black | 7.46:1 | ✓ Tappbarer Text |
 | InterruptRed `#D71921` / Black | ≈ 4.0:1 | ⚠ **Regel:** Rot-Text nur Bold ≥ 13 sp caps bzw. ≥ 18 sp (Large-Scale-Floor 3:1), sonst rote Border + weißer Text. Overtime-Numerals (72 sp) ✓, Destructive-Buttons (13 sp Bold + rote Border) ✓ mit dokumentierter Abweichung |
-| TextDisabled `#666666` / Black | 4.0:1 | ⚠ **Regel:** nur echte Disabled-States + dekorative Dot-Grids; Timestamps/Hints nutzen `TextSecondary` |
+| TextDisabled `#666666` / Black | 3.66:1 | ⚠ **Regel:** nur echte Disabled-States + dekorative Dot-Grids; Timestamps/Hints nutzen `TextSecondary` |
+
+Messkorrektur 2026-10-16: sRGB-Kontraste aus den unveränderten Hex-Werten neu berechnet. Die 13-sp-Bold-Rot-Regel ist eine bewusst dokumentierte Vertragsabweichung, **kein WCAG-AA-Pass** für kleinen Text. Das 4.5:1-Ziel gilt für regulären Text; große Overtime-Numerals erfüllen 3:1.
 
 ---
 
 ## Copywriting Contract
 
-Phase 17 ändert **keinen einzigen sichtbaren String** (deutsche Strings, 4 Tab-Labels, CTA-Texte bleiben). Vertrag = Reservierungen für Folgephasen:
+Phase 17 ändert **keinen einzigen sichtbaren String** (deutsche Strings, 4 Tab-Namen, CTA-Texte bleiben). Vertrag = Reservierungen für Folgephasen:
 
 | Element | Copy |
 |---------|------|
 | Primary CTA | unverändert (kein Copy-Wechsel in Phase 17; Weiß-Pill-Regel wirkt auf bestehenden Text) |
+| Tab-Namen | unverändert als Strings; im Bottom-Nav nur noch als Accessibility-Beschriftung, nicht sichtbar (siehe „Bottom-Nav: Icon-only") |
 | Empty state heading/body | unverändert; Nothing-Muster (zentriert, 1 Satz, optional Dot-Matrix, keine Maskottchen) wird Phase 19 angewendet |
 | Error state | Reserviert: `[FEHLER: …]` — Space Mono, `caption`, InterruptRed, rote 1-px-Border am Formular/am Feld. Kein roter Hintergrund, kein Banner (components.md §15) |
 | Inline-Status | Reserviert: `[GESPEICHERT]` / `[LADE …]` — Space Mono `caption`, `TextSecondary`, nahe am Auslöser (statt Toasts/Skeletons) |
@@ -230,7 +251,7 @@ Jede Zeile ist eine Pluto-Pflicht für den Plan (Datei → Änderung). Namen/Lay
 | Datei | Vertrag |
 |---|---|
 | `ui/theme/FlowtimerColors.kt` | **Rewrite** auf obige Feldliste + Dark-Werte; Light = Interim (kompilierfähig, Phase 21 finalisiert). `ACCENT_LIME_ARGB` → `SIGNAL_WHITE_ARGB = 0xFFFFFFFF`; `AccentLimeColor` entfällt. KDoc (Kit/V3/Lime) neu fassen |
-| `ui/theme/FlowtimerTypography.kt` | **Rewrite**: `Satoshi`-Objekt löschen; 3 Families (Doto/Grotesk/Mono) + 10 Rollen aus Typo-Tabelle; `tnum` überall entfernen |
+| `ui/theme/FlowtimerTypography.kt` | **Rewrite**: `Satoshi`-Objekt löschen; 3 Families (Doto/Grotesk/Mono) + 11 Rollen aus Typo-Tabelle; `tnum` überall entfernen |
 | `ui/theme/FlowtimerTheme.kt` | M3-Dark-Mapping aus Farb-Sektion; `FlowtimerRadius`-/`FlowtimerSpacing`-Tabellen aus Spacing-Sektion (inkl. Löschungen). Mechanismus (CompositionLocals, `FlowtimerTheme(isDark)`) unverändert |
 | `ui/theme/AmbientBackground.kt` | **Flatten**: beide Branches → flache `Box`-Füllung (`Background` dark / `ScaffoldBackground` light). AGSL-Shader + Gradient-Stopps **löschen** (Nothing: no gradients). Signatur bleibt (Call Sites unberührt) |
 | `res/font/` | **Delete** `satoshi_black/bold/medium/regular.otf`; **add** 5 TTFs + 3 Family-XMLs (s. Design-System-Sektion) |
@@ -261,12 +282,12 @@ Jede Zeile ist eine Pluto-Pflicht für den Plan (Datei → Änderung). Namen/Lay
 - `AccentLime|LimeSoft|LimeSofter|D8FF3E|DFFE24|ACCENT_LIME` → 0 Treffer, **ausgenommen** `res/drawable/ic_launcher_foreground.xml` (deferred, Phase 21 — dokumentierte Ausnahme)
 - `GradientLime|GradientBlue|RuntimeShader|AMBIENT_GRADIENT` → 0 Treffer
 - `tnum` → 0 Treffer
-- `GlassSurface(`-Call-Sites = 13 (unverändert, s. Glas-Audit)
+- `GlassSurface(` = 13 Textvorkommen in 10 Dateien: 12 Aufrufe + 1 Definition (unverändert, s. Glas-Audit)
 - Build + Unit-Tests + Lint grün; Zero-Tap-UAT-Re-Run (Emulator-Fallback) bestanden
 
 ### E. Glas-Audit-Umfang (deklariert, Umsetzung Phase 20 — in Phase 17 NICHT anfassen)
 
-Alle 13 `GlassSurface`-Stellen (ND-GLASS-03-Inventar):
+Alle 12 `GlassSurface`-Aufrufe plus Definition (ND-GLASS-03-Inventar, Zeilen der Baseline `cb43fe7`):
 
 | Stelle | Schicht (Einordnung für Phase 20) |
 |---|---|
@@ -279,6 +300,7 @@ Alle 13 `GlassSurface`-Stellen (ND-GLASS-03-Inventar):
 | `DashboardSection.kt:131` | Content → umstellen |
 | `OnboardingScreen.kt:99` | Overlay → Phase 20 entscheidet (Overlay-Regel: Surface + Border) |
 | `GlassIconButton.kt:64` | Komponente → folgt je Verwendungskontext |
+| `GlassSurface.kt:35` | Funktionsdefinition, keine Call-Site → Ziel-KDoc in Phase 17, Implementierung Phase 20 |
 
 **Glas-Ziel-Tokens (deklariert, ND-GLASS-02):** Tint = `Surface #111111` @ 0.72 (identisch zum <API-33-Fallback → visuell identisch ✓), Hairline `BorderVisible`, Blur 10 dp bleibt, **Vibrancy + Lens entfallen** (kein Farb-Bloom, flach/monochrom). `GlassSurface.kt`-Signatur bleibt in Phase 17 unangetastet.
 
@@ -313,7 +335,7 @@ Phase 17 fügt **keine** Interaction hinzu und ändert **kein** Verhalten (Zero-
 |---|---|
 | Segment-Balken, Einrast-Moment (Invert + `[SET NN FIXIERT]` + Doppel-Tick), WORK-Stepper-Rows, Trust-Zone, DONE-Layout, Distanz-Check | Phase 18 |
 | Divider-Listen, Segmented Controls, Tabellen, State-Patterns (`[LADE …]`/`[FEHLER: …]`), Card-Stack-Abriss, `h1`-Reassignment (TODO-NOTHING-19) | Phase 19 |
-| Settings-Rows, Dock-Redesign, Notification-Visuals (Overtime-Rot, Segmente), 280-Preset-Klärung, Button-Flächen, Glas-Umbau (alle 13 Stellen) | Phase 20 |
+| Settings-Rows, Dock-Redesign, Notification-Visuals (Overtime-Rot, Segmente), 280-Preset-Klärung, Button-Flächen, Glas-Umbau (12 Aufrufe + Definition) | Phase 20 |
 | Light-Mode-Vertrag, Launcher-Icon-Neuzeichnung, Motion-System, Reduced-Motion-Finish, M3-Expressive, Screenshot-Matrix | Phase 21 |
 | Icon-Redraw (1.5-px-Monoline), Dot-Grid-Motive, pro-Screen-3-Größen/2-Weights-Disziplin | Phasen 18–20 je Screen |
 | Funktionale Änderungen (Sensor/Service/Recording/Notification-Posting-Channels) | Out of Scope (alle Phasen) |

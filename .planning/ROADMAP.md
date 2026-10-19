@@ -209,24 +209,24 @@ Design-System: Nothing Skill (OLED-Schwarz, Weiß-Signal, Rot-Interrupt, Doto/Sp
 **Plans**: 6 plans
 **Wave 1**
 
-- [ ] 17-01-PLAN.md — Token-Layer: FlowtimerColors-Rewrite (Nothing-Dark), M3-Dark-Mapping plus Radien/Spacing, AmbientBackground-Flattening, Notification-Weiss-Rename, Splash-/System-Bar-Verifikation (Welle 1)
+- [x] 17-01-PLAN.md — Token-Layer: FlowtimerColors-Rewrite (Nothing-Dark), M3-Dark-Mapping plus Radien/Spacing, AmbientBackground-Flattening, Notification-Weiss-Rename, Splash-/System-Bar-Verifikation (Welle 1)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 17-02-PLAN.md — Font-Stack: Doto/Grotesk/Mono lokal bundeln, Satoshi loeschen, Typo-Rewrite auf 10 Rollen, CountdownRing-Default-Swap, WeekBars-Mono-Typeface (Welle 2)
+- [x] 17-02-PLAN.md — Font-Stack: Doto/Grotesk/Mono lokal bundeln, Satoshi loeschen, Typo-Rewrite auf 11 Rollen, CountdownRing-Default-Swap, WeekBars-Mono-Typeface (Welle 2)
 
 **Wave 3** *(blocked on Wave 2 completion; 17-03 und 17-04 parallel, disjunkte Dateien)*
 
-- [ ] 17-03-PLAN.md — Session-Remap: Overtime-Sonderregel plus Farb-/Typo-/Radius-/Spacing-Remap in SessionScreen, SetDots, StatRow, WeekStrip, FlowtimerCard, GhostButton (Welle 3)
-- [ ] 17-04-PLAN.md — Komponenten-Remap: PrimaryButton, SensitivitySelector, MinSetDurationSelector, GlassIconButton, SettingsScreen, WeekBars auf Nothing-Tokens (Welle 3)
+- [x] 17-03-PLAN.md — Session-Remap: Overtime-Sonderregel plus Farb-/Typo-/Radius-/Spacing-Remap in SessionScreen, SetDots, StatRow, WeekStrip, FlowtimerCard, GhostButton (Welle 3)
+- [x] 17-04-PLAN.md — Komponenten-Remap: PrimaryButton, SensitivitySelector, MinSetDurationSelector, GlassIconButton, SettingsScreen, WeekBars auf Nothing-Tokens (Welle 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
-- [ ] 17-05-PLAN.md — Rest-Screens-Remap: AppTab, AdaptiveScaffold, ActiveSessionDock, OnboardingScreen, HomeScreen, DashboardSection, HistoryScreen, SessionDetailScreen, BuilderScreen, ExercisesScreen, ExerciseDetailScreen (Welle 4)
+- [x] 17-05-PLAN.md — Rest-Screens-Remap: AppTab, AdaptiveScaffold, ActiveSessionDock, OnboardingScreen, HomeScreen, DashboardSection, HistoryScreen, SessionDetailScreen, BuilderScreen, ExercisesScreen, ExerciseDetailScreen (Welle 4)
 
 **Wave 5** *(blocked on Wave 4 completion)*
 
-- [ ] 17-06-PLAN.md — Abschluss: Eliminierungs-Gates (Lime/Satoshi/Gradient/tnum), Glas-Audit-Deklaration plus Ziel-Token-KDoc, Build-/Test-/Lint-Gates, Zero-Tap-UAT-Re-Run als Checkpoint (Welle 5) — autonom: nein (human-verify Checkpoint)
+- [~] 17-06-PLAN.md — Abschluss: Eliminierungs-Gates (Lime/Satoshi/Gradient/tnum), Glas-Audit-Deklaration plus Ziel-Token-KDoc, Build-/Test-/Lint-Gates, Zero-Tap-UAT-Re-Run als Checkpoint (Welle 5) — autonom: nein (human-verify Checkpoint). Stand 2026-10-19: Gates gruen, Bottom-Nav auf Icon-only umgestellt (Nutzerentscheid), **menschliche UAT-Freigabe steht aus**
 **UI hint**: yes (UI-SPEC vor Planung)
 
 ### Phase 18: Instrumenten-Stage
@@ -313,7 +313,7 @@ Design-System: Nothing Skill (OLED-Schwarz, Weiß-Signal, Rot-Interrupt, Doto/Sp
 | 14. Verlauf/Progress | v2.0 | 0/0 | Complete | 2026-08-19 |
 | 15. Builder + Settings | v2.0 | 0/0 | Complete* | 2026-08-24 |
 | 16. Polish + QA | v2.0 | 0/0 | Complete* | 2026-08-24 |
-| 17. Nothing Dark Contract + Fonts | v3.0 | 0/0 | Not started | - |
+| 17. Nothing Dark Contract + Fonts | v3.0 | 5/6 | In Arbeit (UAT-Checkpoint offen) | - |
 | 18. Instrumenten-Stage | v3.0 | 0/0 | Not started | - |
 | 19. Listen-Screens | v3.0 | 0/0 | Not started | - |
 | 20. Shell (Settings, Dock, Notification) | v3.0 | 0/0 | Not started | - |

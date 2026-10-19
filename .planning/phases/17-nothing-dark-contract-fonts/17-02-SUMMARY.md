@@ -9,14 +9,14 @@ requires:
   - phase: 17-01
     provides: Nothing-Dark-Token-Layer (Farben, auf die Typo verweist)
 provides:
-  - Doto-/Grotesk-/Mono-FontFamilies plus 10 Typo-Rollen ohne Altlasten
+  - Doto-/Grotesk-/Mono-FontFamilies plus 11 Typo-Rollen ohne Altlasten
   - CountdownRing-Weiss-Defaults, WeekBars-Mono-Typeface
 affects: [17-03-call-site-remap, phase-18, phase-21-light]
 
 # Tech tracking
 tech-stack:
   added: []
-  patterns: [Lokales OFL-Font-Bundling (Build-Zeit-Download, Laufzeit offline), 10-Rollen-Typo-Skala]
+  patterns: [Lokales OFL-Font-Bundling (Build-Zeit-Download, Laufzeit offline), 11-Rollen-Typo-Skala]
 
 key-files:
   created:
@@ -34,7 +34,7 @@ key-files:
     - app/src/main/java/com/flowtimer/app/ui/components/WeekBars.kt
 
 key-decisions:
-  - "Doto Variable wght 400-700 als EINE Datei — Compose loest Medium/SemiBold in den Variablen-Bereich auf"
+  - "Doto Variable als EINE Datei — Messkorrektur 17-06: wght 100-900, Default 900, explizite Compose-Achsen 500/600"
   - "Keine Italics, keine weiteren Schnitte — exakt 5 TTFs"
   - "tnum ersatzlos entfernt (Mono/Doto bauartbedingt festbreitend)"
 
@@ -50,7 +50,7 @@ completed: 2026-10-10
 
 # Phase 17 Plan 02: Font-Stack Summary
 
-**Doto-/Grotesk-/Mono-Fonts lokal gebundelt, Satoshi gelöscht, Typo auf 10 Nothing-Rollen umgeschrieben, Ring-Defaults weiß auf Border, WeekBars auf Mono**
+**Doto-/Grotesk-/Mono-Fonts lokal gebundelt, Satoshi gelöscht, Typo auf 11 Nothing-Rollen umgeschrieben, Ring-Defaults weiß auf Border, WeekBars auf Mono**
 
 ## Performance
 
@@ -61,7 +61,7 @@ completed: 2026-10-10
 ## Accomplishments
 
 - 5 OFL-TTFs (Doto Variable, Grotesk 400/500, Mono 400/700) + 3 Family-XMLs in `res/font`; 4 Satoshi-OTFs + Family gelöscht
-- `FlowtimerTypography` spricht 10 Rollen (displayXl/Lg/Md, heading, subheading, body, bodyStrong, bodySm, caption, label, action); alte Rollen + Satoshi-Objekt entfernt
+- `FlowtimerTypography` spricht 11 Rollen (displayXl/Lg/Md, heading, subheading, body, bodyStrong, bodySm, caption, label, action); alte Rollen + Satoshi-Objekt entfernt
 - CountdownRing-Defaults: Track Border, Arc TextDisplay; Geometrie/Animation unberührt
 - WeekBars-Canvas nutzt Space Mono statt Satoshi
 - Manifest ohne INTERNET verifiziert; keine neue Gradle-Dependency
@@ -114,6 +114,10 @@ None.
 ## Self-Check: PASSED
 
 - res/font: 5 TTFs + 3 Family-XMLs, 0 Satoshi-Dateien — FOUND
-- FlowtimerTypography: 10 Rollen, 0 Satoshi/TNUM-Treffer — FOUND
+- FlowtimerTypography: 11 Rollen, 0 Satoshi/TNUM-Treffer — FOUND
 - Commits fcc6de7 / 1b80fdd in git log — FOUND
 - Zero-Tap-Dateien: unberührt — FOUND
+
+## Messkorrektur aus 17-06 (2026-10-16)
+
+Die ursprüngliche Prosa zählte 10 statt 11 Rollen und beschrieb den Doto-Dateibereich falsch. Die Binärdatei bleibt unverändert: wght 100–900 (Default 900), ROND 0–100. Compose setzte schon vorher Gewichtsachsen; ein Rendering mit 900 ist nicht belegt. 17-06 pinnt 500/600 explizit und testet beide Deklarationen. Family-XMLs dienen nur als ungenutzte Ressourcen für Font-Matching; die App verwendet die TTFs direkt.

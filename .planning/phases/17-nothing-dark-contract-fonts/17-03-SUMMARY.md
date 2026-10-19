@@ -7,7 +7,7 @@ tags: [compose, session-stage, token-remap, nothing-dark]
 # Dependency graph
 requires:
   - phase: 17-02
-    provides: 10 Typo-Rollen + Ring-Weiss-Defaults
+    provides: 11 Typo-Rollen + Ring-Weiss-Defaults
 provides:
   - SessionScreen auf Nothing-Tokens (Doto-Hero, Overtime-Rot)
   - 5 Kernkomponenten remappt
@@ -95,3 +95,7 @@ None.
 
 - Commits f4dbf6e / ea63a67 in git log — FOUND
 - Zero-Tap-Dateien: unberührt — FOUND
+
+## Abschlusskorrekturen aus 17-06 (2026-10-16)
+
+Die obigen Accomplishments beschreiben den historischen Task-Stand, nicht die finale Freigabe. Die vertiefte Review korrigierte Overtime-Arc/Track auf Rot, den normalen Track auf Border, PR-Dekor auf BorderVisible und die Session-Vollflächen auf OLED-Black. Der verbliebene Trust-Zone-Fade entfällt. CAPS-Reste sind behoben; AppTab bindet die weiterhin dunkle Bühne auch unter Light an Dark-Tokens. Keine Controller-/Sensor-/Recording- oder System-Bar-Logik wurde geändert. Finaler Nachweis und offener menschlicher Checkpoint: `17-06-SUMMARY.md`.
