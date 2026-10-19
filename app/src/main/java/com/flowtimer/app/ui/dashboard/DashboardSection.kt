@@ -168,7 +168,7 @@ fun DashboardSection(
                                 color = FlowtimerColors.TextPrimary,
                             )
                             Text(
-                                text = stringResource(R.string.dashboard_week_goal),
+                                text = stringResource(R.string.dashboard_week_goal).uppercase(),
                                 style = FlowtimerTypography.label,
                                 color = FlowtimerColors.TextSecondary,
                             )
@@ -267,7 +267,7 @@ fun DashboardSection(
             Spacer(modifier = Modifier.height(FlowtimerSpacing.md))
             Text(
                 text = stringResource(R.string.dashboard_empty_stats),
-                style = FlowtimerTypography.caption,
+                style = FlowtimerTypography.bodySm,
                 color = FlowtimerColors.TextSecondary,
             )
         }
@@ -379,7 +379,9 @@ private fun GoalPill(goal: Int, selected: Boolean, onClick: () -> Unit) {
             text = goal.toString(),
             // Goal digit: mono by the numbers rule (segment text follows Phase 20).
             style = FlowtimerTypography.caption.copy(fontWeight = FontWeight.Bold),
-            color = if (selected) FlowtimerColors.Black else FlowtimerColors.TextPrimary,
+            color = if (selected) {
+                if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary
+            } else FlowtimerColors.TextPrimary,
         )
     }
 }

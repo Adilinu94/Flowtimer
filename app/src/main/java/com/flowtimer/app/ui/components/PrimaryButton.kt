@@ -40,14 +40,14 @@ fun PrimaryButton(
         shape = FlowtimerRadius.pill,
         colors = ButtonDefaults.buttonColors(
             containerColor = FlowtimerColors.TextDisplay,
-            contentColor = FlowtimerColors.Black, // black on white, 21:1
+            contentColor = if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary,
             disabledContainerColor = FlowtimerColors.Track.copy(alpha = 0.4f),
             disabledContentColor = FlowtimerColors.TextSecondary,
         ),
         contentPadding = PaddingValues(horizontal = 32.dp),
     ) {
         Text(
-            text = text,
+            text = text.uppercase(),
             style = FlowtimerTypography.action,
         )
     }

@@ -3,28 +3,28 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
+    <!--
+      Bauen: two plan rows and the start of a third one. The plus sits where
+      the next row will begin, so the glyph reads as "add to a list" — a
+      free-floating plus would read as "new", and a bare list as history.
+    -->
     <path
-        android:pathData="M3,6 L21,6"
+        android:pathData="M3.5,6.5 L20.5,6.5"
         android:strokeColor="#FF000000"
         android:strokeWidth="2"
         android:strokeLineCap="round" />
     <path
-        android:pathData="M3,12 L21,12"
+        android:pathData="M3.5,12 L20.5,12"
         android:strokeColor="#FF000000"
         android:strokeWidth="2"
         android:strokeLineCap="round" />
     <path
-        android:pathData="M3,18 L13,18"
+        android:pathData="M8,15.5 L8,21.5"
         android:strokeColor="#FF000000"
         android:strokeWidth="2"
         android:strokeLineCap="round" />
     <path
-        android:pathData="M17,14 L17,22"
-        android:strokeColor="#FF000000"
-        android:strokeWidth="2"
-        android:strokeLineCap="round" />
-    <path
-        android:pathData="M13,18 L21,18"
+        android:pathData="M5,18.5 L11,18.5"
         android:strokeColor="#FF000000"
         android:strokeWidth="2"
         android:strokeLineCap="round" />

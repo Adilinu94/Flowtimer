@@ -2,6 +2,7 @@ package com.flowtimer.app.ui.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -48,9 +49,29 @@ val FlowtimerColors: FlowtimerColorScheme
     @ReadOnlyComposable
     get() = LocalFlowtimerColors.current
 
+// Material components with implicit text styles must use the same local fonts
+// as explicit FlowtimerTypography call sites (dialogs, fields and buttons).
+private val NothingTypography = Typography(
+    displayLarge = FlowtimerTypography.displayXl,
+    displayMedium = FlowtimerTypography.displayLg,
+    displaySmall = FlowtimerTypography.displayMd,
+    headlineLarge = FlowtimerTypography.heading,
+    headlineMedium = FlowtimerTypography.heading,
+    headlineSmall = FlowtimerTypography.heading,
+    titleLarge = FlowtimerTypography.heading,
+    titleMedium = FlowtimerTypography.subheading,
+    titleSmall = FlowtimerTypography.bodyStrong,
+    bodyLarge = FlowtimerTypography.body,
+    bodyMedium = FlowtimerTypography.body,
+    bodySmall = FlowtimerTypography.bodySm,
+    labelLarge = FlowtimerTypography.action,
+    labelMedium = FlowtimerTypography.label,
+    labelSmall = FlowtimerTypography.label,
+)
+
 private fun lightColorSchemeOf(c: FlowtimerColorScheme) = lightColorScheme(
     primary = c.TextDisplay,
-    onPrimary = c.Black,
+    onPrimary = c.OnPrimary,
     primaryContainer = c.SurfaceRaised,
     onPrimaryContainer = c.TextDisplay,
     secondary = c.TextSecondary,
@@ -105,7 +126,7 @@ private fun darkColorSchemeOf(c: FlowtimerColorScheme) = darkColorScheme(
 fun FlowtimerTheme(isDark: Boolean = true, content: @Composable () -> Unit) {
     val scheme = if (isDark) DarkFlowtimerColors else LightFlowtimerColors
     val colorScheme = if (isDark) darkColorSchemeOf(scheme) else lightColorSchemeOf(scheme)
-    MaterialTheme(colorScheme = colorScheme) {
+    MaterialTheme(colorScheme = colorScheme, typography = NothingTypography) {
         CompositionLocalProvider(LocalFlowtimerColors provides scheme) {
             content()
         }

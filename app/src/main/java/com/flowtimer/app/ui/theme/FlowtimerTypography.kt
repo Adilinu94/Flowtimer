@@ -1,8 +1,10 @@
 package com.flowtimer.app.ui.theme
 
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.flowtimer.app.R
@@ -10,16 +12,25 @@ import com.flowtimer.app.R
 /**
  * Nothing font stack (Phase 17, per D-V3-02): Doto for timer heroes (36sp+
  * only, never body), Space Grotesk for UI/body, Space Mono for
- * numbers/labels (always ALL CAPS, caller-side). All OFL-licensed and
+ * numbers/labels (labels/actions ALL CAPS, caller-side). All OFL-licensed and
  * bundled locally — the app stays offline (no INTERNET permission).
  *
- * Doto is a variable wght 400-700 file; Compose picks the closest cut per
- * FontWeight (SemiBold 600 and Medium 500 both resolve into the variable
- * range).
+ * The bundled Doto file spans wght 100-900 and defaults internally to 900.
+ * Pin the requested 500/600 axes explicitly; the design uses these cuts,
+ * not the file's default. Caption metadata need not be ALL CAPS.
  */
+@OptIn(ExperimentalTextApi::class)
 val Doto = FontFamily(
-    Font(R.font.doto_variable, FontWeight.Medium),
-    Font(R.font.doto_variable, FontWeight.SemiBold),
+    Font(
+        R.font.doto_variable,
+        FontWeight.Medium,
+        variationSettings = FontVariation.Settings(FontVariation.weight(500)),
+    ),
+    Font(
+        R.font.doto_variable,
+        FontWeight.SemiBold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(600)),
+    ),
 )
 
 val Grotesk = FontFamily(

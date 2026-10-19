@@ -69,7 +69,9 @@ private fun SensitivityPill(
             // Inverted Nothing selection: white pill with black text for the
             // selected level; raised surface for the rest.
             containerColor = if (isSelected) FlowtimerColors.TextDisplay else FlowtimerColors.SurfaceRaised,
-            contentColor = if (isSelected) FlowtimerColors.Black else FlowtimerColors.TextSecondary,
+            contentColor = if (isSelected) {
+                if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary
+            } else FlowtimerColors.TextSecondary,
         ),
         contentPadding = PaddingValues(horizontal = FlowtimerSpacing.lg, vertical = FlowtimerSpacing.sm),
         modifier = Modifier
@@ -82,7 +84,7 @@ private fun SensitivityPill(
             },
     ) {
         Text(
-            text = label,
+            text = label.uppercase(),
             style = FlowtimerTypography.action,
         )
     }

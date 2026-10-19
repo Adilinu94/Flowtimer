@@ -140,7 +140,7 @@ fun HistoryScreen(
                     colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
                         contentColor = FlowtimerColors.TextPrimary,
                     ),
-                ) { Text(stringResource(R.string.history_delete_confirm)) }
+                ) { Text(stringResource(R.string.history_delete_confirm).uppercase(), style = FlowtimerTypography.action) }
             },
             dismissButton = {
                 androidx.compose.material3.TextButton(
@@ -148,7 +148,7 @@ fun HistoryScreen(
                     colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
                         contentColor = FlowtimerColors.TextSecondary,
                     ),
-                ) { Text(stringResource(R.string.history_delete_cancel)) }
+                ) { Text(stringResource(R.string.history_delete_cancel).uppercase(), style = FlowtimerTypography.action) }
             },
         )
     }
@@ -180,7 +180,7 @@ fun HistoryScreen(
                     colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
                         contentColor = FlowtimerColors.TextPrimary,
                     ),
-                ) { Text(stringResource(R.string.history_delete_confirm)) }
+                ) { Text(stringResource(R.string.history_delete_confirm).uppercase(), style = FlowtimerTypography.action) }
             },
             dismissButton = {
                 androidx.compose.material3.TextButton(
@@ -188,7 +188,7 @@ fun HistoryScreen(
                     colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
                         contentColor = FlowtimerColors.TextSecondary,
                     ),
-                ) { Text(stringResource(R.string.history_delete_cancel)) }
+                ) { Text(stringResource(R.string.history_delete_cancel).uppercase(), style = FlowtimerTypography.action) }
             },
         )
     }
@@ -360,9 +360,11 @@ private fun HistoryPeriod.labelRes(): Int = when (this) {
 @Composable
 private fun PeriodChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Text(
-        text = label,
+        text = label.uppercase(),
         style = FlowtimerTypography.label,
-        color = if (selected) FlowtimerColors.Black else FlowtimerColors.TextPrimary,
+        color = if (selected) {
+            if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary
+        } else FlowtimerColors.TextPrimary,
         modifier = Modifier
             .clip(FlowtimerRadius.pill)
             .background(
@@ -568,7 +570,7 @@ private fun SessionCard(
                 color = FlowtimerColors.TextSecondary,
             )
             Text(
-                text = deleteActionLabelTip,
+                text = deleteActionLabelTip.uppercase(),
                 style = FlowtimerTypography.label,
                 color = FlowtimerColors.TextSecondary,
                 modifier = Modifier.padding(top = FlowtimerSpacing.xs),
@@ -606,4 +608,3 @@ private fun EmptyHistory() {
         )
     }
 }
-

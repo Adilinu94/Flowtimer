@@ -221,7 +221,7 @@ fun SessionDetailScreen(
             item {
                 Text(
                     text = stringResource(R.string.history_detail_empty),
-                    style = FlowtimerTypography.caption,
+                    style = FlowtimerTypography.bodySm,
                     color = FlowtimerColors.TextSecondary,
                 )
             }
@@ -345,7 +345,7 @@ private fun PrHistoryCard(rows: List<PrRow>) {
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(FlowtimerSpacing.md)) {
             Text(
-                text = stringResource(R.string.history_pr_history_title),
+                text = stringResource(R.string.history_pr_history_title).uppercase(),
                 style = FlowtimerTypography.label,
                 color = FlowtimerColors.TextSecondary,
             )
@@ -420,7 +420,7 @@ private fun SessionNoteField(
                 value = draft,
                 onValueChange = { draft = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.history_note_label)) },
+                label = { Text(stringResource(R.string.history_note_label).uppercase(), style = FlowtimerTypography.label) },
                 placeholder = { Text(stringResource(R.string.history_note_placeholder)) },
                 supportingText = {
                     if (persisted && draft.isNotEmpty()) {
@@ -516,7 +516,7 @@ private fun Badge(text: String) {
         Text(
             text = text.uppercase(),
             style = FlowtimerTypography.label,
-            color = FlowtimerColors.Black,
+            color = if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary,
         )
     }
 }

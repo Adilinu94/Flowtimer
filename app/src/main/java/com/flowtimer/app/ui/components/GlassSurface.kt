@@ -26,8 +26,14 @@ import com.flowtimer.app.ui.theme.FlowtimerRadius
  * The app's single [LayerBackdrop] is created in AppRoot, attached behind
  * the whole content tree and provided here. On API 33+ the surface draws a
  * blurred, refracting copy of the backdrop (vibrancy + blur + lens) plus a
- * translucent white surface for readability. Below API 33 (no AGSL) it
- * degrades to a plain translucent white pill.
+ * translucent theme surface for readability. Below API 33 (no AGSL) it
+ * degrades to a plain Surface tint at alpha 0.72.
+ *
+ * ND-GLASS-02 target tokens (Phase 20 rebuilds the visuals; this KDoc only
+ * declares the destination, no behavior change): Tint Surface #111111 at
+ * alpha 0.72 (identical to the below-API-33 fallback), hairline
+ * BorderVisible, blur 10 dp stays, vibrancy and lens are dropped — flat and
+ * monochrome.
  */
 val LocalGlassBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 

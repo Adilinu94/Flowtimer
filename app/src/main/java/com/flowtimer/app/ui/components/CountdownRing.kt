@@ -40,8 +40,8 @@ fun CountdownRing(
         ),
         label = "ring-progress",
     )
-    // UAT: the arc color itself glides (blue with lots of time left → lime
-    // towards the end) instead of snapping between recompositions.
+    // Keep the existing color glide; the caller selects the normal or
+    // overtime signal. Motion retuning belongs to Phase 21.
     val animatedColor by animateColorAsState(
         targetValue = arcColor,
         animationSpec = tween(durationMillis = 400),

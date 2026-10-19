@@ -88,7 +88,9 @@ private fun MinDurationPill(
         shape = FlowtimerRadius.pill,
         colors = ButtonDefaults.buttonColors(
             containerColor = if (isSelected) FlowtimerColors.TextDisplay else FlowtimerColors.SurfaceRaised,
-            contentColor = if (isSelected) FlowtimerColors.Black else FlowtimerColors.TextSecondary,
+            contentColor = if (isSelected) {
+                if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary
+            } else FlowtimerColors.TextSecondary,
         ),
         contentPadding = PaddingValues(horizontal = FlowtimerSpacing.md, vertical = FlowtimerSpacing.sm),
         modifier = Modifier
@@ -101,6 +103,6 @@ private fun MinDurationPill(
                 stateDescription = state
             },
     ) {
-        Text(text = label, style = FlowtimerTypography.action)
+        Text(text = label.uppercase(), style = FlowtimerTypography.action)
     }
 }

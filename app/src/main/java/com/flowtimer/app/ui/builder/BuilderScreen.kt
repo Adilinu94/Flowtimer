@@ -1,5 +1,6 @@
 package com.flowtimer.app.ui.builder
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -92,7 +93,7 @@ fun BuilderScreen(onStartSession: (List<SessionItem>, String) -> Unit) {
         OutlinedTextField(
             value = name,
             onValueChange = viewModel::setName,
-            label = { Text(stringResource(R.string.builder_name_label)) },
+            label = { Text(stringResource(R.string.builder_name_label).uppercase(), style = FlowtimerTypography.label) },
             placeholder = { Text(stringResource(R.string.builder_name_hint)) },
             singleLine = true,
             shape = FlowtimerRadius.card,
@@ -106,11 +107,13 @@ fun BuilderScreen(onStartSession: (List<SessionItem>, String) -> Unit) {
             Text(
                 text = pluralStringResource(R.plurals.builder_dropped_items, dropped, dropped),
                 style = FlowtimerTypography.caption,
-                color = FlowtimerColors.Danger,
+                color = FlowtimerColors.TextPrimary,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = viewModel::acknowledgeDropped)
-                    .padding(top = FlowtimerSpacing.sm),
+                    .padding(top = FlowtimerSpacing.sm)
+                    .border(FlowtimerSize.strokeThin, FlowtimerColors.InterruptRed, FlowtimerRadius.compact)
+                    .padding(FlowtimerSpacing.sm),
             )
         }
 
@@ -167,14 +170,14 @@ fun BuilderScreen(onStartSession: (List<SessionItem>, String) -> Unit) {
                 shape = FlowtimerRadius.pill,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = FlowtimerColors.TextDisplay,
-                    contentColor = FlowtimerColors.Black,
+                    contentColor = if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary,
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(FlowtimerSize.buttonHeight),
             ) {
                 Text(
-                    text = stringResource(R.string.training_start),
+                    text = stringResource(R.string.training_start).uppercase(),
                     style = FlowtimerTypography.action,
                 )
             }
@@ -361,11 +364,11 @@ private fun EmptyBuilder(onAdd: () -> Unit) {
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = FlowtimerColors.TextDisplay,
-                    contentColor = FlowtimerColors.Black,
+                    contentColor = if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary,
                 ),
                 modifier = Modifier.heightIn(min = FlowtimerSize.touchTarget),
             ) {
-                Text(stringResource(R.string.builder_add_exercise))
+                Text(stringResource(R.string.builder_add_exercise).uppercase(), style = FlowtimerTypography.action)
             }
         }
     }
@@ -469,7 +472,7 @@ private fun ExercisePickerDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.builder_done))
+                Text(stringResource(R.string.builder_done).uppercase(), style = FlowtimerTypography.action)
             }
         },
     )

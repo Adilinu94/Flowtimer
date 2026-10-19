@@ -137,7 +137,7 @@ private fun WeekDot(
         hasSession -> {
             // Inverted Nothing selection: white dot, black label.
             background = FlowtimerColors.TextDisplay
-            labelColor = FlowtimerColors.Black
+            labelColor = if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary
         }
         isToday -> {
             background = Color.Transparent

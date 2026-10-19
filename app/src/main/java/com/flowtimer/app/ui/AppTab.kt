@@ -18,8 +18,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -44,6 +43,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flowtimer.app.FlowtimerApp
@@ -63,7 +64,6 @@ import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
 import com.flowtimer.app.ui.theme.FlowtimerSize
 import com.flowtimer.app.ui.theme.FlowtimerSpacing
-import com.flowtimer.app.ui.theme.FlowtimerTypography
 import com.flowtimer.app.data.recording.FREE_TRAINING
 import com.flowtimer.app.ui.exercises.ExerciseDetailScreen
 import com.flowtimer.app.ui.exercises.ExercisesScreen
@@ -215,16 +215,20 @@ fun AppRoot(
                 // from Home keeps working exactly as before.
                 val twoPane = wide && tab == AppTab.Exercises
                 when {
-                    stageOpen -> SessionScreen(
-                        controller = liveSession!!,
-                        // Back / the stage's own back arrow minimises the
-                        // session; the summary's "Fertig" ends it.
-                        onMinimize = { stageVisible = false },
-                        onFinish = {
-                            sessionViewModel.end()
-                            stageVisible = false
-                        },
-                    )
+                    // The stage remains dark even when the shell is Light;
+                    // Phase 21 owns the equivalent Light-stage redesign.
+                    stageOpen -> com.flowtimer.app.ui.theme.FlowtimerTheme(isDark = true) {
+                        SessionScreen(
+                            controller = liveSession!!,
+                            // Back / the stage's own back arrow minimises the
+                            // session; the summary's "Fertig" ends it.
+                            onMinimize = { stageVisible = false },
+                            onFinish = {
+                                sessionViewModel.end()
+                                stageVisible = false
+                            },
+                        )
+                    }
 
                     detailId != null && !twoPane -> ExerciseDetailScreen(
                         exerciseId = detailId,
@@ -466,9 +470,14 @@ private fun SettingsOverlay(onClose: () -> Unit) {
 }
 
 /**
- * Always-visible glass bottom navigation pill. Four labeled items; the
- * selected item sits on an ink pill with lime icon + label (Flowtimer
- * accent), the rest stay muted.
+ * Always-visible glass bottom navigation pill. Four icon-only items; the
+ * selected one sits on a white pill with a black glyph (Nothing inverted
+ * selection), the rest stay muted.
+ *
+ * Icon-only was a deliberate change of the tab bar: the German tab names
+ * ("Fortschritt") did not fit the 72 dp column in the label role and were
+ * cut off mid-word. The names now live in the accessibility label instead
+ * of in a text line, so the tab still announces itself to TalkBack.
  */
 @Composable
 private fun GlassNavPill(
@@ -496,7 +505,7 @@ private fun GlassNavPill(
 }
 
 @Composable
-private fun NavItem(
+internal fun NavItem(
     iconRes: Int,
     label: String,
     selected: Boolean,
@@ -504,31 +513,38 @@ private fun NavItem(
 ) {
     // Equal-sized, identically-shaped pill behind every item; the selected one
     // is filled white (Nothing inverted selection), the rest stay transparent.
-    // The label is always visible: four unlabeled glyphs forced users to recall
-    // what "Bauen" and "Fortschritt" looked like instead of reading it.
-    Column(
+    // Icons only: the glyph carries the meaning, the name is announced.
+    Box(
         modifier = Modifier
-            .width(FlowtimerSize.navItemWidth)
+            .size(FlowtimerSize.navItemWidth)
             .heightIn(min = FlowtimerSize.touchTarget)
-            .clip(FlowtimerRadius.pill)
-            .background(if (selected) FlowtimerColors.TextDisplay else Color.Transparent)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .padding(vertical = FlowtimerSpacing.sm),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            // The name is no longer written under the icon, so it has to live
+            // on the focusable node itself — a content description on the
+            // icon would leave the tab announced without a name.
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            painter = painterResource(iconRes),
-            // The label right below already names the destination; announcing
-            // it twice makes every tab read itself out two times.
-            contentDescription = null,
-            tint = if (selected) FlowtimerColors.Black else FlowtimerColors.TextSecondary,
-            modifier = Modifier.size(FlowtimerSize.icon),
-        )
-        Text(
-            text = label,
-            style = FlowtimerTypography.label,
-            color = if (selected) FlowtimerColors.Black else FlowtimerColors.TextSecondary,
-            maxLines = 1,
-        )
+        // White dot behind the active glyph: the Nothing inverted selection
+        // for an icon-only bar. The dot, not a filled block, is what marks
+        // the current tab.
+        Box(
+            modifier = Modifier
+                .size(FlowtimerSize.navIndicator)
+                .clip(FlowtimerRadius.pill)
+                .background(if (selected) FlowtimerColors.TextDisplay else Color.Transparent),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(iconRes),
+                // The label is already on the selectable node above; a second
+                // one here would make every tab read itself out twice.
+                contentDescription = null,
+                tint = if (selected) {
+                    if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary
+                } else FlowtimerColors.TextSecondary,
+                modifier = Modifier.size(FlowtimerSize.iconMd),
+            )
+        }
     }
 }

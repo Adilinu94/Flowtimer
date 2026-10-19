@@ -211,7 +211,9 @@ private fun MuscleChips(muscles: List<String>, selected: String?, onSelect: (Str
                 Text(
                     text = name.uppercase(),
                     style = FlowtimerTypography.label,
-                    color = if (isSelected) FlowtimerColors.Black else FlowtimerColors.TextPrimary,
+                    color = if (isSelected) {
+                        if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary
+                    } else FlowtimerColors.TextPrimary,
                 )
             }
         }
@@ -260,15 +262,15 @@ private fun Badge(row: ExerciseRow) {
                 best.reps,
                 fmtW(best.weightKg),
                 best.reps,
-            ),
+            ).uppercase(),
             style = FlowtimerTypography.label,
-            color = FlowtimerColors.Black,
+            color = if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary,
             modifier = Modifier
                 .background(FlowtimerColors.TextDisplay, FlowtimerRadius.pill)
                 .padding(horizontal = FlowtimerSpacing.sm, vertical = 4.dp),
         )
         last != null -> Text(
-            text = weightRepsCompactText(last.weightKg, last.reps),
+            text = weightRepsCompactText(last.weightKg, last.reps).uppercase(),
             style = FlowtimerTypography.label,
             color = FlowtimerColors.TextSecondary,
         )
@@ -303,9 +305,9 @@ private fun EmptyExercises(onCreate: () -> Unit) {
                 .padding(horizontal = FlowtimerSpacing.lg, vertical = FlowtimerSpacing.md),
         ) {
             Text(
-                text = stringResource(R.string.exercise_create_title),
+                text = stringResource(R.string.exercise_create_title).uppercase(),
                 style = FlowtimerTypography.action,
-                color = FlowtimerColors.Black,
+                color = if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary,
             )
         }
     }
@@ -363,13 +365,13 @@ private fun CreateExerciseDialog(
                     value = name,
                     onValueChange = { name = it },
                     singleLine = true,
-                    label = { Text(stringResource(R.string.exercise_name_label)) },
+                    label = { Text(stringResource(R.string.exercise_name_label).uppercase(), style = FlowtimerTypography.label) },
                     colors = fieldColors,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(FlowtimerSpacing.md))
                 Text(
-                    text = stringResource(R.string.exercise_muscle_label),
+                    text = stringResource(R.string.exercise_muscle_label).uppercase(),
                     style = FlowtimerTypography.label,
                     color = FlowtimerColors.TextSecondary,
                 )
@@ -393,7 +395,9 @@ private fun CreateExerciseDialog(
                             Text(
                                 text = muscleLabel(option).uppercase(),
                                 style = FlowtimerTypography.label,
-                                color = if (isSelected) FlowtimerColors.Black else FlowtimerColors.TextPrimary,
+                                color = if (isSelected) {
+                                    if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary
+                                } else FlowtimerColors.TextPrimary,
                             )
                         }
                     }
@@ -405,13 +409,13 @@ private fun CreateExerciseDialog(
                 onClick = { muscle?.let { onCreate(name, it) } },
                 enabled = name.isNotBlank() && muscle != null,
                 colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.TextPrimary),
-            ) { Text(stringResource(R.string.exercise_create_confirm)) }
+            ) { Text(stringResource(R.string.exercise_create_confirm).uppercase(), style = FlowtimerTypography.action) }
         },
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
                 colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.TextSecondary),
-            ) { Text(stringResource(R.string.exercise_create_cancel)) }
+            ) { Text(stringResource(R.string.exercise_create_cancel).uppercase(), style = FlowtimerTypography.action) }
         },
     )
 }

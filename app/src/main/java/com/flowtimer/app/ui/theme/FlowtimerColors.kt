@@ -13,8 +13,9 @@ import androidx.compose.ui.graphics.Color
  * tint only the value itself, never backgrounds or labels.
  *
  * Text on Black (contrast-verified, see 17-UI-SPEC.md): TextDisplay 21:1,
- * TextPrimary 16.5:1, TextSecondary ~6.3:1. InterruptRed at ~4.0:1 is only
- * used for Bold text >= 13 sp caps or >= 18 sp (large-scale floor 3:1);
+ * TextPrimary 17.14:1, TextSecondary 7.37:1. InterruptRed at 4.05:1 is only
+ * used for Bold text >= 13 sp caps (documented contract exception, not AA)
+ * or large text (large-scale floor 3:1);
  * otherwise a red border pairs with white text. TextDisabled is restricted
  * to real disabled states and decorative dot grids.
  *

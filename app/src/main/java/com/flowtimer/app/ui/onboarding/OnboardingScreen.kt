@@ -85,8 +85,8 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = stringResource(R.string.onboarding_skip),
-                    style = FlowtimerTypography.caption,
+                    text = stringResource(R.string.onboarding_skip).uppercase(),
+                    style = FlowtimerTypography.action,
                     color = FlowtimerColors.TextSecondary,
                     modifier = Modifier
                         .align(Alignment.End)

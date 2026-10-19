@@ -1,5 +1,6 @@
 package com.flowtimer.app.ui.components
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -140,7 +141,7 @@ fun SettingsScreen(
             SettingsSectionLabel(text = stringResource(R.string.settings_rest_trigger))
             Text(
                 text = stringResource(R.string.settings_rest_trigger_hint),
-                style = FlowtimerTypography.caption,
+                style = FlowtimerTypography.bodySm,
                 color = FlowtimerColors.TextSecondary,
                 modifier = Modifier.padding(bottom = FlowtimerSpacing.md),
             )
@@ -170,7 +171,7 @@ fun SettingsScreen(
             if (restTrigger == RestTrigger.MANUAL) {
                 Text(
                     text = stringResource(R.string.settings_rest_manual_hint),
-                    style = FlowtimerTypography.caption,
+                    style = FlowtimerTypography.bodySm,
                     color = FlowtimerColors.TextSecondary,
                     modifier = Modifier.padding(top = FlowtimerSpacing.sm),
                 )
@@ -181,7 +182,7 @@ fun SettingsScreen(
             SettingsSectionLabel(text = stringResource(R.string.settings_sensitivity))
             Text(
                 text = stringResource(R.string.settings_sensitivity_hint),
-                style = FlowtimerTypography.caption,
+                style = FlowtimerTypography.bodySm,
                 color = FlowtimerColors.TextSecondary,
                 modifier = Modifier.padding(bottom = FlowtimerSpacing.md),
             )
@@ -200,7 +201,7 @@ fun SettingsScreen(
                         else -> R.string.sensitivity_low_hint
                     },
                 ),
-                style = FlowtimerTypography.caption,
+                style = FlowtimerTypography.bodySm,
                 color = FlowtimerColors.TextSecondary,
                 modifier = Modifier.padding(top = FlowtimerSpacing.sm),
             )
@@ -214,7 +215,7 @@ fun SettingsScreen(
             SettingsSectionLabel(text = stringResource(R.string.settings_min_set_duration))
             Text(
                 text = stringResource(R.string.settings_min_set_duration_hint),
-                style = FlowtimerTypography.caption,
+                style = FlowtimerTypography.bodySm,
                 color = FlowtimerColors.TextSecondary,
                 modifier = Modifier.padding(bottom = FlowtimerSpacing.md),
             )
@@ -263,7 +264,7 @@ fun SettingsScreen(
                 if (pipeline.accelerometerFallback) {
                     Text(
                         text = stringResource(R.string.settings_sensor_pipeline_fallback_hint),
-                        style = FlowtimerTypography.caption,
+                        style = FlowtimerTypography.bodySm,
                         color = FlowtimerColors.TextSecondary,
                         modifier = Modifier.padding(top = FlowtimerSpacing.xs),
                     )
@@ -379,7 +380,7 @@ fun SettingsScreen(
             )
             Text(
                 text = stringResource(R.string.settings_volume_hint),
-                style = FlowtimerTypography.caption,
+                style = FlowtimerTypography.bodySm,
                 color = FlowtimerColors.TextSecondary,
             )
             Spacer(modifier = Modifier.height(FlowtimerSpacing.md))
@@ -444,7 +445,7 @@ fun SettingsScreen(
             )
             Text(
                 text = stringResource(R.string.settings_vibration_hint),
-                style = FlowtimerTypography.caption,
+                style = FlowtimerTypography.bodySm,
                 color = FlowtimerColors.TextSecondary,
                 modifier = Modifier.padding(top = FlowtimerSpacing.md),
             )
@@ -471,7 +472,7 @@ fun SettingsScreen(
             SettingsSectionLabel(text = stringResource(R.string.settings_data))
             Text(
                 text = stringResource(R.string.settings_delete_data_hint),
-                style = FlowtimerTypography.caption,
+                style = FlowtimerTypography.bodySm,
                 color = FlowtimerColors.TextSecondary,
                 modifier = Modifier.padding(bottom = FlowtimerSpacing.md),
             )
@@ -500,7 +501,7 @@ fun SettingsScreen(
                 )
                 Spacer(modifier = Modifier.width(FlowtimerSpacing.sm))
                 Text(
-                    text = stringResource(R.string.settings_delete_data),
+                    text = stringResource(R.string.settings_delete_data).uppercase(),
                     style = FlowtimerTypography.action,
                 )
             }
@@ -540,9 +541,9 @@ fun SettingsScreen(
                             // Inverted Nothing: white pill, black text. The safe
                             // path keeps the strong slot on an irreversible wipe.
                             containerColor = FlowtimerColors.TextDisplay,
-                            contentColor = FlowtimerColors.Black,
+                            contentColor = if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary,
                         ),
-                    ) { Text(stringResource(R.string.settings_delete_cancel), style = FlowtimerTypography.action) }
+                    ) { Text(stringResource(R.string.settings_delete_cancel).uppercase(), style = FlowtimerTypography.action) }
                 },
                 dismissButton = {
                     TextButton(
@@ -553,7 +554,12 @@ fun SettingsScreen(
                         colors = ButtonDefaults.textButtonColors(
                             contentColor = FlowtimerColors.Danger,
                         ),
-                    ) { Text(stringResource(R.string.settings_delete_second)) }
+                        modifier = Modifier.border(
+                            FlowtimerSize.strokeThin,
+                            FlowtimerColors.InterruptRed,
+                            FlowtimerRadius.pill,
+                        ),
+                    ) { Text(stringResource(R.string.settings_delete_second).uppercase(), style = FlowtimerTypography.action) }
                 },
             )
         }
@@ -609,7 +615,9 @@ private fun SettingsActionButton(
         shape = FlowtimerRadius.pill,
         colors = ButtonDefaults.buttonColors(
             containerColor = if (isSelected) FlowtimerColors.TextDisplay else FlowtimerColors.SurfaceRaised,
-            contentColor = if (isSelected) FlowtimerColors.Black else FlowtimerColors.TextPrimary,
+            contentColor = if (isSelected) {
+                if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary
+            } else FlowtimerColors.TextPrimary,
             disabledContainerColor = FlowtimerColors.SurfaceRaised.copy(alpha = FlowtimerAlpha.Muted),
             disabledContentColor = FlowtimerColors.TextDisabled,
         ),
@@ -622,7 +630,7 @@ private fun SettingsActionButton(
             },
     ) {
         Text(
-            text = label,
+            text = label.uppercase(),
             // Segment text follows the action role (Mono 13 Bold caps);
             // selected state is carried by the inverted surface, not weight.
             style = FlowtimerTypography.action,
@@ -631,7 +639,7 @@ private fun SettingsActionButton(
 }
 
 /**
- * A labelled on/off toggle with a caption hint; the whole row is tappable.
+ * A labelled on/off toggle with a readable bodySm hint; the whole row is tappable.
  * White track when on, matching the signal color system.
  *
  * The row owns the toggle semantics and the [Switch] is inert. It used to be
@@ -671,7 +679,7 @@ private fun SettingsToggle(
             )
             Text(
                 text = hint,
-                style = FlowtimerTypography.caption,
+                style = FlowtimerTypography.bodySm,
                 color = FlowtimerColors.TextSecondary,
             )
         }
@@ -683,7 +691,7 @@ private fun SettingsToggle(
             enabled = enabled,
             colors = SwitchDefaults.colors(
                 // Mechanical Nothing switch: white track on, border track off.
-                checkedThumbColor = FlowtimerColors.Black,
+                checkedThumbColor = if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary,
                 checkedTrackColor = FlowtimerColors.TextDisplay,
                 uncheckedThumbColor = FlowtimerColors.TextDisabled,
                 uncheckedTrackColor = FlowtimerColors.BorderVisible,

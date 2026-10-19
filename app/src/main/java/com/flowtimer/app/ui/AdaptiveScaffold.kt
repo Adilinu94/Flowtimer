@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -23,7 +22,8 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.flowtimer.app.R
 import com.flowtimer.app.ui.components.GlassSurface
@@ -64,8 +64,10 @@ fun rememberIsWideLayout(): Boolean {
  * solution: on a tablet it is simultaneously too far from where the content is
  * and wastes a full row of vertical space that the list actually needs.
  *
- * Same item anatomy and same lime-on-ink selection as [GlassNavPill] — only the
- * axis changes, so the two layouts cannot drift apart visually.
+ * Same item anatomy and same selection as the bottom pill — only the axis
+ * changes, so the two layouts cannot drift apart visually. Icon-only here
+ * as well: the tab names did not fit their column, and a vertical rail
+ * gains nothing from a text line that the glyph already carries.
  */
 @Composable
 fun FlowtimerNavRail(
@@ -109,31 +111,37 @@ private fun RailItem(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    Column(
+    Box(
         modifier = Modifier
-            .width(FlowtimerSize.navRailItemWidth)
+            .size(FlowtimerSize.navRailItemWidth)
             .heightIn(min = FlowtimerSize.touchTarget)
-            .clip(FlowtimerRadius.pill)
-            .background(if (selected) FlowtimerColors.TextDisplay else Color.Transparent)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .padding(vertical = FlowtimerSpacing.sm),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            // The name is no longer written under the icon, so it has to live
+            // on the focusable node itself — a content description on the
+            // icon would leave the tab announced without a name.
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            painter = painterResource(iconRes),
-            // The label below already names the destination; announcing it
-            // twice makes every item read itself out twice.
-            contentDescription = null,
-            tint = if (selected) FlowtimerColors.Black else FlowtimerColors.TextSecondary,
-            modifier = Modifier.size(FlowtimerSize.icon),
-        )
-        Text(
-            text = label,
-            style = FlowtimerTypography.label,
-            color = if (selected) FlowtimerColors.Black else FlowtimerColors.TextSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        // Same white dot as the bottom bar, so the two nav layouts cannot
+        // drift apart visually.
+        Box(
+            modifier = Modifier
+                .size(FlowtimerSize.navIndicator)
+                .clip(FlowtimerRadius.pill)
+                .background(if (selected) FlowtimerColors.TextDisplay else Color.Transparent),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(iconRes),
+                // The label is already on the selectable node above; a second
+                // one here would make every tab read itself out twice.
+                contentDescription = null,
+                tint = if (selected) {
+                    if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary
+                } else FlowtimerColors.TextSecondary,
+                modifier = Modifier.size(FlowtimerSize.iconMd),
+            )
+        }
     }
 }
 

@@ -188,13 +188,13 @@ fun ExerciseDetailScreen(
                         onBack()
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.TextPrimary),
-                ) { Text(stringResource(R.string.exercise_delete_confirm)) }
+                ) { Text(stringResource(R.string.exercise_delete_confirm).uppercase(), style = FlowtimerTypography.action) }
             },
             dismissButton = {
                 TextButton(
                     onClick = { showDelete = false },
                     colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.TextSecondary),
-                ) { Text(stringResource(R.string.exercise_delete_cancel)) }
+                ) { Text(stringResource(R.string.exercise_delete_cancel).uppercase(), style = FlowtimerTypography.action) }
             },
         )
     }
@@ -266,7 +266,7 @@ private fun TargetDialog(
                         value = targetText,
                         onValueChange = { targetText = it },
                         singleLine = true,
-                        label = { Text(stringResource(R.string.target_kg_label)) },
+                        label = { Text(stringResource(R.string.target_kg_label).uppercase(), style = FlowtimerTypography.label) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         colors = fieldColors,
                         modifier = Modifier.weight(1f),
@@ -275,7 +275,7 @@ private fun TargetDialog(
                         value = repsText,
                         onValueChange = { repsText = it },
                         singleLine = true,
-                        label = { Text(stringResource(R.string.target_reps_label)) },
+                        label = { Text(stringResource(R.string.target_reps_label).uppercase(), style = FlowtimerTypography.label) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         colors = fieldColors,
                         modifier = Modifier.weight(1f),
@@ -288,13 +288,13 @@ private fun TargetDialog(
                 onClick = { targetKg?.let { onCreate(it, targetReps ?: 0) } },
                 enabled = targetKg != null && targetKg > 0 && targetReps != null && targetReps > 0,
                 colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.TextPrimary),
-            ) { Text(stringResource(R.string.target_create_confirm)) }
+            ) { Text(stringResource(R.string.target_create_confirm).uppercase(), style = FlowtimerTypography.action) }
         },
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
                 colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.TextSecondary),
-            ) { Text(stringResource(R.string.exercise_create_cancel)) }
+            ) { Text(stringResource(R.string.exercise_create_cancel).uppercase(), style = FlowtimerTypography.action) }
         },
     )
 }

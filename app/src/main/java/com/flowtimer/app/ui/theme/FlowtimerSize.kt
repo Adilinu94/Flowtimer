@@ -54,15 +54,25 @@ object FlowtimerSize {
     /** Scrollable list inside a dialog — tall enough to show ~6 rows. */
     val pickerMaxHeight = 320.dp
 
-    /** Bottom-nav item width (icon over label). */
+    /**
+     * Bottom-nav item width. The nav is icon-only (the German tab names did
+     * not fit a column in the label role), so this is now the touch area of
+     * one tab, not the width of a text line.
+     */
     val navItemWidth = 72.dp
 
     /**
-     * Navigation-rail item width on large screens. Wider than [navItemWidth]:
-     * a German label like "Fortschritt" has to fit on one line without
-     * ellipsis, and the rail can afford the space.
+     * Navigation-rail item width on large screens. The rail is icon-only as
+     * well; it can afford a roomier hit area than the bottom bar.
      */
-    val navRailItemWidth = 96.dp
+    val navRailItemWidth = 72.dp
+
+    /**
+     * Diameter of the white selection surface behind the active nav icon.
+     * The icon itself is 24 dp, so the circle leaves 8 dp of air around the
+     * glyph — the active tab reads as a dot, not as a filled block.
+     */
+    val navIndicator = 40.dp
 }
 
 /**

@@ -143,9 +143,9 @@ fun ActiveSessionDock(
                     },
             ) {
                 Text(
-                    text = stringResource(R.string.dock_resume_short),
+                    text = stringResource(R.string.dock_resume_short).uppercase(),
                     style = FlowtimerTypography.action,
-                    color = FlowtimerColors.Black,
+                    color = if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary,
                 )
             }
 
@@ -166,7 +166,7 @@ fun ActiveSessionDock(
                     },
             ) {
                 Text(
-                    text = stringResource(R.string.dock_end_short),
+                    text = stringResource(R.string.dock_end_short).uppercase(),
                     style = FlowtimerTypography.label,
                     color = FlowtimerColors.TextSecondary,
                 )
@@ -186,13 +186,13 @@ fun ActiveSessionDock(
                         onEnd()
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.TextPrimary),
-                ) { Text(stringResource(R.string.dock_end)) }
+                ) { Text(stringResource(R.string.dock_end).uppercase(), style = FlowtimerTypography.action) }
             },
             dismissButton = {
                 TextButton(
                     onClick = { confirmEnd = false },
                     colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.TextSecondary),
-                ) { Text(stringResource(R.string.exercise_create_cancel)) }
+                ) { Text(stringResource(R.string.exercise_create_cancel).uppercase(), style = FlowtimerTypography.action) }
             },
         )
     }

@@ -95,7 +95,7 @@ fun HomeScreen(
             Column {
                 Text(
                     text = greeting,
-                    style = FlowtimerTypography.caption,
+                    style = FlowtimerTypography.bodySm,
                     color = FlowtimerColors.TextSecondary,
                 )
                 Text(
@@ -169,9 +169,9 @@ fun HomeScreen(
                     .padding(horizontal = 24.dp, vertical = 12.dp),
             ) {
                 Text(
-                    text = stringResource(R.string.home_create_exercise),
+                    text = stringResource(R.string.home_create_exercise).uppercase(),
                     style = FlowtimerTypography.action,
-                    color = FlowtimerColors.Black,
+                    color = if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary,
                 )
             }
         } else {
@@ -227,7 +227,7 @@ private fun SectionHeader(
             color = FlowtimerColors.TextPrimary,
         )
         Text(
-            text = actionLabel,
+            text = actionLabel.uppercase(),
             style = FlowtimerTypography.action,
             color = FlowtimerColors.TextPrimary,
             modifier = Modifier
@@ -247,7 +247,7 @@ private fun HeroCard(onStart: () -> Unit) {
             .padding(22.dp),
     ) {
         Text(
-            text = stringResource(R.string.home_hero_label),
+            text = stringResource(R.string.home_hero_label).uppercase(),
             style = FlowtimerTypography.label,
             color = FlowtimerColors.TextDisplay,
         )
@@ -277,14 +277,14 @@ private fun HeroCard(onStart: () -> Unit) {
             Icon(
                 painter = painterResource(R.drawable.ic_play),
                 contentDescription = null,
-                tint = FlowtimerColors.Black,
+                tint = if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary,
                 modifier = Modifier.size(22.dp),
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                text = stringResource(R.string.training_start),
+                text = stringResource(R.string.training_start).uppercase(),
                 style = FlowtimerTypography.action,
-                color = FlowtimerColors.Black,
+                color = if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary,
             )
         }
     }
@@ -307,7 +307,7 @@ private fun StatCard(value: String, label: String, modifier: Modifier = Modifier
                 color = FlowtimerColors.TextPrimary,
             )
             Text(
-                text = label,
+                text = label.uppercase(),
                 style = FlowtimerTypography.label,
                 color = FlowtimerColors.TextSecondary,
             )
@@ -342,7 +342,7 @@ private fun CategoryCard(name: String, count: Int, onClick: () -> Unit) {
             Text(
                 // Plural-form resource instead of a hardcoded "$count Übungen":
                 // the literal read "1 Übungen" for a single exercise.
-                text = pluralStringResource(R.plurals.home_exercise_count, count, count),
+                text = pluralStringResource(R.plurals.home_exercise_count, count, count).uppercase(),
                 style = FlowtimerTypography.label,
                 color = FlowtimerColors.TextSecondary,
             )
@@ -389,7 +389,7 @@ private fun ExerciseCard(name: String, muscle: String, last: SetLogEntity?, best
                 Text(
                     text = "PR",
                     style = FlowtimerTypography.action,
-                    color = FlowtimerColors.Black,
+                    color = if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary,
                 )
             }
         }

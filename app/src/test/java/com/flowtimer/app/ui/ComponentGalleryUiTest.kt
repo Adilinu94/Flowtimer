@@ -6,10 +6,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.text.font.FontListFontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.ResourceFont
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
@@ -30,9 +40,13 @@ import com.flowtimer.app.ui.components.SensitivitySelector
 import com.flowtimer.app.ui.components.SetDots
 import com.flowtimer.app.ui.components.muscleLabel
 import com.flowtimer.app.ui.theme.FlowtimerColors
+import com.flowtimer.app.ui.theme.Doto
+import com.flowtimer.app.ui.theme.DarkFlowtimerColors
+import com.flowtimer.app.ui.theme.LightFlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerSize
 import com.flowtimer.app.ui.theme.FlowtimerSpacing
 import com.flowtimer.app.ui.theme.FlowtimerTheme
+import com.flowtimer.app.ui.theme.FlowtimerTypography
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
@@ -131,14 +145,14 @@ class ComponentGalleryUiTest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val floor = FlowtimerSize.touchTarget
 
-        compose.onNode(hasText("Satz loggen") and hasClickAction())
+        compose.onNode(hasText("SATZ LOGGEN") and hasClickAction())
             .assertHeightIsAtLeast(floor)
-        compose.onNode(hasText("Workout wiederholen") and hasClickAction())
+        compose.onNode(hasText("WORKOUT WIEDERHOLEN") and hasClickAction())
             .assertHeightIsAtLeast(floor)
-        compose.onNode(hasText(context.getString(R.string.sensitivity_low)) and hasClickAction())
+        compose.onNode(hasText(context.getString(R.string.sensitivity_low).uppercase()) and hasClickAction())
             .assertHeightIsAtLeast(floor)
         compose.onNode(
-            hasText(context.getString(R.string.settings_min_set_duration_off)) and hasClickAction(),
+            hasText(context.getString(R.string.settings_min_set_duration_off).uppercase()) and hasClickAction(),
         ).assertHeightIsAtLeast(floor)
     }
 
@@ -173,10 +187,84 @@ class ComponentGalleryUiTest {
         assertEquals(48.dp, FlowtimerSize.touchTarget)
     }
 
+    @Test
+    fun `dark primary and selected text stays black on the white signal`() {
+        assertSignalText(isDark = true)
+    }
+
+    @Test
+    fun `light primary and selected text stays legible on the dark signal`() {
+        assertSignalText(isDark = false)
+    }
+
+    private fun assertSignalText(isDark: Boolean) {
+        renderGallery(isDark = isDark, fontScale = 1f)
+        val scheme = if (isDark) DarkFlowtimerColors else LightFlowtimerColors
+        val expected = if (isDark) scheme.Black else scheme.OnPrimary
+        assertNotEquals(scheme.TextDisplay, expected)
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        listOf(
+            "SATZ LOGGEN",
+            context.getString(R.string.sensitivity_low).uppercase(),
+            context.getString(R.string.settings_min_set_duration_off).uppercase(),
+        ).forEach { text ->
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText(text, useUnmergedTree = true)
+                .performScrollTo()
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            assertEquals(1, layouts.size)
+            assertEquals(expected, layouts.single().layoutInput.style.color)
+        }
+    }
+
+    @Test
+    @OptIn(ExperimentalTextApi::class)
+    fun `Doto pins Medium and SemiBold axes independently of the file default`() {
+        val fonts = (Doto as FontListFontFamily).fonts.map { it as ResourceFont }
+        assertEquals(listOf(FontWeight.Medium, FontWeight.SemiBold), fonts.map { it.weight })
+        assertEquals(listOf(R.font.doto_variable, R.font.doto_variable), fonts.map { it.resId })
+        assertEquals(FontVariation.Settings(FontVariation.weight(500)), fonts[0].variationSettings)
+        assertEquals(FontVariation.Settings(FontVariation.weight(600)), fonts[1].variationSettings)
+    }
+
+    @Test
+    fun `implicit Material text roles use Nothing typography in dark mode`() {
+        assertMaterialTypography(isDark = true)
+    }
+
+    @Test
+    fun `implicit Material text roles use Nothing typography in light mode`() {
+        assertMaterialTypography(isDark = false)
+    }
+
+    private fun assertMaterialTypography(isDark: Boolean) {
+        compose.setContent {
+            FlowtimerTheme(isDark = isDark) {
+                val typography = MaterialTheme.typography
+                assertEquals(FlowtimerTypography.displayXl, typography.displayLarge)
+                assertEquals(FlowtimerTypography.displayLg, typography.displayMedium)
+                assertEquals(FlowtimerTypography.displayMd, typography.displaySmall)
+                assertEquals(FlowtimerTypography.heading, typography.headlineLarge)
+                assertEquals(FlowtimerTypography.heading, typography.headlineMedium)
+                assertEquals(FlowtimerTypography.heading, typography.headlineSmall)
+                assertEquals(FlowtimerTypography.heading, typography.titleLarge)
+                assertEquals(FlowtimerTypography.subheading, typography.titleMedium)
+                assertEquals(FlowtimerTypography.bodyStrong, typography.titleSmall)
+                assertEquals(FlowtimerTypography.body, typography.bodyLarge)
+                assertEquals(FlowtimerTypography.body, typography.bodyMedium)
+                assertEquals(FlowtimerTypography.bodySm, typography.bodySmall)
+                assertEquals(FlowtimerTypography.action, typography.labelLarge)
+                assertEquals(FlowtimerTypography.label, typography.labelMedium)
+                assertEquals(FlowtimerTypography.label, typography.labelSmall)
+            }
+        }
+        compose.waitForIdle()
+    }
+
     private fun assertGalleryIsOnScreen() {
         // `waitForIdle` is implicit in the assertions; the point is that the
         // whole tree composed and laid out without throwing.
-        compose.onNodeWithText("Satz loggen").assertIsDisplayed()
-        compose.onNodeWithText("Workout wiederholen").assertIsDisplayed()
+        compose.onNodeWithText("SATZ LOGGEN").assertIsDisplayed()
+        compose.onNodeWithText("WORKOUT WIEDERHOLEN").assertIsDisplayed()
     }
 }

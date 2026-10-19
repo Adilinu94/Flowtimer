@@ -43,6 +43,6 @@ fun GhostButton(
             disabledContentColor = FlowtimerColors.TextSecondary,
         ),
     ) {
-        Text(text = text, style = FlowtimerTypography.action)
+        Text(text = text.uppercase(), style = FlowtimerTypography.action)
     }
 }
