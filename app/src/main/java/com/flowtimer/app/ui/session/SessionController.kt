@@ -142,6 +142,28 @@ class SessionController(
         override fun onSkipRest() {
             doSkipRest()
         }
+
+        /**
+         * The notification's "Satz loggen" button: log the set with the
+         * values typed into the notification and start the rest.
+         */
+        override fun onLogSetFromNotification() {
+            logSet(TriggerSource.MANUAL)
+        }
+
+        /**
+         * A value typed into the notification belongs to the same set as one
+         * typed on the stage — so it lands in the session state and the stage
+         * shows it too.
+         */
+        override fun onPendingValuesChanged(weightKg: Double?, reps: Int?) {
+            update { st ->
+                var next = st
+                if (weightKg != null) next = next.copy(curW = round(weightKg * 100) / 100.0)
+                if (reps != null) next = next.copy(curR = reps.coerceAtLeast(1))
+                next
+            }
+        }
     }
 
     init {
@@ -216,6 +238,7 @@ class SessionController(
         val restDefault = restPerExercise[exercises.first().id]
             ?: engine.state.value.selectedPreset
         _sessionState.value = startSession(items, restDefault, preBest)
+        publishToEngine()
         // Only set when the optimistic frame did not already start the clock.
         if (_sessionStartedElapsed.value == null) {
             _sessionStartedElapsed.value = SystemClock.elapsedRealtime()
@@ -416,6 +439,25 @@ class SessionController(
 
     private inline fun update(transform: (SessionState) -> SessionState) {
         _sessionState.value = _sessionState.value?.let(transform)
+        publishToEngine()
+    }
+
+    /**
+     * What the notification needs to show the work stage: the exercise, its
+     * set count and the two values the user can type into the notification.
+     *
+     * The engine is app-scoped and the notification reads only from it, so
+     * the session state has to be published there. Every state change goes
+     * through [update], so the notification can never show a stale value.
+     */
+    private fun publishToEngine() {
+        val st = _sessionState.value ?: return
+        engine.updateSessionInfo(
+            exerciseName = st.current.name,
+            totalSets = st.totalSets,
+            weightKg = st.curW,
+            reps = st.curR,
+        )
     }
 
 

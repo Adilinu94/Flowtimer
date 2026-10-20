@@ -438,6 +438,51 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener, RestC
         _soundMode.value = mode
     }
 
+    /**
+     * What the notification shows during the work stage: the exercise, its
+     * set count and the two values the user can type into the notification.
+     *
+     * The session controller owns this information (it is the one that knows
+     * which exercise comes next), so it pushes it here — the engine is the
+     * only app-scoped place the notification can read from.
+     */
+    override fun updateSessionInfo(
+        exerciseName: String?,
+        totalSets: Int,
+        weightKg: Double?,
+        reps: Int?,
+    ) {
+        _state.update { current ->
+            current.copy(
+                exerciseName = exerciseName,
+                totalSets = totalSets,
+                pendingWeightKg = weightKg,
+                pendingReps = reps,
+            )
+        }
+    }
+
+    /** A weight was typed into the notification. */
+    override fun setPendingWeight(kg: Double) {
+        _state.update { it.copy(pendingWeightKg = kg) }
+    }
+
+    /** A rep count was typed into the notification. */
+    override fun setPendingReps(reps: Int) {
+        _state.update { it.copy(pendingReps = reps) }
+    }
+
+    /**
+     * The notification's "Satz loggen" button: log the set with the entered
+     * values and start the rest. The session controller does the work — it
+     * owns the session state.
+     */
+    override fun logSetFromNotification() {
+        val listener = trainingListener ?: return
+        listener.onPendingValuesChanged(_state.value.pendingWeightKg, _state.value.pendingReps)
+        listener.onLogSetFromNotification()
+    }
+
     /** Selects the motion sensitivity level (0 = low, 1 = medium, 2 = high) and persists it. */
     fun selectSensitivity(level: Int) {
         val clamped = level.coerceIn(0, 2)

@@ -60,6 +60,10 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
+        <receiver
+            android:name=".service.NotificationActionReceiver"
+            android:exported="false" />
+
         <service
             android:name=".service.TimerService"
             android:exported="false"

@@ -33,4 +33,12 @@ data class TimerState(
     // the countdown itself only knows what is left. 0 = no rest known (idle or
     // the legacy flow) and the notification falls back to the plain chronometer.
     val restTargetSeconds: Int = 0,
+    // What the notification needs during the work stage: which exercise is
+    // next, how many sets it has, and the two values the user can type
+    // straight into the notification (weight and reps). Without them the
+    // notification could only say "something is running".
+    val exerciseName: String? = null,
+    val totalSets: Int = 0,
+    val pendingWeightKg: Double? = null,
+    val pendingReps: Int? = null,
 )

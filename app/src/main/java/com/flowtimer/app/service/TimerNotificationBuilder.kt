@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
+import androidx.core.app.RemoteInput
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import com.flowtimer.app.MainActivity
@@ -60,10 +61,6 @@ object TimerNotificationBuilder {
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setColor(SIGNAL_WHITE_ARGB)
-            .setContentTitle(
-                state.restLabel
-                    ?: context.getString(R.string.set_counter, state.currentSet, state.selectedPreset),
-            )
             .setOngoing(false)
             // One rest = one notification: never re-alert on the per-second
             // content updates (the channel is silent anyway; this keeps the
@@ -77,25 +74,64 @@ object TimerNotificationBuilder {
             TimerPhase.Running -> applyRunning(context, builder, state)
 
             TimerPhase.Overtime -> builder
-                .setUsesChronometer(false)
-                .setContentText(context.getString(R.string.notification_overtime, formatTime(state.overtimeSeconds)))
+                // The overtime reads as the title — same reasoning as the
+                // countdown: the title is the one line that is always there.
+                .setContentTitle(context.getString(R.string.notification_overtime, formatTime(state.overtimeSeconds)))
+                .setContentText(
+                    context.getString(
+                        R.string.notification_phase_context,
+                        context.getString(R.string.notification_phase_overtime),
+                        state.exerciseName ?: state.restLabel ?: "",
+                        state.currentSet,
+                        state.totalSets.coerceAtLeast(state.currentSet),
+                    ),
+                )
                 .setColorized(true)
 
             TimerPhase.Paused -> builder
-                .setUsesChronometer(false)
+                .setContentTitle(formatTime(state.remainingSeconds))
                 .setContentText(
-                    context.getString(R.string.notification_paused, formatTime(state.remainingSeconds)),
+                    context.getString(
+                        R.string.notification_phase_context,
+                        context.getString(R.string.notification_phase_paused),
+                        state.exerciseName ?: state.restLabel ?: "",
+                        state.currentSet,
+                        state.totalSets.coerceAtLeast(state.currentSet),
+                    ),
                 )
 
-            TimerPhase.Idle -> builder
-                .setUsesChronometer(false)
-                .setContentText(formatTime(state.remainingSeconds))
+            TimerPhase.Idle -> {
+                if (state.sessionActive) {
+                    // The work stage: the exercise is the headline, and the
+                    // text says what to do with the two input fields below.
+                    builder
+                        .setContentTitle(
+                            state.exerciseName
+                                ?: context.getString(R.string.set_counter, state.currentSet, state.selectedPreset),
+                        )
+                        .setContentText(
+                            context.getString(
+                                R.string.notification_log_hint,
+                                state.currentSet,
+                                state.totalSets.coerceAtLeast(state.currentSet),
+                            ),
+                        )
+                } else {
+                    builder
+                        .setContentTitle(
+                            state.restLabel
+                                ?: context.getString(R.string.set_counter, state.currentSet, state.selectedPreset),
+                        )
+                        .setContentText(formatTime(state.remainingSeconds))
+                }
+            }
         }
 
         addActions(context, builder, state)
 
         return builder.build()
     }
+
 
     /**
      * A running rest becomes a progress-centric notification when the total rest
@@ -109,6 +145,23 @@ object TimerNotificationBuilder {
         state: TimerState,
     ) {
         val total = state.restTargetSeconds
+        // The remaining time is the TITLE, not the text: a collapsed
+        // notification shows the title prominently, while the text line is the
+        // first thing that gets truncated or hidden. "How long is left" is the
+        // one thing the user looks at, so it gets the place that is always
+        // visible.
+        builder
+            .setContentTitle(formatTime(state.remainingSeconds))
+            .setContentText(
+                context.getString(
+                        R.string.notification_phase_context,
+                        context.getString(R.string.notification_phase_rest),
+                        state.exerciseName ?: state.restLabel ?: "",
+                        state.currentSet,
+                        state.totalSets.coerceAtLeast(state.currentSet),
+                    ),
+            )
+
         if (total <= 0) {
             builder
                 .setWhen(System.currentTimeMillis() + state.remainingSeconds * 1000L)
@@ -133,11 +186,6 @@ object TimerNotificationBuilder {
             .setStyle(style)
             .setUsesChronometer(false)
             .setShowWhen(false)
-            // The number next to the bar is the one thing the user actually
-            // reads, and it is NOT translated text — see formatTime().
-            .setContentText(
-                context.getString(R.string.notification_remaining, formatTime(state.remainingSeconds)),
-            )
     }
 
     /**
@@ -160,6 +208,20 @@ object TimerNotificationBuilder {
         listOf(NotificationCompat.ProgressStyle.Point(total))
 
     private fun addActions(context: Context, builder: NotificationCompat.Builder, state: TimerState) {
+        if (state.sessionActive && state.phase == TimerPhase.Idle) {
+            // The work stage: the two values go straight into the notification,
+            // the third button logs the set and starts the rest.
+            builder.addAction(weightInputAction(context, state))
+            builder.addAction(repsInputAction(context, state))
+            builder.addAction(
+                NotificationCompat.Action.Builder(
+                    R.drawable.ic_check,
+                    context.getString(R.string.notification_action_log_set),
+                    logSetIntent(context),
+                ).build(),
+            )
+            return
+        }
         if (state.phase == TimerPhase.Running) {
             builder.addAction(
                 R.drawable.ic_pause,
@@ -182,6 +244,75 @@ object TimerNotificationBuilder {
             R.drawable.ic_next,
             context.getString(R.string.action_next_set),
             actionIntent(context, 2, TimerEngine.ACTION_NEXT_SET),
+        )
+    }
+
+    /**
+     * The weight field in the notification.
+     *
+     * The current value is the prefill (the last weight of this exercise), so
+     * the user usually only has to confirm it — the field exists for the
+     * times the weight changes.
+     */
+    private fun weightInputAction(context: Context, state: TimerState): NotificationCompat.Action {
+        val remoteInput = RemoteInput.Builder(NotificationActionReceiver.KEY_WEIGHT)
+            .setLabel(context.getString(R.string.notification_input_weight))
+            .setAllowFreeFormInput(true)
+            .build()
+        return NotificationCompat.Action.Builder(
+            R.drawable.ic_weight,
+            context.getString(R.string.notification_action_weight),
+            inputIntent(context, NotificationActionReceiver.ACTION_SET_WEIGHT, 10),
+        )
+            .addRemoteInput(remoteInput)
+            // The prefill is the last value; the system must not offer a
+            // generated reply on top of it.
+            .setAllowGeneratedReplies(false)
+            .build()
+    }
+
+    /** The reps field in the notification. */
+    private fun repsInputAction(context: Context, state: TimerState): NotificationCompat.Action {
+        val remoteInput = RemoteInput.Builder(NotificationActionReceiver.KEY_REPS)
+            .setLabel(context.getString(R.string.notification_input_reps))
+            .setAllowFreeFormInput(true)
+            .build()
+        return NotificationCompat.Action.Builder(
+            R.drawable.ic_trending_up,
+            context.getString(R.string.notification_action_reps),
+            inputIntent(context, NotificationActionReceiver.ACTION_SET_REPS, 11),
+        )
+            .addRemoteInput(remoteInput)
+            .setAllowGeneratedReplies(false)
+            .build()
+    }
+
+    /**
+     * The PendingIntent of an inline input.
+     *
+     * It has to be **mutable**: the system fills the typed text into the
+     * intent's extras, and an immutable PendingIntent would drop it. The
+     * receiver is not exported, so only the system can trigger it.
+     */
+    private fun inputIntent(context: Context, action: String, requestCode: Int): PendingIntent {
+        val intent = Intent(context, NotificationActionReceiver::class.java).setAction(action)
+        return PendingIntent.getBroadcast(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+    }
+
+    /** "Satz loggen": log the set with the entered values and start the rest. */
+    private fun logSetIntent(context: Context): PendingIntent {
+        val intent = Intent(context, NotificationActionReceiver::class.java)
+            .setAction(NotificationActionReceiver.ACTION_LOG_SET)
+        return PendingIntent.getBroadcast(
+            context,
+            12,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
     }
 

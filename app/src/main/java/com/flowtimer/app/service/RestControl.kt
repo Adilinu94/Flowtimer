@@ -58,6 +58,33 @@ interface RestControl {
 
     /** Emits a recording event through the single session event channel. */
     fun emitTrainingEvent(event: SessionEvent)
+
+    /**
+     * Publishes what the notification shows during the work stage: the
+     * exercise, its set count and the two values the user can type into the
+     * notification.
+     *
+     * The notification reads only from the engine (the one app-scoped place),
+     * so the session state has to be pushed there.
+     */
+    fun updateSessionInfo(
+        exerciseName: String?,
+        totalSets: Int,
+        weightKg: Double?,
+        reps: Int?,
+    ) {}
+
+    /** A weight was typed into the notification. */
+    fun setPendingWeight(kg: Double) {}
+
+    /** A rep count was typed into the notification. */
+    fun setPendingReps(reps: Int) {}
+
+    /**
+     * The notification's "Satz loggen" button: log the set with the entered
+     * values and start the rest.
+     */
+    fun logSetFromNotification() {}
 }
 
 /**
@@ -68,4 +95,22 @@ interface TrainingListener {
     fun onSetStarted()
     fun onSetCompleted(trigger: com.flowtimer.app.data.recording.TriggerSource)
     fun onSkipRest()
+
+    /**
+     * The notification asked to log the set with the values typed into it.
+     *
+     * The notification cannot log a set itself: the session state (the
+     * exercise, the set counter, the PR bookkeeping) lives in the session
+     * controller. So the engine forwards the request and the controller does
+     * the work — the same split as every other set semantic.
+     */
+    fun onLogSetFromNotification() {}
+
+    /**
+     * One of the two values typed into the notification changed.
+     *
+     * The stage shows the same values, so a weight entered in the
+     * notification and one entered on the screen are the same number.
+     */
+    fun onPendingValuesChanged(weightKg: Double?, reps: Int?) {}
 }

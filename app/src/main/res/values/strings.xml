@@ -17,10 +17,18 @@
       TimerNotificationBuilder — the only user-visible copy outside of
       strings.xml (V4 §2.4).
     -->
-    <string name="notification_paused">Paused · %1$s</string>
     <string name="notification_overtime">+%1$s</string>
     <!-- Text of the progress notification (Android 16 Live Update) -->
-    <string name="notification_remaining">%1$s left</string>
+    <string name="notification_phase_rest">Rest</string>
+    <string name="notification_phase_overtime">Overtime</string>
+    <string name="notification_phase_paused">Paused</string>
+    <string name="notification_phase_context">%1$s · %2$s · Set %3$d of %4$d</string>
+    <string name="notification_log_hint">Set %1$d/%2$d · enter weight and reps</string>
+    <string name="notification_action_weight">Weight</string>
+    <string name="notification_action_reps">Reps</string>
+    <string name="notification_action_log_set">Log set</string>
+    <string name="notification_input_weight">Weight in kg</string>
+    <string name="notification_input_reps">Reps</string>
     <!--
       The one way to write a logged set (V4 §2.4). "… kg × …" was inlined at
       six call sites, with the unit as a literal — not translatable (lb markets)

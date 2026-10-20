@@ -11,10 +11,18 @@
       TimerNotificationBuilder und waren damit der einzige nutzersichtbare Text
       außerhalb von strings.xml (V4 §2.4).
     -->
-    <string name="notification_paused">Pausiert · %1$s</string>
     <string name="notification_overtime">+%1$s</string>
     <!-- Text der Fortschritts-Notification (Android 16 Live Update) -->
-    <string name="notification_remaining">Noch %1$s</string>
+    <string name="notification_phase_rest">Ruhe</string>
+    <string name="notification_phase_overtime">Überzeit</string>
+    <string name="notification_phase_paused">Pausiert</string>
+    <string name="notification_phase_context">%1$s · %2$s · Set %3$d von %4$d</string>
+    <string name="notification_log_hint">Set %1$d/%2$d · Gewicht und Wdh eintragen</string>
+    <string name="notification_action_weight">Gewicht</string>
+    <string name="notification_action_reps">Wdh</string>
+    <string name="notification_action_log_set">Satz loggen</string>
+    <string name="notification_input_weight">Gewicht in kg</string>
+    <string name="notification_input_reps">Wiederholungen</string>
     <!--
       Der eine Weg, einen geloggten Satz zu schreiben (V4 §2.4).
       "… kg × …" stand an sechs Stellen inline im Code — mit der Einheit als
