@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.core.net.toUri
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -49,7 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flowtimer.app.FlowtimerApp
 import com.flowtimer.app.R
-import com.flowtimer.app.data.SoundStore
+import com.flowtimer.app.data.SoundMode
 import com.flowtimer.app.domain.SessionItem
 import com.flowtimer.app.domain.previewItem
 import com.flowtimer.app.service.RestFeedback
@@ -395,9 +396,21 @@ private fun SettingsOverlay(onClose: () -> Unit) {
     // Live sensor path of this device — the UAT reads it off the settings
     // screen instead of guessing which detection pipeline ran.
     val sensorPipeline by app.timerEngine.sensorPipeline.collectAsStateWithLifecycle()
-    // Which sound source is active — the two buttons used to look identical
-    // no matter what was selected.
-    val soundIsCustom = remember(soundUri) { SoundStore.isImported(soundUri) }
+    // Where the rest signal comes from: the picked system sound or the
+    // spoken announcement.
+    val soundMode by app.timerEngine.soundMode.collectAsStateWithLifecycle()
+    // The name of the picked sound ("Flute"), so the "Aktiv" line names it
+    // instead of always saying "Standardton".
+    val defaultSoundTitle = stringResource(R.string.settings_sound_default)
+    val soundTitle = remember(soundUri, defaultSoundTitle) {
+        if (soundUri.isEmpty()) {
+            defaultSoundTitle
+        } else {
+            RingtoneManager.getRingtone(context, soundUri.toUri())
+                ?.getTitle(context)
+                ?: defaultSoundTitle
+        }
+    }
     // Counts for the delete dialog, so it can name what is about to go.
     val exercises by app.database.exerciseDao().observeAll().collectAsStateWithLifecycle(emptyList())
     val sessions by app.database.sessionDao().observeCompleted()
@@ -413,16 +426,6 @@ private fun SettingsOverlay(onClose: () -> Unit) {
         }
     }
 
-    val customSoundLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent(),
-    ) { uri ->
-        uri?.let { src ->
-            SoundStore.import(context, src)?.let { imported ->
-                engine.selectSound(imported.toString())
-            }
-        }
-    }
-
     val soundPickerTitle = stringResource(R.string.sound_picker_title)
 
     SettingsScreen(
@@ -431,6 +434,9 @@ private fun SettingsOverlay(onClose: () -> Unit) {
         minSetDurationSec = minSetDurationSec,
         onMinSetDurationSelected = engine::selectMinSetDuration,
         onPickSystemSound = {
+            // Picking a system sound means the chime mode — the announcement
+            // is the alternative, not an addition.
+            engine.selectSoundMode(SoundMode.SYSTEM)
             systemSoundLauncher.launch(
                 Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
                     putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION)
@@ -438,14 +444,21 @@ private fun SettingsOverlay(onClose: () -> Unit) {
                 },
             )
         },
-        onPickCustomSound = { customSoundLauncher.launch("audio/*") },
-        soundIsCustom = soundIsCustom,
+        onSelectAnnouncement = { engine.selectSoundMode(SoundMode.ANNOUNCEMENT) },
+        soundMode = soundMode,
+        soundTitle = soundTitle,
         restTrigger = restTrigger,
         onRestTriggerSelected = engine::selectRestTrigger,
         soundVolume = soundVolume,
         onSoundVolumeChanged = engine::selectSoundVolume,
         onSoundVolumePreview = { volume ->
-            RestFeedback.preview(context, soundUri.ifEmpty { null }, volume)
+            if (soundMode == SoundMode.ANNOUNCEMENT) {
+                // The announcement has no "pick a sound" step, so the
+                // preview plays the file the user would hear first.
+                RestFeedback.announce(context, 60, volume)
+            } else {
+                RestFeedback.preview(context, soundUri.ifEmpty { null }, volume)
+            }
         },
         soundEnabled = soundEnabled,
         onSoundEnabledChanged = engine::selectSoundEnabled,

@@ -6,10 +6,13 @@ import androidx.core.net.toUri
 import java.io.File
 
 /**
- * Owns the custom-chime storage under filesDir/sounds (POL-02).
- * At most one file lives there at a time: a successful import deletes every
- * other file, and the startup cleanup removes files the active preference
- * no longer points at (e.g. after switching back to a system sound).
+ * Cleans up the custom-chime storage under filesDir/sounds (POL-02).
+ *
+ * The "own file" option is gone (2026-10-20, user decision): the sound is
+ * either the picked system sound or the spoken time announcement. What is
+ * left of the old feature is its leftovers — a file in filesDir/sounds from
+ * an earlier install. The startup cleanup removes every stored file the
+ * active preference no longer points at, so nothing accumulates.
  */
 object SoundStore {
 
@@ -19,31 +22,6 @@ object SoundStore {
     private fun soundsDir(context: Context): File =
         File(context.filesDir, DIR_NAME).apply { mkdirs() }
 
-    /**
-     * Copies [src] into the store and deletes every previously stored file.
-     * Returns the new file's Uri, or null on failure (best-effort, D-28 —
-     * a partial file is removed so nothing accumulates on errors either).
-     */
-    fun import(context: Context, src: Uri): Uri? {
-        val dir = soundsDir(context)
-        val dest = File(dir, "$FILE_PREFIX${System.currentTimeMillis()}")
-        val copied = try {
-            context.contentResolver.openInputStream(src)?.use { input ->
-                dest.outputStream().use { output -> input.copyTo(output) }
-            } != null
-        } catch (_: Exception) {
-            false
-        }
-        if (!copied) {
-            dest.delete()
-            return null
-        }
-        dir.listFiles()?.forEach { file ->
-            if (file != dest) file.delete()
-        }
-        return Uri.fromFile(dest)
-    }
-
     /** Deletes every stored file except the one [activeUri] references. */
     fun cleanup(context: Context, activeUri: String) {
         val activePath = if (activeUri.isNotEmpty()) activeUri.toUri().path else null
@@ -52,11 +30,7 @@ object SoundStore {
         }
     }
 
-    /**
-     * Whether [uri] points at a file this store imported. Lets the UI show
-     * which of the two sound sources is actually active — the two buttons
-     * used to render identically regardless of the selection.
-     */
+    /** Whether [uri] points at a file this store used to own. */
     fun isImported(uri: String): Boolean =
         uri.isNotEmpty() && uri.toUri().path?.contains("/$DIR_NAME/$FILE_PREFIX") == true
 }

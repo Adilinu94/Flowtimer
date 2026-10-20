@@ -7,12 +7,14 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.flowtimer.app.data.LaunchTheme
+import com.flowtimer.app.data.SoundMode
 import com.flowtimer.app.data.SoundStore
 import com.flowtimer.app.data.TimerPreferences
 import com.flowtimer.app.data.db.DebugDump
 import com.flowtimer.app.data.db.FlowtimerDatabase
 import com.flowtimer.app.data.recording.SessionRecorder
 import com.flowtimer.app.data.recording.TrainingDataWiped
+import com.flowtimer.app.domain.SoundAnnouncement
 import com.flowtimer.app.service.MotionDetector
 import com.flowtimer.app.service.RestFeedback
 import com.flowtimer.app.service.TimerEngine
@@ -118,14 +120,19 @@ class FlowtimerApp : Application() {
         // collector owns it, and the service sticks to notification duty.
         appScope.launch {
             var previousPhase: TimerPhase? = null
+            var previousRemaining = 0
             timerEngine.state.collect { state ->
                 if (previousPhase == TimerPhase.Running && state.phase == TimerPhase.Overtime) {
+                    // In announcement mode the spoken countdown from ten IS
+                    // the end signal — so the chime is replaced, the
+                    // vibration stays.
+                    val announcementMode = timerEngine.soundMode.value == SoundMode.ANNOUNCEMENT
                     RestFeedback.play(
                         this@FlowtimerApp,
                         timerEngine.soundUri.value,
                         timerEngine.soundVolume.value,
                         timerEngine.vibrationDurationMs.value.toLong(),
-                        soundEnabled = timerEngine.soundEnabled.value,
+                        soundEnabled = timerEngine.soundEnabled.value && !announcementMode,
                         duckAudio = timerEngine.duckAudio.value,
                     )
                 }
@@ -133,13 +140,32 @@ class FlowtimerApp : Application() {
                 // paid while the countdown runs, so the end-of-rest start is
                 // immediate.
                 if (state.phase == TimerPhase.Running && previousPhase != TimerPhase.Running) {
-                    RestFeedback.prepare(
-                        this@FlowtimerApp,
-                        timerEngine.soundUri.value,
-                        timerEngine.soundVolume.value,
-                    )
+                    if (timerEngine.soundMode.value != SoundMode.ANNOUNCEMENT) {
+                        RestFeedback.prepare(
+                            this@FlowtimerApp,
+                            timerEngine.soundUri.value,
+                            timerEngine.soundVolume.value,
+                        )
+                    }
+                }
+                // The spoken announcement: one minute, thirty seconds, a
+                // countdown from ten. Only while a rest is actually counting
+                // down, and only when the sound is on.
+                if (state.phase == TimerPhase.Running &&
+                    timerEngine.soundEnabled.value &&
+                    timerEngine.soundMode.value == SoundMode.ANNOUNCEMENT
+                ) {
+                    SoundAnnouncement.thresholdCrossed(previousRemaining, state.remainingSeconds)
+                        ?.let { threshold ->
+                            RestFeedback.announce(
+                                this@FlowtimerApp,
+                                threshold,
+                                timerEngine.soundVolume.value,
+                            )
+                        }
                 }
                 previousPhase = state.phase
+                previousRemaining = state.remainingSeconds
             }
         }
 

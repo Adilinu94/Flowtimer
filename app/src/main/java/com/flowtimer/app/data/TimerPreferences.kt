@@ -72,6 +72,12 @@ class TimerPreferences(private val context: Context) : SessionPreferences {
         /** Whether the rest chime plays at all (false = vibration only). UAT. */
         val SOUND_ENABLED_KEY = booleanPreferencesKey("sound_enabled")
 
+        /**
+         * Where the rest signal comes from: the picked system sound or the
+         * spoken time announcement. Stored by name (see [SoundMode]).
+         */
+        val SOUND_MODE_KEY = stringPreferencesKey("sound_mode")
+
         /** Whether other audio is briefly ducked while the chime plays. UAT. */
         val DUCK_AUDIO_KEY = booleanPreferencesKey("duck_audio")
 
@@ -139,6 +145,12 @@ class TimerPreferences(private val context: Context) : SessionPreferences {
 
     val soundVolume: Flow<Float> = context.dataStore.data.map { preferences ->
         (preferences[SOUND_VOLUME_KEY] ?: 1f).coerceIn(0f, 1f)
+    }
+
+    /** Where the rest signal comes from. Unknown values fall back to the chime. */
+    val soundMode: Flow<SoundMode> = context.dataStore.data.map { preferences ->
+        val stored = preferences[SOUND_MODE_KEY]
+        SoundMode.entries.firstOrNull { it.name == stored } ?: SoundMode.SYSTEM
     }
 
     val vibrationDurationMs: Flow<Int> = context.dataStore.data.map { preferences ->
@@ -235,6 +247,13 @@ class TimerPreferences(private val context: Context) : SessionPreferences {
     suspend fun saveSoundEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[SOUND_ENABLED_KEY] = enabled
+        }
+    }
+
+    /** Saves where the rest signal comes from (chime or time announcement). */
+    suspend fun saveSoundMode(mode: SoundMode) {
+        context.dataStore.edit { preferences ->
+            preferences[SOUND_MODE_KEY] = mode.name
         }
     }
 

@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import com.flowtimer.app.R
 import com.flowtimer.app.data.RestTrigger
+import com.flowtimer.app.data.SoundMode
 import com.flowtimer.app.service.MotionDetector
 import com.flowtimer.app.ui.theme.FlowtimerAlpha
 import com.flowtimer.app.ui.theme.FlowtimerColors
@@ -80,8 +81,11 @@ fun SettingsScreen(
     minSetDurationSec: Int,
     onMinSetDurationSelected: (Int) -> Unit,
     onPickSystemSound: () -> Unit,
-    onPickCustomSound: () -> Unit,
-    soundIsCustom: Boolean,
+    onSelectAnnouncement: () -> Unit,
+    /** Where the rest signal comes from: the picked sound or the announcement. */
+    soundMode: SoundMode,
+    /** The name of the picked system sound, shown in the "Aktiv" line. */
+    soundTitle: String,
     restTrigger: RestTrigger,
     onRestTriggerSelected: (RestTrigger) -> Unit,
     soundVolume: Float,
@@ -303,14 +307,17 @@ fun SettingsScreen(
                 SettingsActionButton(
                     label = stringResource(R.string.sound_system),
                     onClick = onPickSystemSound,
-                    selected = soundEnabled && !soundIsCustom,
+                    selected = soundEnabled && soundMode == SoundMode.SYSTEM,
                     enabled = soundEnabled,
                     modifier = Modifier.weight(1f),
                 )
                 SettingsActionButton(
-                    label = stringResource(R.string.sound_custom),
-                    onClick = onPickCustomSound,
-                    selected = soundEnabled && soundIsCustom,
+                    // The spoken announcement replaces the "own file" option:
+                    // the files ship with the app, so a gym timer can announce
+                    // the remaining time without any setup.
+                    label = stringResource(R.string.sound_announcement),
+                    onClick = onSelectAnnouncement,
+                    selected = soundEnabled && soundMode == SoundMode.ANNOUNCEMENT,
                     enabled = soundEnabled,
                     modifier = Modifier.weight(1f),
                 )
@@ -318,18 +325,24 @@ fun SettingsScreen(
             Text(
                 text = stringResource(
                     R.string.settings_sound_active,
-                    stringResource(
-                        if (soundIsCustom) {
-                            R.string.settings_sound_custom_active
-                        } else {
-                            R.string.settings_sound_default
-                        },
-                    ),
+                    if (soundMode == SoundMode.ANNOUNCEMENT) {
+                        stringResource(R.string.sound_announcement)
+                    } else {
+                        soundTitle
+                    },
                 ),
                 style = FlowtimerTypography.caption,
                 color = FlowtimerColors.TextSecondary,
                 modifier = Modifier.padding(top = FlowtimerSpacing.sm),
             )
+            if (soundMode == SoundMode.ANNOUNCEMENT) {
+                Text(
+                    text = stringResource(R.string.sound_announcement_hint),
+                    style = FlowtimerTypography.bodySm,
+                    color = FlowtimerColors.TextSecondary,
+                    modifier = Modifier.padding(top = FlowtimerSpacing.xs),
+                )
+            }
 
             // The chime never plays on the phone speaker, so "no headphones"
             // means "no sound" — and the app used to say nothing about it.

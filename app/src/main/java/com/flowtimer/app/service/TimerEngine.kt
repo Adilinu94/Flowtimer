@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import com.flowtimer.app.data.RestTrigger
+import com.flowtimer.app.data.SoundMode
 import com.flowtimer.app.data.TimerPreferences
 import com.flowtimer.app.data.recording.SessionEnded
 import com.flowtimer.app.data.recording.SessionEvent
@@ -70,6 +71,13 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener, RestC
 
     private val _soundUri = MutableStateFlow("")
     val soundUri: StateFlow<String> = _soundUri.asStateFlow()
+
+    /**
+     * Where the rest signal comes from: the picked system sound or the spoken
+     * time announcement. See [com.flowtimer.app.data.SoundMode].
+     */
+    private val _soundMode = MutableStateFlow(SoundMode.SYSTEM)
+    val soundMode: StateFlow<SoundMode> = _soundMode.asStateFlow()
 
     // Motion detection sensitivity (0 = low/conservative, 1 = medium, 2 = high). See D-44.
     private val _sensitivity = MutableStateFlow(0)
@@ -153,6 +161,9 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener, RestC
         }
         scope.launch {
             preferences.soundUri.collect { uri -> _soundUri.value = uri }
+        }
+        scope.launch {
+            preferences.soundMode.collect { mode -> _soundMode.value = mode }
         }
         scope.launch {
             preferences.sensitivity.collect { level -> _sensitivity.value = level.coerceIn(0, 2) }
@@ -419,6 +430,12 @@ class TimerEngine(private val context: Context) : MotionDetector.Listener, RestC
     fun selectSound(uri: String) {
         scope.launch { preferences.saveSoundUri(uri) }
         _soundUri.value = uri
+    }
+
+    /** Switches between the picked system sound and the spoken announcement. */
+    fun selectSoundMode(mode: SoundMode) {
+        scope.launch { preferences.saveSoundMode(mode) }
+        _soundMode.value = mode
     }
 
     /** Selects the motion sensitivity level (0 = low, 1 = medium, 2 = high) and persists it. */

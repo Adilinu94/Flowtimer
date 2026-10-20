@@ -30,7 +30,8 @@
     <!-- Compact form for tight list badges (no unit, as designed). -->
     <string name="format_weight_reps_compact">%1$s×%2$d</string>
     <string name="sound_system">System sound</string>
-    <string name="sound_custom">Custom file</string>
+    <string name="sound_announcement">Time announcement</string>
+    <string name="sound_announcement_hint">Announced at one minute, 30 seconds and a countdown from ten.</string>
     <string name="sound_picker_title">Flowtimer alert tone</string>
     <string name="set_in_progress">Set in progress</string>
     <string name="back">Back</string>
@@ -78,7 +79,6 @@
     <string name="settings_sound_output_no_headphones">No sound: no headphones connected. The speaker stays silent.</string>
 <string name="settings_sound_active">Active: %1$s</string>
     <string name="settings_sound_default">Default tone</string>
-    <string name="settings_sound_custom_active">Custom file</string>
     <string name="settings_delete_scope">Affects: %1$s and %2$s. This cannot be undone.</string>
     <plurals name="settings_delete_exercises">
         <item quantity="one">%1$d exercise</item>

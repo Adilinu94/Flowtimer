@@ -15,6 +15,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.core.net.toUri
+import com.flowtimer.app.R
 
 object RestFeedback {
 
@@ -390,5 +391,47 @@ object RestFeedback {
             tone.release()
             onFinished()
         }, 1500L)
+    }
+
+    /**
+     * The spoken time announcement: one minute, thirty seconds, a countdown
+     * from ten. The files ship with the app (`res/raw`), so the announcement
+     * works without a picked sound and without network.
+     *
+     * The countdown-from-ten file *is* the end signal — it counts down to
+     * zero — so in this mode the end-of-rest chime is replaced by it (see
+     * [com.flowtimer.app.data.SoundMode]).
+     */
+    fun announce(context: Context, remainingSeconds: Int, volume: Float) {
+        val raw = when (remainingSeconds) {
+            60 -> R.raw.announce_1min
+            30 -> R.raw.announce_30s
+            10 -> R.raw.announce_10s
+            else -> return
+        }
+        val sink = headphoneSink(context)
+        val fd = try {
+            context.resources.openRawResourceFd(raw)
+        } catch (_: Exception) {
+            return
+        } ?: return
+        try {
+            val player = MediaPlayer().apply {
+                setDataSource(fd.fileDescriptor, fd.startOffset, fd.declaredLength)
+                setAudioAttributes(chimeAudioAttributes())
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    sink?.let { setPreferredDevice(it) }
+                }
+                setVolume(volume.coerceIn(0f, 1f), volume.coerceIn(0f, 1f))
+                setOnCompletionListener {
+                    it.release()
+                    fd.close()
+                }
+                prepare()
+            }
+            player.start()
+        } catch (_: Exception) {
+            fd.close()
+        }
     }
 }

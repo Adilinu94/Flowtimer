@@ -25,7 +25,8 @@
     <!-- Kompaktform für enge Listen-Badges (ohne Einheit, wie im Design). -->
     <string name="format_weight_reps_compact">%1$s×%2$d</string>
     <string name="sound_system">System-Sound</string>
-    <string name="sound_custom">Eigene Datei</string>
+    <string name="sound_announcement">Zeitansage</string>
+    <string name="sound_announcement_hint">Ansagt bei einer Minute, 30 Sekunden und einem Countdown ab zehn.</string>
     <string name="sound_picker_title">Flowtimer Signalton</string>
     <string name="set_in_progress">Set läuft</string>
     <string name="back">Zurück</string>
@@ -73,7 +74,6 @@
     <string name="settings_sound_output_no_headphones">Kein Ton: keine Kopfhörer verbunden. Der Lautsprecher bleibt stumm.</string>
 <string name="settings_sound_active">Aktiv: %1$s</string>
     <string name="settings_sound_default">Standardton</string>
-    <string name="settings_sound_custom_active">Eigene Datei</string>
     <string name="settings_delete_scope">Betrifft: %1$s und %2$s. Das lässt sich nicht rückgängig machen.</string>
     <plurals name="settings_delete_exercises">
         <item quantity="one">%1$d Übung</item>
