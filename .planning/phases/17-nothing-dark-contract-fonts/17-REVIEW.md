@@ -195,6 +195,60 @@ Sie löscht beim Start die Dateien, die ein älterer Stand unter
 innerhalb einer Schwelle, kein Trigger bei einem Sprung, und ein Rest kürzer
 als eine Minute.
 
+## Runde 9: Lautstaerke und Zeitansage-Takt (2026-10-20)
+
+Zwei Nutzerbefunde: „der Countdown ist nicht laut genug, obwohl er auf 100 %
+steht" und „der 10-Sekunden-Countdown ist ein wenig zu schnell, das GOO kommt
+nicht auf 0".
+
+### Befund 1: Der Countdown war nicht laut genug
+
+| Messung | Wert |
+|---|---|
+| Peak der drei Dateien | -2,8 / -3,2 / -1,7 dBFS — die Dateien sind fast voll |
+| Media-Lautstaerke / Wecker-Lautstaerke | 5 von 15 / **7 von 15** |
+| App-Regler | 1,0 (100 %) |
+| `LoudnessEnhancer` auf dem Geraet | vorhanden: Effect-Chain zeigt „Loudness Enhancer / The Android Open Source Project" an der App-Session |
+
+Der App-Regler kann nur **innerhalb** des System-Stream-Pegels skalieren
+(`MediaPlayer.setVolume` ist auf 1,0 gedeckelt). Bei 7 von 15 Weckerpegel
+war 100 % app-intern also rund 47 % des moeglichen Pegels — und die Music
+(dann mit Spotify im Fokus) verdeckt das.
+
+**Korrektur:** Der Player bekommt jetzt eine `LoudnessEnhancer`-Stufe
+(+600 mB, 6 dB) hinter der Audiokette. Das ist die Plattform-Option
+fuer genau diesen Fall und aendert die Systemeinstellungen nicht. Zusaetzlich
+zeigt die App jetzt den echten Limitierer an: „Weckerlautstaerke des Handys:
+7 von 15 — der App-Regler skaliert nur innerhalb dieses Werts."
+
+**Nebenbefund:** Der Fokus-Request benutzte die Alarm-Attribute und wurde
+vom System **nicht** in den Fokus-Stack uebernommen — das Ducking war damit
+ein toter Schalter. Der Request nutzt jetzt `USAGE_MEDIA`; die Wiedergabe
+behaelt ihre Alarm-Attribute und die Kopfhoerer-Route. Da der Schalter beim
+Nutzer aus ist, wird seine Musik nicht leiser (so gewuenscht).
+
+### Befund 2: Der 10-Sekunden-Countdown kam zu frueh
+
+Hüllkurve der Datei (25-ms-Fenster, 12 % der Spitze): **elf** Segmente —
+„10" (0,05 s) … „1" (7,27 s) und „GO" (8,10–8,82 s) — danach 3,2 s
+Stille. Die Datei ist 12,04 s lang, gesprochen wird aber nur bis 8,82 s.
+
+Bei Normalgeschwindigkeit sagt das „GO" also, **wenn die Anzeige noch ~1,9 s
+zeigt** — es kam rund 1,2 s zu frueh an. Die Datei ist im Schnitt ~0,75 s pro
+Zahl gepackt, der Countdown braucht 1,0 s pro Zahl.
+
+**Korrektur:** Die Datei laeuft mit Faktor **0,81** (`PlaybackParams` — der
+Ton bleibt unveraendert). Damit landen die Zahlen auf ihrer Sekunde („10" bei
+9,94 s, „9" bei 9,01 s, „1" bei 1,03 s) und das „GO" beginnt genau bei 0.
+Auf dem Geraet gemessen: der Player laeuft 13,3+ s statt 12,0 s, die
+Ansagen feuern bei 60 s / 30 s / 10 s Anzeigewert.
+
+### Regressionstests
+
+`SoundAnnouncementTest` deckt die Schwellen ab; die Taktkorrektur selbst ist
+eine Zahl im Code (mit der begruendenden Messung im Kommentar) und wurde
+gegen die echte Datei auf dem Geraet verifiziert.
+
 ## Gesamtergebnis
 
 - Korrigierte Funde: 22 von 23. Der offene Punkt ist kein Code-Fehler, sondern die menschliche UAT-Freigabe.

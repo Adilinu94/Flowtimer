@@ -217,6 +217,32 @@ Handylautsprecher.
 
 
 
+## Lautstärke und Takt der Zeitansage (2026-10-20)
+
+Zwei Nutzerbefunde, beide gemessen und behoben:
+
+**Lautstärke.** Der App-Regler kann nur innerhalb des System-Stream-Pegels
+skalieren (`MediaPlayer.setVolume` ist auf 1,0 gedeckelt), und der Weckerpegel
+des Geräts stand bei 7 von 15. Die Dateien selbst sind mit -1,7 bis -3,2 dBFS
+fast voll. Der Player bekommt jetzt eine `LoudnessEnhancer`-Stufe (+6 dB) —
+auf dem Gerät als Effect-Chain sichtbar („Loudness Enhancer / The Android Open
+Source Project"). Die App zeigt zusätzlich den echten Limitierer an: „Wecker-
+lautstärke des Handys: 7 von 15 — der App-Regler skaliert nur innerhalb dieses
+Werts."
+
+**Takt.** Die Hüllkurve der 10-Sekunden-Datei zeigt elf Segmente („10" …
+„1" plus „GO" von 8,10 bis 8,82 s) und danach 3,2 s Stille. Bei
+Normalgeschwindigkeit kam das „GO" also ~1,2 s zu früh. Mit Faktor **0,81**
+(`PlaybackParams`, Ton unverändert) landen die Zahlen auf ihrer Sekunde und
+das „GO" beginnt genau bei 0 — auf dem Gerät gemessen (Ansagen bei 60 s /
+30 s / 10 s Anzeigewert, Player 13,3+ s statt 12,0 s).
+
+**Nebenbefund:** Der Fokus-Request des Signaltons benutzte die Alarm-Attribute
+und wurde vom System nicht in den Fokus-Stack übernommen — das Ducking war
+ein toter Schalter. Er nutzt jetzt `USAGE_MEDIA`; die Wiedergabe behält ihre
+Alarm-Attribute und die Kopfhörer-Route. Da der Schalter beim Nutzer aus
+ist, bleibt seine Musik unangetastet.
+
 Die automatisierte Kette beweist Abwesenheit (null Lime, null Satoshi, null Gradient, null tnum) und Stabilität (Build, Tests, Lint). Sie beweist **nicht** Anmutung. Es fehlt die menschliche Bestätigung am laufenden Build:
 
 1. **Dark-Kaltstart** — kein heller Frame, alle Screens auf OLED-Schwarz, kein Lime-Pixel.
