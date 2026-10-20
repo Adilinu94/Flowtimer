@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-10-10)
 Phase: 17 (Plan 06 — Abschluss in Arbeit, menschlicher Checkpoint offen)
 Plan: 17-06
 Status: Geraete-Stresstest auf dem echten Handy (Xiaomi 21081111RG) vom 2026-10-20 abgeschlossen: 11 Befunde behoben (Muskel-Chips, Rest-Preset 90 s, Dock-Text, RECOVERED-Hinweis, Workout-Plural, Builder-Name, Home-Header, Nav-Pill), 2 Befunde zur Entscheidung offen (Session-Loeschung laesst Saetze stehen; „Zum Loeschen lange druecken"-Hinweis). Signalton-Diagnose abgeschlossen: der Ton liegt jetzt auf dem Wecker-Stream und ist auf die Kopfhoerer-Senke gepinnt. Gate-Kette gruen: 134 + 46 Tests, Lint ohne Errors. **offen: menschliche UAT-Freigabe**
-Last activity: 2026-10-20 — Stresstest, Design-Fixes, Signalton-Diagnose, Probe-Daten geloescht, Daten des Nutzers nach dem Test zurueckgesetzt und verifiziert
+Last activity: 2026-10-20 — Stresstest, Design-Fixes, Signalton-Diagnose, Zeitansage (Ansage bei 60/30/10 s), Probe-Daten geloescht, Daten des Nutzers nach dem Test zurueckgesetzt und verifiziert
 
 ## Konsolidierungsrunde (2026-08-29)
 

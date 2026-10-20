@@ -190,6 +190,31 @@ andere lief auf dem echten Geraet.
   geprueft.
 - Der Sensorpfad ist auftragsgemaess ausgespart.
 
+## Zeitansage statt „Eigene Datei" (Nutzerentscheid 2026-10-20)
+
+Die Klang-Auswahl hat jetzt zwei Modi: **System-Sound** (gepickter
+Systemton) und **Zeitansage**. Die Option „Eigene Datei" ist entfallen.
+
+| Schwelle | Datei | Größe |
+|---|---|---|
+| 60 s Rest | `res/raw/announce_1min.mp3` | 80 KB |
+| 30 s Rest | `res/raw/announce_30s.mp3` | 85 KB |
+| 10 s Rest | `res/raw/announce_10s.mp3` | 210 KB |
+
+Die Dateien liegen bei der App, es braucht keine Dateiauswahl und kein Netz.
+Die Ansage feuert, wenn der Countdown die Schwelle **überschreitet** — ein
+Sprung (Restdauer mitten im Lauf gewechselt) löst nichts aus, sonst würde
+ein gekürzter Rest noch „eine Minute" ansagen.
+
+Im Ansage-Modus ersetzt der Countdown ab zehn den Schluss-Signalton (er
+zählt bis null); die Vibration bleibt. Im System-Sound-Modus läuft alles wie
+bisher.
+
+**Auf dem Gerät verifiziert** (echte Pause mit 90 s): Ansagen bei 59 s, 29 s
+und 9 s Restzeit, alle auf `deviceId:48701` = „BT A2DP Out" mit
+`USAGE_ALARM` — also über die Bluetooth-Kopfhörer, nicht über den
+Handylautsprecher.
+
 
 
 Die automatisierte Kette beweist Abwesenheit (null Lime, null Satoshi, null Gradient, null tnum) und Stabilität (Build, Tests, Lint). Sie beweist **nicht** Anmutung. Es fehlt die menschliche Bestätigung am laufenden Build:

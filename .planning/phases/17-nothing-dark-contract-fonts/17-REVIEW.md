@@ -156,6 +156,45 @@ Der stumme Zustand selbst ist nicht automatisierbar: der Signalton muss
 wahrend eines Ruhefensters mit stummem Geraet ueber die Kopfhoerer kommen.
 Der Nutzer bestaetigt das am Geraet (ein Punkt auf der UAT-Liste).
 
+## Runde 8: Zeitansage statt "Eigene Datei" (2026-10-20)
+
+Nutzerentscheid: neben „System-Sound" soll es die Option **Zeitansage** geben,
+„Eigene Datei" entfällt. Drei MP3s liegen mit der App; sie werden während der
+Pause gesprochen.
+
+| Element | Umsetzung |
+|---|---|
+| Dateien | `res/raw/announce_1min.mp3` (80 KB), `announce_30s.mp3` (85 KB), `announce_10s.mp3` (210 KB) — mit der App ausgeliefert, kein Netz, keine Dateiauswahl. |
+| Auslöser | Der Countdown **überschreitet** die Schwelle (nicht: erreicht sie): 60 s, 30 s, 10 s. Erkannt in `SoundAnnouncement.thresholdCrossed`. |
+| Sprungschutz | Ein Tick ändert die Restzeit um 0 oder 1 s, ein Sprung (Restdauer mitten im Lauf gewechselt) um mehr. Nur ein Tick löst eine Ansage aus — sonst würde ein auf 30 s gekürzter Rest noch „eine Minute" ansagen. |
+| Wiedergabe | `RestFeedback.announce`: MediaPlayer auf dem Roh-Asset, **denselben** Audio-Attributen wie der Signalton (`USAGE_ALARM`) und auf die A2DP-Senke gepinnt (`setPreferredDevice`, API 28+). |
+| Ende der Pause | Im Ansage-Modus ersetzt der Countdown ab zehn den Schluss-Signalton (er zählt bis null) — die Vibration bleibt. Der Schluss-Signalton läuft unverändert im System-Sound-Modus. |
+| Anzeige | Die Einstellungen zeigen „Aktiv: Zeitansage" plus den Hinweis, wann gesprochen wird. Die „Aktiv"-Zeile nennt jetzt den **gepickten** Systemton („Flute") statt immer „Standardton". |
+
+### Messung auf dem Gerät (echte Pause, 90 s)
+
+| Restzeit beim Ton | Ausgabegerät | Usage |
+|---|---|---|
+| 59 s | `deviceId:48701` = „BT A2DP Out" | `USAGE_ALARM` |
+| 29 s | `deviceId:48701` | `USAGE_ALARM` |
+| 9 s | `deviceId:48701` | `USAGE_ALARM` |
+
+Alle drei Ansagen kommen über die Bluetooth-Kopfhörer, keine über den
+Handylautsprecher. Die Ansagen feuern exakt an den Schwellen.
+
+### Nebeneffekt, der mitgefixt wurde
+
+Der Import-Pfad für eigene Dateien ist entfallen (`SoundStore.import`,
+`SoundStore.isImported` — toter Code). Übrig bleibt die Aufräum-Funktion:
+Sie löscht beim Start die Dateien, die ein älterer Stand unter
+`filesDir/sounds` hinterlassen hat.
+
+### Regressionstests
+
+`SoundAnnouncementTest`: die drei Schwellen, das Überschreiten, kein Trigger
+innerhalb einer Schwelle, kein Trigger bei einem Sprung, und ein Rest kürzer
+als eine Minute.
+
 ## Gesamtergebnis
 
 - Korrigierte Funde: 22 von 23. Der offene Punkt ist kein Code-Fehler, sondern die menschliche UAT-Freigabe.
