@@ -6,7 +6,9 @@ import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.media.PlaybackParams
 import android.media.ToneGenerator
+import android.media.audiofx.LoudnessEnhancer
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -20,6 +22,33 @@ import com.flowtimer.app.R
 object RestFeedback {
 
     private val lock = Any()
+
+    /**
+     * Extra loudness for the chime and the announcement, in milli-decibels.
+     *
+     * The app's own volume slider can only scale *within* the system stream
+     * volume (the alarm stream was at 7 of 15 on the test device), and the
+     * bundled files already peak at -2 dBFS. So the player is as loud as it
+     * can get — and still loses against music. The LoudnessEnhancer is the
+     * platform's answer for exactly this: a gain stage behind the player.
+     * Devices that do not implement it simply ignore it.
+     */
+    private const val LOUDNESS_GAIN_MB = 600
+
+    /**
+     * Playback speed of the countdown-from-ten announcement.
+     *
+     * Measured on the bundled file (hull curve, 25 ms windows): the speech
+     * runs from 0.05 s to 8.82 s — eleven segments, "10" … "1" plus the
+     * "GO" — followed by 3.2 s of silence. At normal speed the "GO" is
+     * therefore heard while the display still shows ~1.9 s.
+     *
+     * At 0.81 the numbers land on their own second ("10" at 9.94 s, "9" at
+     * 9.01 s, "1" at 1.03 s) and the "GO" starts exactly when the display
+     * reaches zero. The pitch stays unchanged (PlaybackParams changes the
+     * speed, not the pitch).
+     */
+    private const val COUNTDOWN_SPEED = 0.81f
 
     // Pre-warmed player for the end-of-rest chime (UAT: synchronous prepare()
     // of a custom MP3 costs several hundred ms and delayed the tone ~1 s).
@@ -205,9 +234,15 @@ object RestFeedback {
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
             .setAudioAttributes(
-                // Same attributes as the playback, so the focus request
-                // describes what actually comes out of the headset.
-                chimeAudioAttributes(),
+                // USAGE_MEDIA on purpose: the ducking is decided by the
+                // focus request, and an alarm-usage request is not honoured
+                // as a ducking request — the focus stack never showed it, so
+                // the switch did nothing. The playback itself keeps its own
+                // alarm attributes (and its headset routing).
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build(),
             )
             .build()
         val granted = try {
@@ -292,8 +327,11 @@ object RestFeedback {
             }
             if (player != null) {
                 try {
+                    // Attached after prepare(): the audio session must exist.
+                    val enhancer = attachLoudnessEnhancer(player)
                     player.setOnCompletionListener {
                         it.release()
+                        enhancer?.release()
                         onFinished()
                     }
                     player.start()
@@ -375,6 +413,32 @@ object RestFeedback {
         }
     }
 
+    /**
+     * The platform's loudness stage behind a prepared player.
+     *
+     * The app's own volume slider cannot exceed the system stream volume, so
+     * a chime at 100 % is still 47 % of the device's alarm level on the test
+     * phone. This is the only lever left that does not touch the system
+     * settings — and it is exactly what the platform provides for it.
+     *
+     * Returns null when the device does not implement the effect; the
+     * playback then simply stays as loud as the stream allows.
+     */
+    private fun attachLoudnessEnhancer(player: MediaPlayer): LoudnessEnhancer? {
+        return try {
+            val session = player.audioSessionId
+            if (session == 0) return null
+            // The platform API has no "isAvailable" query any more: either the
+            // effect exists for this session or the constructor throws.
+            LoudnessEnhancer(session).apply {
+                setTargetGain(LOUDNESS_GAIN_MB)
+                enabled = true
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     private fun playTone(volume: Float, onFinished: () -> Unit) {
         val tone = try {
             // STREAM_MUSIC, not STREAM_ALARM: the ToneGenerator cannot be
@@ -398,15 +462,30 @@ object RestFeedback {
      * from ten. The files ship with the app (`res/raw`), so the announcement
      * works without a picked sound and without network.
      *
+     * The countdown-from-ten file is played slower (see [COUNTDOWN_SPEED]) so
+     * that its "GO" lands exactly on zero; the other two are announcements,
+     * not a cadence, and run at normal speed.
+     *
      * The countdown-from-ten file *is* the end signal — it counts down to
      * zero — so in this mode the end-of-rest chime is replaced by it (see
      * [com.flowtimer.app.data.SoundMode]).
      */
     fun announce(context: Context, remainingSeconds: Int, volume: Float) {
-        val raw = when (remainingSeconds) {
-            60 -> R.raw.announce_1min
-            30 -> R.raw.announce_30s
-            10 -> R.raw.announce_10s
+        val raw: Int
+        val speed: Float
+        when (remainingSeconds) {
+            60 -> {
+                raw = R.raw.announce_1min
+                speed = 1f
+            }
+            30 -> {
+                raw = R.raw.announce_30s
+                speed = 1f
+            }
+            10 -> {
+                raw = R.raw.announce_10s
+                speed = COUNTDOWN_SPEED
+            }
             else -> return
         }
         val sink = headphoneSink(context)
@@ -423,11 +502,17 @@ object RestFeedback {
                     sink?.let { setPreferredDevice(it) }
                 }
                 setVolume(volume.coerceIn(0f, 1f), volume.coerceIn(0f, 1f))
-                setOnCompletionListener {
-                    it.release()
-                    fd.close()
-                }
                 prepare()
+            }
+            val enhancer = attachLoudnessEnhancer(player)
+            player.setOnCompletionListener {
+                it.release()
+                enhancer?.release()
+                fd.close()
+            }
+            if (speed != 1f) {
+                // PlaybackParams changes the speed, not the pitch.
+                player.playbackParams = PlaybackParams().setSpeed(speed)
             }
             player.start()
         } catch (_: Exception) {

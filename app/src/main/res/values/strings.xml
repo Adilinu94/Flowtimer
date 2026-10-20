@@ -75,7 +75,8 @@
     </plurals>
     <string name="settings_toggle_on">On</string>
     <string name="settings_toggle_off">Off</string>
-        <string name="settings_sound_output_connected">The chime plays through your headphones.</string>
+    <string name="settings_sound_system_volume">Phone alarm volume: %1$d of %2$d — the app slider only scales within it.</string>
+    <string name="settings_sound_output_connected">The chime plays through your headphones.</string>
     <string name="settings_sound_output_no_headphones">No sound: no headphones connected. The speaker stays silent.</string>
 <string name="settings_sound_active">Active: %1$s</string>
     <string name="settings_sound_default">Default tone</string>

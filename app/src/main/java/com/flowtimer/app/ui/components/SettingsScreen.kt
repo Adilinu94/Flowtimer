@@ -1,5 +1,7 @@
 package com.flowtimer.app.ui.components
 
+import android.content.Context
+import android.media.AudioManager
 import androidx.compose.foundation.border
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -43,6 +45,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -110,6 +113,7 @@ fun SettingsScreen(
     /** Live sensor path of this device; null = not wired (test/preview). */
     sensorPipeline: MotionDetector.SensorPipeline? = null,
 ) {
+    val context = LocalContext.current
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -357,6 +361,23 @@ fun SettingsScreen(
                         } else {
                             R.string.settings_sound_output_no_headphones
                         },
+                    ),
+                    style = FlowtimerTypography.bodySm,
+                    color = FlowtimerColors.TextSecondary,
+                    modifier = Modifier.padding(top = FlowtimerSpacing.xs),
+                )
+                // The real limiter: the chime plays on the phone's alarm
+                // stream, and the app's own slider can only scale *within*
+                // that stream volume. Without this line a user at 100 % has
+                // no idea why the tone is still quiet.
+                val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                val alarmVolume = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
+                val alarmMax = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+                Text(
+                    text = stringResource(
+                        R.string.settings_sound_system_volume,
+                        alarmVolume,
+                        alarmMax,
                     ),
                     style = FlowtimerTypography.bodySm,
                     color = FlowtimerColors.TextSecondary,
