@@ -249,6 +249,61 @@ Ansagen feuern bei 60 s / 30 s / 10 s Anzeigewert.
 eine Zahl im Code (mit der begruendenden Messung im Kommentar) und wurde
 gegen die echte Datei auf dem Geraet verifiziert.
 
+## Runde 10: Die Notification (2026-10-20)
+
+Zwei Nutzerwünsche: die verbleibende Zeit ohne Ausklappen sehen und im
+Trainingslog Gewicht und Wiederholungen direkt in der Notification eintragen
+und den Countdown von dort starten.
+
+### Befund 1: Die Restzeit war versteckt
+
+Die Notification zeigte im Titel „Set 1 · 90 s" und im Text die Restzeit. Auf
+dem Geraet ist der Text die erste Zeile, die gekuerzt oder ausgeblendet wird —
+der Countdown war also nur nach dem Ausklappen sichtbar.
+
+**Korrektur:** Die Restzeit ist jetzt der **Titel** („1:28"), der Text nennt den
+Kontext („Ruhe · Bankdruecken · Set 1 von 3"). Das ist die Zeile, die Android
+prominent zeigt und die nie verschwindet. Der Fortschrittsbalken (Live Update)
+bleibt darunter.
+
+### Befund 2: Kein Loggen aus der Notification
+
+Im Arbeits-Status (WORK) zeigte die Notification nur die Transportaktionen
+(Start / Skip / Naechster Satz) — die Werte fuer Gewicht und Wiederholungen
+konnten nur auf dem Bildschirm gesetzt werden.
+
+**Korrektur:** Drei Aktionen im Arbeits-Status:
+
+| Aktion | Typ | Wirkung |
+|---|---|---|
+| Gewicht | Inline-Eingabe (`RemoteInput`), vorbefuellt mit dem letzten Gewicht | setzt den Wert fuer den naechsten Satz |
+| Wdh | Inline-Eingabe, vorbefuellt mit den letzten Wdh | setzt die Wiederholungen |
+| Satz loggen | Broadcast | loggt den Satz mit den Werten und startet die Pause |
+
+Die Werte liegen im `TimerState` (das ist die einzige app-weite Quelle, aus
+der die Notification liest), die Session publiziert sie dorthin. Der
+„Satz loggen"-Knopf laeuft ueber `TrainingListener` zurueck zum
+Session-Controller — der kennt die Session-Semantik (Uebung, Satzzaehler, PR).
+
+Der PendingIntent der beiden Eingabefelder ist bewusst **mutable**: das System
+trägt den getippten Text in die Intent-Extras ein, ein immutables
+PendingIntent wuerde ihn verwerfen. Der Receiver ist nicht exportiert.
+
+### Messung auf dem Geraet
+
+| Zustand | Titel | Text | Aktionen |
+|---|---|---|---|
+| Arbeits-Status | `tedt` | `Set 1/3 · Gewicht und Wdh eintragen` | Gewicht, Wdh, Satz loggen |
+| Countdown | `1:28` → `1:23` | `Ruhe · tedt · Set 1 von 3` | Pause, Skip, Naechster Satz |
+| Ueberzeit | `+0:12` | `Ueberzeit · tedt · Set 1 von 3` | wie Countdown |
+
+### Regressionstests
+
+`TimerNotificationBuilderTest`: die Restzeit ist der Titel (der Kern der
+Anforderung), der Kontext steht im Text, der Arbeits-Status nennt die
+Uebung im Titel und bietet drei Aktionen mit zwei Inline-Feldern, der
+Countdown behaelt die Transportaktionen, die Ueberzeit zeigt das Plus.
+
 ## Gesamtergebnis
 
 - Korrigierte Funde: 22 von 23. Der offene Punkt ist kein Code-Fehler, sondern die menschliche UAT-Freigabe.

@@ -243,6 +243,30 @@ ein toter Schalter. Er nutzt jetzt `USAGE_MEDIA`; die Wiedergabe behält ihre
 Alarm-Attribute und die Kopfhörer-Route. Da der Schalter beim Nutzer aus
 ist, bleibt seine Musik unangetastet.
 
+## Die Notification (2026-10-20)
+
+Zwei Nutzerwünsche, beide umgesetzt und auf dem Gerät gemessen:
+
+**Die Restzeit ohne Ausklappen.** Die Restzeit stand vorher im *Text* der
+Notification — auf dem Gerät die erste Zeile, die gekürzt oder ausgeblendet
+wird. Jetzt steht sie im **Titel** („1:28"), der Text nennt den Kontext
+(„Ruhe · Bankdrücken · Set 1 von 3"), der Fortschrittsbalken bleibt darunter.
+
+**Loggen aus der Notification.** Im Arbeits-Status bietet die Notification
+drei Aktionen: „Gewicht" und „Wdh" als Inline-Eingabefelder (vorbefüllt mit
+den letzten Werten) und „Satz loggen", das den Satz mit diesen Werten
+protokolliert und die Pause startet. Die Werte liegen im `TimerState` — die
+einzige app-weite Quelle, aus der die Notification liest; der Session-Controller
+publiziert sie dorthin und bekommt den Log-Befehl über `TrainingListener`
+zurück.
+
+Gemessen auf dem Gerät:
+
+| Zustand | Titel | Text | Aktionen |
+|---|---|---|---|
+| Arbeits-Status | `tedt` | `Set 1/3 · Gewicht und Wdh eintragen` | Gewicht, Wdh, Satz loggen |
+| Countdown | `1:28` → `1:23` | `Ruhe · tedt · Set 1 von 3` | Pause, Skip, Nächster Satz |
+
 Die automatisierte Kette beweist Abwesenheit (null Lime, null Satoshi, null Gradient, null tnum) und Stabilität (Build, Tests, Lint). Sie beweist **nicht** Anmutung. Es fehlt die menschliche Bestätigung am laufenden Build:
 
 1. **Dark-Kaltstart** — kein heller Frame, alle Screens auf OLED-Schwarz, kein Lime-Pixel.
