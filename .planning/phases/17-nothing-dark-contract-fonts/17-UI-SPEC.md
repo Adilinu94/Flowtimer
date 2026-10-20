@@ -147,12 +147,21 @@ ND-DARK-02 (Weiß als einziges Signal) sauberer.
 
 | Aspekt | Festlegung |
 |---|---|
-| Auswahl-Zustand | Weißer **Dot** (40 dp) hinter dem aktiven Glyphen, Glyphe schwarz. Kein gefüllter Block, keine Textzeile. |
+| Auswahl-Zustand | Weißer **Dot** (44 dp) hinter dem aktiven Glyphen, Glyphe schwarz. Kein gefüllter Block, keine Textzeile. |
 | Inaktive Tabs | Glyphe `TextSecondary`, kein Hintergrund. |
 | Namen | Nur noch als Accessibility-Beschriftung des fokussierbaren Tab-Knotens (`contentDescription`), nicht als sichtbarer Text. Die Tab-Namen selbst sind unverändert. |
-| Glyphen | `ic_tab_home` (Haus), `ic_tab_exercises` (Hantel), `ic_tab_build` (Planzeilen + Plus), `ic_tab_progress` (Balkendiagramm). 24 dp, 2 dp Stroke, runde Enden, kein Fill. |
+| Glyphen | `ic_tab_home` (Haus), `ic_tab_exercises` (Hantel), `ic_tab_build` (Planzeilen + Plus), `ic_tab_progress` (Balkendiagramm). 28 dp, 2 dp Stroke, runde Enden, kein Fill. |
+| Maße | Item 56 × 48 dp (Trefferfläche ≥ 48 dp), Pill gesamt 248 dp statt 344 dp — auf einem 392-dp-Screen ist das eine deutliche Entlastung (Nutzerentscheid 2026-10-20: „Pill ist viel zu breit, Symbole größer"). |
 | Rail (≥ 600 dp) | Identische Anatomie und identischer Auswahl-Dot, damit beide Layouts nicht auseinanderlaufen. |
 | Tab-Anzahl | Unverändert 4 (V3 §0.2). |
+
+### Home-Kopfzeile (Nutzerentscheid 2026-10-20)
+
+| Aspekt | Festlegung |
+|---|---|
+| Begrüßung | Entfällt. „Guten Morgen / Guten Tag / Guten Abend" war eine eigene Zeile ohne Information — der Tag stand darunter. Die drei Strings sind aus `strings.xml` und `values-de/strings.xml` entfernt. |
+| Datum | Eine Zeile, Mono-CAPS-Label (11 sp, Tracking), `TextSecondary`. Kein 24-sp-`heading` mehr — der Header war die größte Typografie der Seite, obwohl er nur ein Datum trug. Entspricht der Phase-19-Vorgabe „Datum/Fakt in Mono-Caps (kein Greeting)". |
+| Einstellen-Symbol | Zahnrad ohne Glasfläche, 48-dp-Trefferfläche, 24-dp-Glyphe, `contentDescription` unverändert. Der Glaskreis war eine zweite Fläche direkt neben den Karten darunter. |
 
 ### Nothing-Dark-Token (`FlowtimerColors`-Rewrite; alle Werte aus tokens.md verifiziert)
 
@@ -220,12 +229,23 @@ Messkorrektur 2026-10-16: sRGB-Kontraste aus den unveränderten Hex-Werten neu b
 
 ## Copywriting Contract
 
-Phase 17 ändert **keinen einzigen sichtbaren String** (deutsche Strings, 4 Tab-Namen, CTA-Texte bleiben). Vertrag = Reservierungen für Folgephasen:
+Phase 17 ändert **keinen sichtbaren String** (deutsche Strings, 4 Tab-Namen, CTA-Texte bleiben). Vertrag = Reservierungen für Folgephasen:
+
+Zwei dokumentierte Abweichungen kamen später aus **Nutzerentscheiden** und
+stehen hier, damit der Vertrag nicht lügt:
+
+- **Begrüßung auf dem Home-Screen entfernt** (2026-10-20). Die drei
+  `home_greeting_*`-Strings sind gelöscht, nicht umbenannt.
+- **Dock-Statuszeilen gekürzt** (2026-10-20): „Bereit für den nächsten Satz" →
+  „Nächster Satz", „Pause läuft · %s" → „Pause · %s", „Letzter Satz — Fertig
+  antippen" → „Letzter Satz". Grund: die Zeile wurde im Dock hart
+  abgeschnitten. Die englischen Pendants wurden gleichlang gezogen.
 
 | Element | Copy |
 |---------|------|
 | Primary CTA | unverändert (kein Copy-Wechsel in Phase 17; Weiß-Pill-Regel wirkt auf bestehenden Text) |
 | Tab-Namen | unverändert als Strings; im Bottom-Nav nur noch als Accessibility-Beschriftung, nicht sichtbar (siehe „Bottom-Nav: Icon-only") |
+| Home-Kopfzeile | Begrüßung entfällt (Nutzerentscheid), Datum als Mono-CAPS-Label (siehe „Home-Kopfzeile") |
 | Empty state heading/body | unverändert; Nothing-Muster (zentriert, 1 Satz, optional Dot-Matrix, keine Maskottchen) wird Phase 19 angewendet |
 | Error state | Reserviert: `[FEHLER: …]` — Space Mono, `caption`, InterruptRed, rote 1-px-Border am Formular/am Feld. Kein roter Hintergrund, kein Banner (components.md §15) |
 | Inline-Status | Reserviert: `[GESPEICHERT]` / `[LADE …]` — Space Mono `caption`, `TextSecondary`, nahe am Auslöser (statt Toasts/Skeletons) |

@@ -72,6 +72,50 @@ Der Emulator (API 36.1, 2 GB RAM) zeigte drei ANRs. Die Traces zeigten keinen Ap
 
 Neue Funde: 3. Laufender Stand: 23 Funde (22 korrigiert, UAT-Checkpoint offen).
 
+## Runde 6: Geraete-Stresstest (Xiaomi 21081111RG, Android 14, 2026-10-20)
+
+Der Aufheben-/Ablegen-Sensorpfad wurde auftragsgemaess **nicht** getestet
+(Entscheidung des Nutzers, ob die Funktion ueberhaupt bleiben soll). Alles
+andere wurde auf dem echten Geraet durchgefuehrt: Kaltstart, Onboarding-
+uebersprungen, Home, Einstellungen (alle Schalter, Regler, Chips, Vibrations-
+test), Uebungen (Suche, Filter, Detail, Anlegen, Loeschen), Bauen (Plan,
+Start), Session (Buehne, Countdown, Satz loggen, Rest-Presets, Zusammen-
+fassung), Dock, Notification, Hintergrund/Return, Rotation, Verlauf (Filter,
+Suche, Loeschen) und Light/Dark.
+
+| ID | Schwere | Fund / Referenz | Korrekturstand |
+|---|---|---|---|
+| R17-24 | High (Sprache) | `ExercisesScreen.kt`, MuscleChips: die Filter-Chips renderten den rohen Speicher-Key (`CHEST`, `BACK`, `LEGS`), waehrend die Uebungszeilen darunter korrekt `BRUST`, `RUECKEN`, `BEINE` zeigten. Zwei Sprachen auf einem Screen. | Chips laufen durch denselben `muscleLabel`-Mapper wie die Zeilen. Regressionstest `StressFixesTest`. |
+| R17-25 | Medium (Vertrag) | `SessionScreen.kt`, REST_PRESETS = 60/120/180/280, der Standard des Engines und der Notifikation ist aber 90 s. Die Preset-Leiste konnte den laufenden Rest also nie markieren, waehrend die Notification "Set 1 · 90 s" ansagte. | 90 s (1:30) in die Liste, Leiste scrollbar, "+"-Knopf bleibt sichtbar. Regressionstest: Default-Rest muss in der Liste sein. |
+| R17-26 | Medium (Lesbarkeit) | `ActiveSessionDock.kt`: die Statuszeile wurde mitten im Wort hart abgeschnitten ("Set 1 / 3 · Bereit für"), ohne Ellipse. Ursache: lange deutsche Dock-Strings in einer schmalen Mono-Spalte neben zwei runden Knoepfen. | Dock-Strings gekuerzt ("Naechster Satz", "Pause · %s", "Letzter Satz") plus `overflow = Ellipsis`. |
+| R17-27 | Medium (Daten) | `HistoryScreen.kt`, SessionCard: eine unterbrochene Session liegt als `RECOVERED` in der DB (der Recorder markiert so abgebrochene Sessions), die Karte zeigte nur "0 Saetze · 0:00" — wie ein kaputter Eintrag. | Zeile "UNTERBROCHEN" in der Session-Karte; `STATUS_RECOVERED` dafuer oeffentlich gemacht. |
+| R17-28 | Medium (Sprache) | `HomeScreen.kt`, StatCard: das Label war der feste Plural "WORKOUTS", die Zahl stand daneben — bei einem Workout stand dort "1 WORKOUTS". | `home_stat_workouts` ist jetzt ein Plural-Resource, der zur Zahl passt. |
+| R17-29 | Low (Lesbarkeit) | `BuilderScreen.kt`, DraftRow: der Uebungsname wurde nach einer Zeile abgeschnitten ("1. Hammer Breit Rud…"), also genau die Information, die die Zeile identifiziert. | Name bricht auf zwei Zeilen um. |
+| R17-30 | Low (Konsistenz) | `HomeScreen.kt`, Kopfzeile: Begruessung ("Guten Tag") plus Datum in 24 sp — zwei Kopfzeilen, von denen die groessere ein Datum ist. | Auftragsgemaess (Nutzerentscheid 2026-10-20): Begruessung entfernt, Datum als Mono-CAPS-Label. Die drei Begruessungs-Strings sind aus `strings.xml` und `values-de/strings.xml` entfernt. |
+| R17-31 | Low (Design) | `HomeScreen.kt`, Einstellen-Symbol: ein Glaskreis hinter dem Zahnrad, also eine zweite Flaeche neben den Karten darunter. | Auftragsgemaess (Nutzerentscheid 2026-10-20): Zahnrad ohne Kreis, 48-dp-Trefferflaeche, `contentDescription` unveraendert. |
+| R17-32 | Medium (Design) | `AppTab.kt`, Bottom-Nav: die Pill war 344 dp breit (fast die volle Bildschirmbreite) bei nur 20-dp-Glyphen — sehr viel Leerraum um kleine Symbole. | Pill auf 248 dp (Item 56 dp), Glyphen auf 28 dp, Auswahl-Dot auf 44 dp. Rail-Anatomie mitgezogen. |
+| R17-33 | Medium (Daten) | `set_logs` haben keine Session-Beziehung: das Loeschen einer Session im Verlauf laesst die ge logged Saetze in der Uebungshistorie und im PR-Bestand stehen. Einzelne Saetze sind nirgends loeschbar. | **Nicht behoben — Entscheidung offen.** Der Fix waere eine `sessionId`-Spalte in `set_logs` (Schema-Aenderung) oder ein Loeschen ueber das Zeitfenster der Session. Beides fasst das Datenmodell an und ist eine Entscheidung des Nutzers, keine Kosmetik. |
+| R17-34 | Low (Design) | `HistoryScreen.kt`: unter jeder Session-Karte steht sichtbar "ZUM LOESCHEN LANGE DRUECKEN" — eine Meta-Anweisung im Label-Look auf jeder Zeile. | **Nicht behoben — Entscheidung offen.** Der Hinweis macht die Geste auffindbar, kostet aber eine Zeile pro Eintrag. Alternative waere ein Traeger-Kontextmenue. |
+
+### Funktional bestaetigt (kein Defekt)
+
+- Kaltstart 1,0-1,6 s, kein ANR, kein Crash, Dark-Kaltstart ohne hellen Frame.
+- Notification mit Aktionen ("Start", "Skip", "Naechster Satz"), Foreground-Service laeuft, App ueberlebt Home/Return, Rotation (Hoch-/Querformat) ohne Zustandsverlust.
+- Countdown-Buehne: Doto-Hero, Ring, weisse Track-Farbe, Preset-Markierung, A11y-Zeit ("56 Sekunden") und Aktionen ("Pause anhalten", "15 Sekunden abziehen", "Rest ueberspringen", "30 Sekunden dazugeben").
+- Gewicht-Prefill aus dem letzten Satz funktioniert (0 kg nur bei einer Uebung ohne Historie — korrekt, kein Bug).
+- Uebungen: Suche, Muskel-Filter, Anlegen, Loeschen mit Dialog, Detail.
+- Verlauf: Suche, Zeitfenster-Chips, PR-Liste, e1RM, Session-Detail.
+- Light-Mode: alle Screens rendern, Selected/Primary lesbar.
+
+### Pruefgrenzen dieser Runde
+
+- **Aufheben-/Ablegen-Sensorpfad**: nicht getestet (auftragsgemaess).
+- **Onboarding**: nicht getestet — ein frischer Start loescht die Trainingsdaten des Nutzers; der Screen wurde nur im Code gelesen.
+- **Zeitfenster-Filter im Verlauf**: alle Sessions liegen im aktuellen Monat, die Filter sind daher auf dem Geraet nicht unterscheidbar; die Verdrahtung wurde im Code geprueft.
+- **Tablet-/Rail-Layout**: kein Geraet mit >= 600 dp verfuegbar.
+
+Neue Funde: 11. Laufender Stand: 34 Funde (31 korrigiert, 2 offen zur Entscheidung, 1 UAT-Checkpoint).
+
 ## Gesamtergebnis
 
 - Korrigierte Funde: 22 von 23. Der offene Punkt ist kein Code-Fehler, sondern die menschliche UAT-Freigabe.

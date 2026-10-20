@@ -45,7 +45,7 @@ completed: 2026-10-19
 ## Accomplishments
 
 - Vier Eliminierungs-Gates gemessen und protokolliert (Satoshi 0, Lime 1 dokumentierte Ausnahme, Gradient 0, tnum 0).
-- Glas-Inventar gegen die Baseline `cb43fe7` geprüft: 13 Textvorkommen in 10 Dateien (12 Aufrufe + 1 Definition) — keine neue oder verlorene Verwendung.
+- Glas-Inventar gegen die Baseline `cb43fe7` geprüft: 12 Textvorkommen in 10 Dateien (11 Aufrufe + 1 Definition) — eine Verwendung weniger als die Baseline `cb43fe7`: der Glaskreis hinter dem Einstellen-Symbol auf dem Home-Screen ist mit dem Nutzerentscheid (Zahnrad ohne Kreis) entfallen. Keine neue Verwendung.
 - `GlassSurface.kt` bekam ausschließlich die ND-GLASS-02-Ziel-Token-Deklaration im KDoc; Signatur und Verhalten unangetastet.
 - Build-/Test-/Lint-Kette grün; Testzahl und Lint-Warnzahl gemessen und festgehalten.
 - Bottom-Nav auf Icon-only umgestellt (Nutzerentscheid 2026-10-19) inkl. vier neu gezeichneten Tab-Glyphen und weißem Auswahl-Dot.
@@ -69,14 +69,14 @@ Die einzige Lime-Ausnahme ist das Launcher-Icon (`#DFFE24`), das als Light-Asset
 | Schritt | Befehl | Ergebnis |
 |---|---|---|
 | Build | `.\gradlew.bat :app:assembleDebug` | BUILD SUCCESSFUL |
-| Tests | `.\gradlew.bat :app:testDebugUnitTest :training-core:test` | 128 App-Tests + 46 Core-Tests grün, 0 Fehler, 0 übersprungen |
+| Tests | `.\gradlew.bat :app:testDebugUnitTest :training-core:test` | 132 App-Tests + 46 Core-Tests grün, 0 Fehler, 0 übersprungen |
 | Lint | `.\gradlew.bat :app:lintDebug` | 0 Errors, 16 Warnungen (Gradle-/Versions-Hinweise + 3 ungenutzte Family-XMLs, alle vorbestehend) |
 
-Die 128 App-Tests umfassen 4 neue Tests in `NavItemSemanticsTest.kt` (Accessibility-Name, Selected-State, Klickaktion, kein sichtbarer Tab-Text) sowie die neuen M3-Typografie-, Signal-Textfarben- und Doto-Achsen-Tests aus der Review-Runde.
+Die 132 App-Tests umfassen 4 neue Tests in `NavItemSemanticsTest.kt` (Accessibility-Name, Selected-State, Klickaktion, kein sichtbarer Tab-Text), 4 neue Tests in `StressFixesTest.kt` (deutsches Muskel-Label, unbekannter Key bleibt stehen, Workout-Plural passt zur Zahl, Standard-Rest ist im Preset-Angebot) sowie die neuen M3-Typografie-, Signal-Textfarben- und Doto-Achsen-Tests aus der Review-Runde.
 
 ### Glas-Audit (Übergabe an Phase 20)
 
-12 Aufrufe + 1 Definition, unverändert gegenüber `cb43fe7`:
+11 Aufrufe + 1 Definition (gegenüber `cb43fe7` eine Verwendung weniger, siehe oben):
 
 | Stelle | Schicht | Phase-20-Einordnung |
 |---|---|---|
@@ -84,7 +84,7 @@ Die 128 App-Tests umfassen 4 neue Tests in `NavItemSemanticsTest.kt` (Accessibil
 | `AdaptiveScaffold.kt` (Nav-Rail) | Nav-Layer | behalten mit Ziel-Tokens |
 | `ActiveSessionDock.kt` (Dock) | Nav-Layer | behalten mit Ziel-Tokens |
 | `SessionScreen.kt` × 3 | Content | umstellen auf Surface + Border |
-| `HomeScreen.kt` × 2 | Content | umstellen |
+| `HomeScreen.kt` × 1 (HeroCard) | Content | umstellen |
 | `WeekStrip.kt` | Content | umstellen |
 | `DashboardSection.kt` | Content | umstellen |
 | `OnboardingScreen.kt` | Overlay | Phase 20 entscheidet (Surface + Border) |
@@ -134,7 +134,63 @@ Vertrag, UI-SPEC und Review sind entsprechend aktualisiert; `17-UI-SPEC.md` enth
 - T-17-12 (Gate-Protokoll): alle Gate-Befehle mit gemessenen Werten in diesem Dokument.
 - T-17-SC (Dependencies): keine neue Dependency, keine neue Permission, kein INTERNET.
 
-## Offener Checkpoint: menschliche UAT
+## Geraete-Stresstest (2026-10-20, Xiaomi 21081111RG / Android 14)
+
+Auftragsgemaess wurde der **Aufheben-/Ablegen-Sensorpfad nicht getestet**
+(die Frage, ob die Funktion ueberhaupt bleiben soll, ist offen). Alles
+andere lief auf dem echten Geraet.
+
+### Getestet (bestanden)
+
+| Bereich | Ergebnis |
+|---|---|
+| Kaltstart | 1,0-1,6 s, kein ANR, kein Crash, Dark-Kaltstart ohne hellen Frame |
+| Home | Header, Hero, Streak/Woche, Stats, Uebungsliste, Muskelgruppen |
+| Einstellungen | Rest-Start, Bewegungserkennung, Mindest-Satzdauer, Auto-Modus, Sound, Lautstaerke, Ducking, Vibration (inkl. Testknopf), Dark Mode, Datenbereich (nicht ausgeloest) |
+| Uebungen | Suche, Muskel-Filter, Detail, Anlegen, Loeschen mit Dialog |
+| Bauen | Plan, Sattzahl, Reihenfolge, Picker (Mehrfachauswahl), Start |
+| Session | Buehne, Gewicht/Wdh, Prefill aus dem letzten Satz, Satz loggen, Rest-Countdown, Presets, Transportaktionen, Zusammenfassung |
+| Dock / Shell | Dock sichtbar, WEITER/ENDE, Ende mit Rueckfrage |
+| Notification | Foreground-Service laeuft, Titel „Set 1 · 90 s", drei Aktionen (Start/Skip/Naechster Satz) |
+| Hintergrund / Rotation | Home-Dr��ck + Return: Session intakt; Hoch-/Querformat: Zustand intakt |
+| Verlauf | Zeitfenster-Chips, Suche, PR-Liste mit e1RM, Session-Detail, Loeschen per Langdruck |
+| Light/Dark | beide Modi rendern, Selected/Primary lesbar |
+
+### Gefunden und behoben (11 Funde, siehe `17-REVIEW.md` Runde 6)
+
+- Muskel-Filter-Chips zeigten englische Speicher-Keys (`CHEST`) neben deutschen
+  Zeilen darunter.
+- Der Standard-Rest (90 s) fehlte in der Preset-Liste — die Leiste konnte den
+  laufenden Rest nie markieren, waehrend die Notification 90 s ansagte.
+- Die Dock-Statuszeile wurde mitten im Wort hart abgeschnitten.
+- Eine unterbrochene Session (`RECOVERED`) war im Verlauf nicht als solche
+  erkennbar.
+- „1 WORKOUTS" — der Stats-Label war ein fester Plural.
+- Der Uebungsname wurde im Builder nach einer Zeile abgeschnitten.
+- Home: Begruessung entfernt, Datum als Mono-CAPS-Label, Zahnrad ohne Kreis.
+- Bottom-Nav: Pill 344 → 248 dp, Glyphen 20 → 28 dp, Auswahl-Dot 40 → 44 dp.
+
+### Offen zur Entscheidung (nicht behoben)
+
+- **Session-Loeschung laesst die Saetze stehen.** `set_logs` haben keine
+  Session-Beziehung; die ge logged Saetze bleiben in der Uebungshistorie und
+  im PR-Bestand. Einzelsaetze sind nirgends loeschbar. Fix waere eine
+  `sessionId`-Spalte (Schema) oder ein Loeschen ueber das Session-Zeitfenster
+  — beides fasst das Datenmodell an und ist eine Entscheidung des Nutzers.
+- **„ZUM LOESCHEN LANGE DRUECKEN" unter jeder Verlauf-Karte.** Der Hinweis
+  macht die Geste auffindbar, kostet aber eine Zeile pro Eintrag.
+- **Onboarding** wurde nicht getestet: ein frischer Start loescht die
+  Trainingsdaten des Nutzers. Nur im Code gelesen.
+- **Tablet-/Rail-Layout**: kein Geraet mit >= 600 dp verfuegbar.
+
+### Pruefgrenzen
+
+- Die Zeitfenster-Filter im Verlauf sind auf dem Geraet nicht unterscheidbar
+  (alle Sessions liegen im aktuellen Monat); die Verdrahtung wurde im Code
+  geprueft.
+- Der Sensorpfad ist auftragsgemaess ausgespart.
+
+
 
 Die automatisierte Kette beweist Abwesenheit (null Lime, null Satoshi, null Gradient, null tnum) und Stabilität (Build, Tests, Lint). Sie beweist **nicht** Anmutung. Es fehlt die menschliche Bestätigung am laufenden Build:
 
@@ -160,6 +216,6 @@ Die automatisierte Kette beweist Abwesenheit (null Lime, null Satoshi, null Grad
 
 - Eliminierungs-Gates mit gemessenen Werten — FOUND
 - Build-/Test-/Lint-Kette grün, Zahlen im Gate-Protokoll — FOUND
-- Glas-Inventar 12 Aufrufe + 1 Definition gegen `cb43fe7` — FOUND
+- Glas-Inventar 11 Aufrufe + 1 Definition (nach dem Nutzerentscheid zum Home-Header) — FOUND
 - Bottom-Nav Icon-only auf echtem Gerät verifiziert (Screenshots + Semantik-Dump) — FOUND
 - **Menschliche UAT-Freigabe — AUSSTEHEND (Checkpoint nicht bestanden)**

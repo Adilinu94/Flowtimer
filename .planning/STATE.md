@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: "Nothing-Redesign"
 status: "executing"
-stopped_at: Phase 17 Plan 06 — Gate-Kette gruen, Bottom-Nav Icon-only (Nutzerentscheid 2026-10-19), menschliche UAT-Freigabe offen
-last_updated: "2026-10-19T23:10:00.000Z"
-last_activity: 2026-10-19
+stopped_at: Phase 17 Plan 06 — Geraete-Stresstest vom 2026-10-20 mit 11 behobenen Befunden, Gate-Kette gruen, menschliche UAT-Freigabe offen
+last_updated: "2026-10-20T15:00:00.000Z"
+last_activity: 2026-10-20
 progress:
   total_phases: 5
   completed_phases: 0
@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-10-10)
 
 **Core value:** Der Rest-Timer startet zuverlässig und automatisch allein durch das Aufheben des Handys — ohne einen einzigen Fingertipp.
-**Current focus:** Phase 17 — Nothing Dark Contract + Fonts; Gate-Kette grün, es fehlt nur die menschliche UAT-Freigabe
+**Current focus:** Phase 17 — Nothing Dark Contract + Fonts; Geraete-Stresstest abgeschlossen, es fehlt die menschliche UAT-Freigabe und eine Entscheidung zum Session-Loeschverhalten
 
 ## Current Position
 
 Phase: 17 (Plan 06 — Abschluss in Arbeit, menschlicher Checkpoint offen)
 Plan: 17-06
-Status: Eliminierungs-/Build-/Test-/Lint-Gates grün (Debug-Build auf echtem Gerät installiert und geprüft); Bottom-Nav auf Icon-only umgestellt (Nutzerentscheid 2026-10-19); **offen: menschliche UAT-Freigabe (Dark-Kaltstart, Doto-Countdown, Overtime-Rot, Zero-Tap-Loop)**
-Last activity: 2026-10-19 — Nav-Icon-only umgesetzt, auf Gerät verifiziert, 4 neue Tab-Icons gezeichnet
+Status: Geraete-Stresstest auf dem echten Handy (Xiaomi 21081111RG) vom 2026-10-20 abgeschlossen: 11 Befunde behoben (Muskel-Chips, Rest-Preset 90 s, Dock-Text, RECOVERED-Hinweis, Workout-Plural, Builder-Name, Home-Header, Nav-Pill), 2 Befunde zur Entscheidung offen (Session-Loeschung laesst Saetze stehen; „Zum Loeschen lange druecken"-Hinweis). Gate-Kette gruen: 132 + 46 Tests, Lint ohne Errors. **offen: menschliche UAT-Freigabe**
+Last activity: 2026-10-20 — Stresstest, Design-Fixes, Daten des Nutzers nach dem Test zurueckgesetzt und verifiziert
 
 ## Konsolidierungsrunde (2026-08-29)
 
@@ -145,20 +145,30 @@ Resume file: `.planning/phases/17-nothing-dark-contract-fonts/17-06-SUMMARY.md` 
 ### Sofort (nächste Sitzung)
 
 1. **Phase-17-UAT am Handy** — der Debug-Build ist installiert
-   (`55j7xkiffixsyhxg`, Xiaomi 21081111RG, Android 14). Offene Punkte aus
-   `17-06-SUMMARY.md`, Abschnitt „Offener Checkpoint":
-   - Dark-Kaltstart ohne hellen Frame, kein Lime-Pixel
-   - Doto-Hero im Rest-Countdown, Grotesk-Body, Mono-CAPS-Labels
-   - kein Rot in den vier Tabs, Overtime färbt Numerals und Balken rot
-   - kein horizontales Jitter im Doto-Countdown
-   - **Zero-Tap-Loop**: Ablegen = Set, Aufheben = Rest startet automatisch
-   - Bottom-Nav: vier Icons unterscheidbar, aktiver Tab am weißen Dot
-2. Nach „approved" Phase 17 schließen und Phase 18 planen. Light-Finalisierung
+   (`55j7xkiffixsyhxg`, Xiaomi 21081111RG, Android 14). Der Stresstest vom
+   2026-10-20 hat bereits geprüft: Kaltstart, alle Screens, Einstellungen,
+   Übungen, Builder, Session-Countdown, Dock, Notification, Hintergrund,
+   Rotation, Verlauf, Light/Dark. Offen bleibt die **menschliche**
+   Bestätigung: Anmutung (Dark-Kaltstart, Doto-Hero, Rot-Regel, kein
+   Jitter) und der Zero-Tap-Loop (Ablegen/Aufheben) — beim Sensorpfad hat der
+   Nutzer am 2026-10-20 entschieden, ihn zunächst offenzulassen.
+2. **Zwei Entscheidungen aus dem Stresstest:**
+   - *Session löschen lässt die Sätze stehen.* `set_logs` haben keine
+     Session-Beziehung, die Sätze bleiben in der Übungshistorie und im
+     PR-Bestand, einzelne Sätze sind nicht löschbar. Fix = `sessionId` in
+     `set_logs` (Schema v8) oder Löschen über das Session-Zeitfenster.
+   - *„Zum Löschen lange drücken" unter jeder Verlauf-Karte.* Entfernen oder
+     als Träger-Kontextmenü ersetzen.
+3. Nach „approved" Phase 17 schließen und Phase 18 planen. Light-Finalisierung
    bleibt Phase 21, Glas-Umbau bleibt Phase 20.
-3. Der Bottom-Nav ist **Icon-only** (Nutzerentscheid 2026-10-19). Wenn der
+4. Der Bottom-Nav ist **Icon-only** (Nutzerentscheid 2026-10-19). Wenn der
    Nutzer doch wieder Namen sehen will, ist das eine kleine Rückbau-Arbeit an
    `AppTab.kt`/`AdaptiveScaffold.kt` plus eine Entscheidung, wie „Fortschritt"
    in die Spalte passt (Label-Rolle = 83,7 dp, Spalte = 72 dp).
+5. **Hinweis zum Testbetrieb:** Die Testartefakte des Stresstests wurden aus
+   der Geräte-DB entfernt und verifiziert (1 Session „Freies Training",
+   3 Sätze, PR 65 kg × 7, 8 Übungen). Ein Backup der DB liegt unter
+   `C:\Users\adini\AppData\Local\Temp\opencode\db-backup-before-cleanup`.
 
 ### Geräte-UAT auf echter Hardware
 
