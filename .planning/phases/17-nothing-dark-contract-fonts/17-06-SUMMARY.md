@@ -200,8 +200,57 @@ Die automatisierte Kette beweist Abwesenheit (null Lime, null Satoshi, null Grad
 4. **Countdown-Jitter** — Doto-Ziffern stehen während 60 s breit (kein horizontales Wackeln).
 5. **Zero-Tap-Loop** — Ablegen startet den Set, Aufheben startet den Rest automatisch.
 6. **Bottom-Nav** — vier Icons unterscheidbar, aktiver Tab am weißen Dot, Trefferflächen ausreichend.
+7. **Signalton bei stummem Gerät** — der Ton muss während eines Ruhefensters mit stummem Handy über die Bluetooth-Kopfhörer kommen und darf **nicht** aus dem Handylautsprecher (Gym-Regel).
 
 **Ergebnis: ausstehend.** Wird der Checkpoint nicht bestätigt, bleibt Plan 06 offen und Phase 18 startet nicht.
+
+## Der Signalton: Diagnose auf dem Gerät (2026-10-20)
+
+Nutzer-Meldung: „keine Töne". Der Nutzer fand zuerst selbst die Ursache
+(Handy auf Stumm) — die Messung auf dem Gerät fand drei weitere Punkte.
+
+**Was gemessen wurde** (`dumpsys audio`, `dumpsys media.audio_flinger`):
+
+| Sachverhalt | Wert |
+|---|---|
+| Ausgabegerät des Players (vorher) | `deviceId:48701` = „BT A2DP Out" — die Bluetooth-Kopfhörer |
+| Ausgabegerät mit `USAGE_ALARM` ohne Pin | `deviceId:3` = „Speaker" — der Handylautsprecher |
+| Ausgabegerät mit `USAGE_ALARM` + Pin | wieder `deviceId:48701` = „BT A2DP Out" |
+| Media-Lautstärke / Wecker-Lautstärke | 5 von 15 / 7 von 15 |
+| `STREAM_MUSIC` im Stumm-Zustand | `Muted: false` — der Stream war nicht stumm, der Geräte-Ausgang |
+
+**Die drei Befunde und ihre Korrektur:**
+
+1. Der Ton lief auf dem **Medien-Stream**. Auf diesem Gerät schluckt die
+   Stummschaltung den kompletten Bluetooth-Ausgang — das Ende einer Pause
+   ging in Stille vorbei. Der Ton liegt jetzt auf dem **Wecker-Stream**
+   (`USAGE_ALARM`): vom Klingelschalter nicht stummgeschaltet, und er folgt
+   der Wecker- statt der Medien-Lautstärke.
+2. Mit Wecker-Semantik routet dieses Gerät auf den **Handylautsprecher** —
+   das hätte die Gym-Regel gebrochen (der Ton hätte im Laden laut geblöent).
+   Der Player wird jetzt per `setPreferredDevice` auf genau die A2DP-Senke
+   gepinnt, die die App ohnehin ermittelt. Gemessen wieder „BT A2DP Out".
+   Der alte Verdacht gegen `setPreferredDevice` (falsche Senke) ist
+   strukturell ausgeschlossen: die Senke wird gezielt gewählt, und SCO ist
+   per Definition ausgeschlossen.
+3. Der Fallback ohne Ton-Datei (`ToneGenerator`) bleibt auf dem Medien-Stream:
+   ein `ToneGenerator` lässt sich nicht auf ein Gerät pinnen, und mit dem
+   Wecker-Stream würde er auf dem Lautsprecher landen. Hier hat die
+   Gym-Regel Vorrang.
+
+**Dazu ein UX-Fix:** Die App hat nie erklärt, warum sie still bleibt — ein
+kaputter Ton und ein absichtliches Schweigen waren nicht unterscheidbar, was
+genau die Fehlersuche gekostet hat. Die Einstellungen sagen jetzt live:
+„Der Signalton läuft über deine Kopfhörer." bzw. „Kein Ton: keine Kopfhörer
+verbunden. Der Lautsprecher bleibt stumm."
+
+## Probe-Daten gelöscht
+
+Auftragsgemäß („waren nur Probe-Daten") wurden die Testdaten über den
+eigenen Weg der App entfernt (`Alle Daten löschen` mit Bestätigung):
+0 Sessions, 0 session_sets, 0 set_logs, 0 Übungen, 0 Ziele. Die
+Einstellungen (Dark Mode, Rest-Start ABLEGEN, Vibrationsdauer 1300 ms,
+Signalton „Flute", Lautstärke 100 %) blieben unverändert.
 
 ## Next Phase Readiness
 

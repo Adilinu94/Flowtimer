@@ -114,7 +114,47 @@ Suche, Loeschen) und Light/Dark.
 - **Zeitfenster-Filter im Verlauf**: alle Sessions liegen im aktuellen Monat, die Filter sind daher auf dem Geraet nicht unterscheidbar; die Verdrahtung wurde im Code geprueft.
 - **Tablet-/Rail-Layout**: kein Geraet mit >= 600 dp verfuegbar.
 
-Neue Funde: 11. Laufender Stand: 34 Funde (31 korrigiert, 2 offen zur Entscheidung, 1 UAT-Checkpoint).
+Neue Funde: 11. Laufender Stand nach Runde 7: 38 Funde (35 korrigiert, 2 offen zur Entscheidung, 1 UAT-Checkpoint).
+
+## Runde 7: Der Signalton (Geraet, 2026-10-20)
+
+Befund aus der Nutzer-Meldung "ich hoere keine Toene". Der Nutzer hatte
+zuerst selbst die Ursache gefunden (Handy auf Stumm) — die Untersuchung
+hatte danach zwei weitere, im Code liegende Ursachen gefunden.
+
+### Messungen (Xiaomi 21081111RG, Android 14)
+
+| Messung | Wert |
+|---|---|
+| Player des App-Prozesses (vorher) | `type:android.media.MediaPlayer u/pid:10731 state:started usage=USAGE_MEDIA content=CONTENT_TYPE_MUSIC` |
+| Ausgabegeraet (vorher) | `deviceId:48701` = **"BT A2DP Out"** (Port 48701, `AUDIO_DEVICE_OUT_BLUETOOTH_A2DP`) |
+| Ausgabegeraet (mit USAGE_ALARM, ohne Pin) | `deviceId:3` = **"Speaker"** (`AUDIO_DEVICE_OUT_SPEAKER`) |
+| Ausgabegeraet (mit USAGE_ALARM + `setPreferredDevice(A2DP)`) | `deviceId:48701` = **"BT A2DP Out"** |
+| Media-Lautstaerke des Geraets | 5 von 15 |
+| Wecker-Lautstaerke des Geraets | 7 von 15 |
+| `STREAM_MUSIC` bei Stumm | `Muted: false` — der Stream war also nicht stummgeschaltet, der **Geraete-Ausgang** war es |
+| Ton der App (mit Pin) | vom Nutzer bestaetigt: ueber die Bluetooth-Kopfhoerer hoerbar |
+
+### Funde
+
+| ID | Schwere | Fund / Referenz | Korrekturstand |
+|---|---|---|---|
+| R17-35 | High (Kernwert) | `RestFeedback.kt`: der Signalton lief ueber `USAGE_MEDIA` / `STREAM_MUSIC`. Auf diesem Geraet schluckt die Stummschaltung den kompletten Bluetooth-Ausgang — das Ende einer Pause ging in Stille vorbei. Genau der Ausfall, den ein Timer nicht haben darf. | Der Ton laeuft jetzt ueber `USAGE_ALARM` / `CONTENT_TYPE_SONIFICATION`: der Wecker-Stream wird vom Klingelschalter nicht stummgeschaltet und folgt der Wecker-Lautstaerke. |
+| R17-36 | High (Vertrag) | Mit `USAGE_ALARM` routet dieses Geraet den Player auf den **Handylautsprecher** (deviceId 3) — trotz angeschlossener Kopfhoerer. Das haette die Gym-Regel ("nie der Lautsprecher") gebrochen: der Ton haette im Laden laut geboesent. | `setPreferredDevice()` mit der A2DP-Senke, die die App ohnehin schon ermittelt. Gemessen wieder `deviceId:48701` = BT A2DP Out. Der alte `setPreferredDevice`-Verdacht (falsche Senke: SCO vor A2DP) ist strukturell ausgeschlossen: die Senke wird gezielt gewaehlt, SCO ist per Definition ausgeschlossen. |
+| R17-37 | Medium (Rückfall) | `playTone()` (Fallback ohne Ton-Datei) nutzte `STREAM_MUSIC`; mit `STREAM_ALARM` wuerde der Ton auf den Lautsprecher gehen, weil ein `ToneGenerator` nicht auf ein Geraet gepinnt werden kann. | Der Fallback bleibt auf `STREAM_MUSIC` — dort folgt der Ton der Kopfhoerer-Senke. Die Gym-Regel hat Vorrang; der Fallback ist der seltene Pfad (keine Ton-Datei). |
+| R17-38 | Medium (UX) | Die App hat nie erklaert, warum sie still bleibt: ohne Kopfhoerer (Gym-Regel) oder bei stummem Geraet gab es keinerlei Rueckmeldung — ein kaputter Ton und ein absichtliches Schweigen waren nicht unterscheidbar. Das hat genau die Fehlersuche gekostet. | Neuer Live-Hinweis in den Einstellungen: "Der Signalton laeuft ueber deine Kopfhoerer." bzw. "Kein Ton: keine Kopfhoerer verbunden. Der Lautsprecher bleibt stumm." (`rememberHeadphoneConnected`, Broadcast-Receiver fuer Kabel- und BT-Wechsel). |
+
+### Regressionstests
+
+`RestFeedbackAudioTest`: der Signalton muss auf dem Wecker-Stream liegen
+(sonst holt der naechste Refactor die Stummschaltung-Stillheit zurueck), und
+ohne Kopfhoerer darf ueberhaupt keine Senke existieren.
+
+### Was der Nutzer pruefen muss
+
+Der stumme Zustand selbst ist nicht automatisierbar: der Signalton muss
+wahrend eines Ruhefensters mit stummem Geraet ueber die Kopfhoerer kommen.
+Der Nutzer bestaetigt das am Geraet (ein Punkt auf der UAT-Liste).
 
 ## Gesamtergebnis
 

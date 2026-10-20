@@ -27,8 +27,8 @@ See: .planning/PROJECT.md (updated 2026-10-10)
 
 Phase: 17 (Plan 06 — Abschluss in Arbeit, menschlicher Checkpoint offen)
 Plan: 17-06
-Status: Geraete-Stresstest auf dem echten Handy (Xiaomi 21081111RG) vom 2026-10-20 abgeschlossen: 11 Befunde behoben (Muskel-Chips, Rest-Preset 90 s, Dock-Text, RECOVERED-Hinweis, Workout-Plural, Builder-Name, Home-Header, Nav-Pill), 2 Befunde zur Entscheidung offen (Session-Loeschung laesst Saetze stehen; „Zum Loeschen lange druecken"-Hinweis). Gate-Kette gruen: 132 + 46 Tests, Lint ohne Errors. **offen: menschliche UAT-Freigabe**
-Last activity: 2026-10-20 — Stresstest, Design-Fixes, Daten des Nutzers nach dem Test zurueckgesetzt und verifiziert
+Status: Geraete-Stresstest auf dem echten Handy (Xiaomi 21081111RG) vom 2026-10-20 abgeschlossen: 11 Befunde behoben (Muskel-Chips, Rest-Preset 90 s, Dock-Text, RECOVERED-Hinweis, Workout-Plural, Builder-Name, Home-Header, Nav-Pill), 2 Befunde zur Entscheidung offen (Session-Loeschung laesst Saetze stehen; „Zum Loeschen lange druecken"-Hinweis). Signalton-Diagnose abgeschlossen: der Ton liegt jetzt auf dem Wecker-Stream und ist auf die Kopfhoerer-Senke gepinnt. Gate-Kette gruen: 134 + 46 Tests, Lint ohne Errors. **offen: menschliche UAT-Freigabe**
+Last activity: 2026-10-20 — Stresstest, Design-Fixes, Signalton-Diagnose, Probe-Daten geloescht, Daten des Nutzers nach dem Test zurueckgesetzt und verifiziert
 
 ## Konsolidierungsrunde (2026-08-29)
 
@@ -150,8 +150,10 @@ Resume file: `.planning/phases/17-nothing-dark-contract-fonts/17-06-SUMMARY.md` 
    Übungen, Builder, Session-Countdown, Dock, Notification, Hintergrund,
    Rotation, Verlauf, Light/Dark. Offen bleibt die **menschliche**
    Bestätigung: Anmutung (Dark-Kaltstart, Doto-Hero, Rot-Regel, kein
-   Jitter) und der Zero-Tap-Loop (Ablegen/Aufheben) — beim Sensorpfad hat der
-   Nutzer am 2026-10-20 entschieden, ihn zunächst offenzulassen.
+   Jitter), der **Signalton bei stummem Gerät** (muss über die
+   Bluetooth-Kopfhörer kommen, darf nicht aus dem Handylautsprecher) und der
+   Zero-Tap-Loop (Ablegen/Aufheben) — beim Sensorpfad hat der Nutzer am
+   2026-10-20 entschieden, ihn zunächst offenzulassen.
 2. **Zwei Entscheidungen aus dem Stresstest:**
    - *Session löschen lässt die Sätze stehen.* `set_logs` haben keine
      Session-Beziehung, die Sätze bleiben in der Übungshistorie und im
