@@ -222,7 +222,10 @@ private fun DraftRow(
                     text = stringResource(R.string.builder_row_name, index + 1, item.name),
                     style = FlowtimerTypography.bodyStrong,
                     color = FlowtimerColors.TextPrimary,
-                    maxLines = 1,
+                    // Two lines: the exercise name is the only thing that
+                    // identifies the row, and "1. Hammer Breit Rud…" told
+                    // the user nothing. The name wraps, the controls stay.
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {

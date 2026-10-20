@@ -133,10 +133,10 @@
     </plurals>
     <string name="home_this_week">This week</string>
     <!-- Home: header, hero and section titles (were German literals in code) -->
-    <string name="home_greeting_morning">Good morning</string>
-    <string name="home_greeting_day">Good day</string>
-    <string name="home_greeting_evening">Good evening</string>
-    <string name="home_stat_workouts">Workouts</string>
+    <plurals name="home_stat_workouts">
+        <item quantity="one">Workout</item>
+        <item quantity="other">Workouts</item>
+    </plurals>
     <string name="home_stat_time">Time</string>
     <string name="home_stat_volume">Volume kg</string>
     <string name="home_your_exercises">Your exercises</string>
@@ -160,7 +160,8 @@
     <string name="muscle_core">Core</string>
     <string name="muscle_glutes">Glutes</string>
     <string name="history_list_header">Sessions</string>
-    <string name="history_card_line">%1$s · %2$s · avg %3$d s</string>
+        <string name="history_card_recovered">Interrupted</string>
+<string name="history_card_line">%1$s · %2$s · avg %3$d s</string>
     <plurals name="history_set_count">
         <item quantity="one">%1$d set</item>
         <item quantity="other">%1$d sets</item>
@@ -300,10 +301,10 @@
     <string name="dock_end">End</string>
     <string name="dock_end_confirm_title">End training?</string>
     <string name="dock_end_confirm_text">“%1$s” will be saved as completed. This cannot be undone.</string>
-    <string name="dock_resting">Rest running · %1$s</string>
+    <string name="dock_resting">Rest · %1$s</string>
     <string name="dock_paused">Paused · %1$s</string>
-    <string name="dock_working">Ready for the next set</string>
-    <string name="dock_finished">Last set — tap done</string>
+    <string name="dock_working">Next set</string>
+    <string name="dock_finished">Last set</string>
     <string name="dock_a11y">Running training: %1$s, %2$s, %3$s</string>
     <string-array name="session_done_headlines">
         <item>Strong. Done.</item>

@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flowtimer.app.R
 import com.flowtimer.app.domain.Phase
@@ -127,6 +128,10 @@ fun ActiveSessionDock(
                     style = FlowtimerTypography.caption,
                     color = FlowtimerColors.TextSecondary,
                     maxLines = 1,
+                    // The line was hard-clipped mid-word ("Bereit für …") when
+                    // the status was longer than the column; an ellipsis is
+                    // the honest version of that cut.
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 

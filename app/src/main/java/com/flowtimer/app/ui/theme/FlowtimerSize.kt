@@ -59,7 +59,7 @@ object FlowtimerSize {
      * not fit a column in the label role), so this is now the touch area of
      * one tab, not the width of a text line.
      */
-    val navItemWidth = 72.dp
+    val navItemWidth = 56.dp
 
     /**
      * Navigation-rail item width on large screens. The rail is icon-only as
@@ -68,11 +68,17 @@ object FlowtimerSize {
     val navRailItemWidth = 72.dp
 
     /**
+     * Size of a bottom-nav glyph. Bigger than the default icon because the
+     * bar carries no text any more: the glyph is the whole label.
+     */
+    val navIcon = 28.dp
+
+    /**
      * Diameter of the white selection surface behind the active nav icon.
-     * The icon itself is 24 dp, so the circle leaves 8 dp of air around the
+     * The icon itself is 28 dp, so the circle leaves 8 dp of air around the
      * glyph — the active tab reads as a dot, not as a filled block.
      */
-    val navIndicator = 40.dp
+    val navIndicator = 44.dp
 }
 
 /**

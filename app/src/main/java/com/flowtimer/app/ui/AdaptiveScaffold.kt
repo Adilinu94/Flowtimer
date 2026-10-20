@@ -139,7 +139,7 @@ private fun RailItem(
                 tint = if (selected) {
                     if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary
                 } else FlowtimerColors.TextSecondary,
-                modifier = Modifier.size(FlowtimerSize.iconMd),
+                modifier = Modifier.size(FlowtimerSize.navIcon),
             )
         }
     }

@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -113,7 +114,12 @@ import com.flowtimer.app.ui.theme.FlowtimerTypography
 import com.flowtimer.app.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.delay
 
-private val REST_PRESETS = listOf(60, 120, 180, 280)
+/**
+ * The rest lengths the stage offers. 90 s is in here because it is the
+ * default (`TimerState.selectedPreset`) and the per-exercise memory default
+ * — without it the row could never mark the rest that is actually running.
+ */
+internal val REST_PRESETS = listOf(60, 90, 120, 180, 280)
 
 /**
  * How far the countdown ring may grow with the user's font scale. A 200 %
@@ -998,7 +1004,14 @@ private fun RestPresetRow(
     onExtend: () -> Unit,
 ) {
     val haptics = rememberStageHaptics()
-    Row(
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        // The presets scroll: the default rest is 90 s, and it has to be in
+        // the list, otherwise the row can never mark the rest that is
+        // actually running while the notification announces "Set 1 · 90 s".
+        Row(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .horizontalScroll(rememberScrollState()),
             // 8 dp minimum gap between targets (Material touch guidance) — the
             // row used 6 dp and mis-taps between neighbouring presets followed.
             horizontalArrangement = Arrangement.spacedBy(FlowtimerSpacing.sm),
@@ -1014,25 +1027,27 @@ private fun RestPresetRow(
                         // purpose), the hit area is raised to the 48 dp
                         // accessibility floor.
                         .minimumInteractiveComponentSize()
-                    .background(
-                        // Selected preset: inverted Nothing look — white
-                        // surface, black text (replaces the old lime fill).
-                        if (isSelected) FlowtimerColors.TextDisplay else StageSurfaceTint,
-                        FlowtimerRadius.pill,
+                        .background(
+                            // Selected preset: inverted Nothing look — white
+                            // surface, black text (replaces the old lime fill).
+                            if (isSelected) FlowtimerColors.TextDisplay else StageSurfaceTint,
+                            FlowtimerRadius.pill,
+                        )
+                        .clickable {
+                            haptics.select()
+                            onSelect(preset)
+                        }
+                        .padding(horizontal = 14.dp),
+                ) {
+                    Text(
+                        text = fmtClock(preset),
+                        style = FlowtimerTypography.action,
+                        color = if (isSelected) FlowtimerColors.Black else StageTextPrimary,
                     )
-                    .clickable {
-                        haptics.select()
-                        onSelect(preset)
-                    }
-                    .padding(horizontal = 14.dp),
-            ) {
-                Text(
-                    text = fmtClock(preset),
-                    style = FlowtimerTypography.action,
-                    color = if (isSelected) FlowtimerColors.Black else StageTextPrimary,
-                )
+                }
             }
         }
+        Spacer(Modifier.width(FlowtimerSpacing.sm))
         // "+" — snap the current countdown up to the next preset.
         Box(
             contentAlignment = Alignment.Center,

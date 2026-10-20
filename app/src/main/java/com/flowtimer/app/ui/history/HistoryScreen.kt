@@ -47,6 +47,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flowtimer.app.FlowtimerApp
 import com.flowtimer.app.R
 import com.flowtimer.app.data.db.SessionWithSets
+import com.flowtimer.app.data.recording.SessionRecorder
 import com.flowtimer.app.domain.AppDateFormats
 import com.flowtimer.app.domain.SessionItem
 import com.flowtimer.app.domain.fmtClock
@@ -569,6 +570,16 @@ private fun SessionCard(
                 style = FlowtimerTypography.caption,
                 color = FlowtimerColors.TextSecondary,
             )
+            // A session that was interrupted (the app was killed, the phone
+            // died) is stored as RECOVERED. Without this line it showed up as
+            // "0 Sätze · 0:00" and read like a broken row.
+            if (entry.session.status == SessionRecorder.STATUS_RECOVERED) {
+                Text(
+                    text = stringResource(R.string.history_card_recovered).uppercase(),
+                    style = FlowtimerTypography.label,
+                    color = FlowtimerColors.TextSecondary,
+                )
+            }
             Text(
                 text = deleteActionLabelTip.uppercase(),
                 style = FlowtimerTypography.label,

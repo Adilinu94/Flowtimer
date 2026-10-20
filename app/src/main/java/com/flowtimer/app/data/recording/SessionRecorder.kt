@@ -198,10 +198,16 @@ class SessionRecorder(
         }
     }
 
-    private companion object {
+    companion object {
         const val TAG = "SessionRecorder"
         const val STATUS_ACTIVE = "ACTIVE"
         const val STATUS_COMPLETED = "COMPLETED"
+
+        /**
+         * A session that was interrupted — the process died, the phone ran
+         * out of battery. Public because the history has to tell the user
+         * that this row was not a finished workout.
+         */
         const val STATUS_RECOVERED = "RECOVERED"
     }
 }

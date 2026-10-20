@@ -47,6 +47,7 @@ import com.flowtimer.app.ui.components.muscleLabel
 import com.flowtimer.app.ui.components.weightRepsText
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
+import com.flowtimer.app.ui.theme.FlowtimerSize
 import com.flowtimer.app.ui.theme.FlowtimerTypography
 import java.util.Locale
 
@@ -70,13 +71,6 @@ fun HomeScreen(
     val viewModel: HomeViewModel = viewModel { HomeViewModel(app.database) }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    val greeting = stringResource(
-        when {
-            state.hour < 12 -> R.string.home_greeting_morning
-            state.hour < 18 -> R.string.home_greeting_day
-            else -> R.string.home_greeting_evening
-        },
-    )
     val dateText = remember(state.today) { state.today.format(AppDateFormats.current().longDate) }
 
     Column(
@@ -92,24 +86,24 @@ fun HomeScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column {
-                Text(
-                    text = greeting,
-                    style = FlowtimerTypography.bodySm,
-                    color = FlowtimerColors.TextSecondary,
-                )
-                Text(
-                    text = dateText,
-                    style = FlowtimerTypography.heading,
-                    color = FlowtimerColors.TextPrimary,
-                )
-            }
-            GlassSurface(
-                shape = FlowtimerRadius.pill,
-                surfaceAlpha = 0.5f,
+            // The date is the only header line left: the greeting was removed
+            // on 2026-10-19 (user decision), and a date is context, not a
+            // headline. The mono label carries it the Nothing way — quiet,
+            // small, one line — instead of a 24 sp title that competed with
+            // the hero card right below it.
+            Text(
+                text = dateText.uppercase(),
+                style = FlowtimerTypography.label,
+                color = FlowtimerColors.TextSecondary,
+            )
+            // The gear is a plain glyph. It used to sit on a glass disc, which
+            // was a second surface next to the cards below and read as a
+            // floating button instead of an icon.
+            Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(FlowtimerSize.touchTarget)
                     .clickable(onClick = onOpenSettings),
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_settings),
@@ -118,7 +112,7 @@ fun HomeScreen(
                     // that never reached strings.xml.
                     contentDescription = stringResource(R.string.settings_title),
                     tint = FlowtimerColors.TextPrimary,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(FlowtimerSize.iconMd),
                 )
             }
         }
@@ -132,7 +126,12 @@ fun HomeScreen(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatCard(
                 value = state.week.workouts.toString(),
-                label = stringResource(R.string.home_stat_workouts),
+                // "1 WORKOUTS" was wrong: the label is now a plural that
+                // agrees with the number above it.
+                label = pluralStringResource(
+                    R.plurals.home_stat_workouts,
+                    state.week.workouts,
+                ).uppercase(),
                 modifier = Modifier.weight(1f),
             )
             StatCard(

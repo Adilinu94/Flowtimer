@@ -209,7 +209,11 @@ private fun MuscleChips(muscles: List<String>, selected: String?, onSelect: (Str
                     .padding(horizontal = FlowtimerSpacing.md, vertical = FlowtimerSpacing.sm),
             ) {
                 Text(
-                    text = name.uppercase(),
+                    // The filter chips used to print the raw storage key
+                    // ("CHEST", "BACK"), while every exercise row right below
+                    // showed the German label. Same data, two languages on one
+                    // screen — the chips now go through the same label mapper.
+                    text = muscleLabel(name).uppercase(),
                     style = FlowtimerTypography.label,
                     color = if (isSelected) {
                         if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary
