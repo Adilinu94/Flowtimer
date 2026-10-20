@@ -69,7 +69,9 @@
     </plurals>
     <string name="settings_toggle_on">An</string>
     <string name="settings_toggle_off">Aus</string>
-    <string name="settings_sound_active">Aktiv: %1$s</string>
+        <string name="settings_sound_output_connected">Der Signalton läuft über deine Kopfhörer.</string>
+    <string name="settings_sound_output_no_headphones">Kein Ton: keine Kopfhörer verbunden. Der Lautsprecher bleibt stumm.</string>
+<string name="settings_sound_active">Aktiv: %1$s</string>
     <string name="settings_sound_default">Standardton</string>
     <string name="settings_sound_custom_active">Eigene Datei</string>
     <string name="settings_delete_scope">Betrifft: %1$s und %2$s. Das lässt sich nicht rückgängig machen.</string>

@@ -331,6 +331,26 @@ fun SettingsScreen(
                 modifier = Modifier.padding(top = FlowtimerSpacing.sm),
             )
 
+            // The chime never plays on the phone speaker, so "no headphones"
+            // means "no sound" — and the app used to say nothing about it.
+            // The user could not tell a broken chime from an intentional
+            // silence. This line closes that gap.
+            if (soundEnabled) {
+                val headphonesConnected by rememberHeadphoneConnected()
+                Text(
+                    text = stringResource(
+                        if (headphonesConnected) {
+                            R.string.settings_sound_output_connected
+                        } else {
+                            R.string.settings_sound_output_no_headphones
+                        },
+                    ),
+                    style = FlowtimerTypography.bodySm,
+                    color = FlowtimerColors.TextSecondary,
+                    modifier = Modifier.padding(top = FlowtimerSpacing.xs),
+                )
+            }
+
             // remember(soundVolume): without the key this read the DataStore
             // default once and then never caught up, so the thumb and the
             // label showed two different volumes.

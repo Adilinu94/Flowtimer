@@ -68,7 +68,14 @@ object RestFeedback {
         }
         if (soundUri.isNullOrEmpty()) return
         try {
-            val player = buildPlayer(context, soundUri, volume.coerceIn(0f, 1f))
+            val player = buildPlayer(
+                context,
+                soundUri,
+                volume.coerceIn(0f, 1f),
+                // Same sink the playback uses, so the pre-warmed player is
+                // pinned to the headset as well.
+                headphoneSink(context),
+            )
             player.prepare()
             synchronized(lock) {
                 if (preparedKey == null) {
@@ -197,10 +204,9 @@ object RestFeedback {
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
             .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .build(),
+                // Same attributes as the playback, so the focus request
+                // describes what actually comes out of the headset.
+                chimeAudioAttributes(),
             )
             .build()
         val granted = try {
@@ -273,9 +279,13 @@ object RestFeedback {
     private fun playSound(context: Context, soundUri: String?, volume: Float, onFinished: () -> Unit) {
         val clamped = volume.coerceIn(0f, 1f)
         if (!soundUri.isNullOrEmpty()) {
+            // The sink the chime is allowed to use. Passing it explicitly is
+            // what keeps the alarm usage off the phone speaker — see
+            // [buildPlayer].
+            val sink = headphoneSink(context)
             val prepared = takePreparedPlayer(soundUri, clamped)
             val player = prepared ?: try {
-                buildPlayer(context, soundUri, clamped).apply { prepare() }
+                buildPlayer(context, soundUri, clamped, sink).apply { prepare() }
             } catch (_: Exception) {
                 null
             }
@@ -312,21 +322,53 @@ object RestFeedback {
     }
 
     /**
-     * USAGE_MEDIA: Android routes media to the connected headphone/A2DP sink
-     * automatically, and the gates in [play]/[preview] guarantee we never play
-     * without one — so the phone speaker is never used. The old
-     * setPreferredDevice() call is gone: on some devices it silently picks the
-     * wrong sink (SCO before A2DP) or is ignored, and it is redundant here.
+     * The attributes the chime plays and requests focus with.
+     *
+     * API 28+ (P): USAGE_ALARM + CONTENT_TYPE_SONIFICATION — the chime is an
+     * alert, not media.
+     *
+     * - The alarm stream is **not** silenced by the ringer switch. On the
+     *   USAGE_MEDIA path a silent phone swallowed the whole BT output, so the
+     *   end of a rest passed by in silence — the exact failure a timer must
+     *   not have.
+     * - It follows the alarm volume, not the media volume, so the chime does
+     *   not disappear when the phone is on 5/15 for music.
+     *
+     * API 26/27 (O): `setPreferredDevice()` does not exist yet, and the alarm
+     * usage would route to the **phone speaker** — with a Bluetooth headset
+     * connected. That would break the gym-quietness rule, so the media usage
+     * stays there: the chime goes to the headset, and a silenced phone still
+     * swallows it. Two old Android versions, one trade-off, documented.
      */
-    private fun buildPlayer(context: Context, soundUri: String, volume: Float): MediaPlayer {
+    internal fun chimeAudioAttributes(): AudioAttributes =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+        } else {
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build()
+        }
+
+    private fun buildPlayer(
+        context: Context,
+        soundUri: String,
+        volume: Float,
+        sink: AudioDeviceInfo?,
+    ): MediaPlayer {
         return MediaPlayer().apply {
             setDataSource(context, soundUri.toUri())
-            setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .build(),
-            )
+            setAudioAttributes(chimeAudioAttributes())
+            // Only ever the headset — never the SCO call device, never the
+            // speaker. A null sink means "no headset": the gate in play()/
+            // preview() has already refused to play in that case.
+            // (API 28+ only — see [chimeAudioAttributes].)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                sink?.let { setPreferredDevice(it) }
+            }
             setVolume(volume, volume)
             setOnCompletionListener { it.release() }
         }
@@ -334,6 +376,10 @@ object RestFeedback {
 
     private fun playTone(volume: Float, onFinished: () -> Unit) {
         val tone = try {
+            // STREAM_MUSIC, not STREAM_ALARM: the ToneGenerator cannot be
+            // pinned to a device, and the alarm stream would land on the
+            // phone speaker. The tone is the fallback for a missing sound
+            // file, so the gym rule wins there.
             ToneGenerator(AudioManager.STREAM_MUSIC, (volume * 100).toInt().coerceIn(0, 100))
         } catch (_: Exception) {
             onFinished()

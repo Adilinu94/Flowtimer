@@ -74,7 +74,9 @@
     </plurals>
     <string name="settings_toggle_on">On</string>
     <string name="settings_toggle_off">Off</string>
-    <string name="settings_sound_active">Active: %1$s</string>
+        <string name="settings_sound_output_connected">The chime plays through your headphones.</string>
+    <string name="settings_sound_output_no_headphones">No sound: no headphones connected. The speaker stays silent.</string>
+<string name="settings_sound_active">Active: %1$s</string>
     <string name="settings_sound_default">Default tone</string>
     <string name="settings_sound_custom_active">Custom file</string>
     <string name="settings_delete_scope">Affects: %1$s and %2$s. This cannot be undone.</string>
