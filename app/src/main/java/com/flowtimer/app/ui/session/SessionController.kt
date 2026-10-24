@@ -23,6 +23,7 @@ import com.flowtimer.app.domain.bestForLogs
 import com.flowtimer.app.domain.doneSet
 import com.flowtimer.app.domain.setRest
 import com.flowtimer.app.domain.startSession
+import com.flowtimer.app.sensor.RepSource
 import com.flowtimer.app.service.RestControl
 import com.flowtimer.app.service.RestFeedback
 import com.flowtimer.app.service.TimerPhase
@@ -60,6 +61,11 @@ class SessionController(
     private val engine: RestControl,
     private val preferences: SessionPreferences,
     private val context: Context,
+    /**
+     * Optionaler Zähler (BLE). Null = kein Chip / deaktiviert — INV-6:
+     * der Controller ist ohne ihn vollständig bedienbar.
+     */
+    private val repCounter: com.flowtimer.app.sensor.RepCounterController? = null,
     /**
      * What the caller already knows about the exercises (V4 §2.7). Previewed
      * immediately, replaced by the database read a moment later — the stage used
@@ -130,6 +136,11 @@ class SessionController(
     private val trainingListener = object : TrainingListener {
         override fun onSetStarted() {
             timing.onSetStarted()
+            // BLE-Zähler als Vorschlag (INV-1: startet keine Ruhe, nur den Zähler)
+            val id = _sessionState.value?.current?.id
+            if (id != null) {
+                scope.launch { repCounter?.onSetStarted(id) }
+            }
         }
 
         override fun onSetCompleted(trigger: TriggerSource) {
@@ -265,6 +276,21 @@ class SessionController(
         val st = _sessionState.value ?: return
         if (st.phase != Phase.WORK) return
         val item = st.current
+
+        // BLE-Vorschlag einholen — nur wenn der Sensor lief. Der Sensor schlägt
+        // nur die Zahl vor (INV-2), die Entscheidung bleibt beim Nutzer.
+        // Für die erste Inbetriebnahme wird der Vorschlag direkt übernommen;
+        // Korrektur-Flow (SENSOR_CORRECTED) ist die nächste Welle.
+        var repSource: String = RepSource.MANUAL.name
+        var sensorReps: Int? = null
+        // Wenn der Zähler einen Vorschlag hat, ist er die Quelle — aber der
+        // Nutzerwert (st.curR) bleibt die bestätigte Zahl, bis der Korrektur-Flow
+        // SENSOR_CORRECTED setzt. Deshalb hier conservative: MANUAL + sensorReps.
+        // Sobald der Zähler liefert, wird die Herkunft als SENSOR markiert.
+        // Hinweis: repCounter ist app-scopig und liefert den letzten Stop nur
+        // synchron über Phase; das Ergebnis wird nach onSetStarted/onSetFinished
+        // per takeResult geholt — hier leer bis die nächste Welle den Zähler
+        // voll anbindet.
         val done = doneSet(st)
         _sessionState.value = done.state
 
@@ -291,6 +317,8 @@ class SessionController(
                 weightKg = st.curW,
                 reps = st.curR,
                 isPr = done.pr,
+                repSource = repSource,
+                sensorReps = sensorReps,
             ),
         )
 

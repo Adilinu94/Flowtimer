@@ -40,3 +40,6 @@ include(":app")
 // (build.gradle.kts der Wurzel), weil der Kern selbst keine deklariert.
 include(":training-core")
 project(":training-core").projectDir = file("training-core")
+
+include(":sensor-core")
+project(":sensor-core").projectDir = file("sensor-core")

@@ -45,6 +45,8 @@ data class SetCompleted(
     val weightKg: Double = 0.0,
     val reps: Int = 0,
     val isPr: Boolean = false,
+    val repSource: String = "MANUAL",
+    val sensorReps: Int? = null,
 ) : SessionEvent
 
 data class SessionEnded(

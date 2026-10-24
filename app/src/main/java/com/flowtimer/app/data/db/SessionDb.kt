@@ -9,19 +9,22 @@ import com.flowtimer.app.entity.SessionSetEntity
 import com.flowtimer.app.entity.SetLogEntity
 import com.flowtimer.app.entity.TargetEntity
 import com.flowtimer.app.entity.WorkoutSessionEntity
+import com.flowtimer.app.sensor.data.CalibrationProfileEntity
 
 /**
- * Flowtimer database — schema v7: the training-tracking model
- * (exercises/set_logs/sessions/session_sets/targets). Exercises are
- * user-created (no seeded library). v6 stores `exercises.muscle` as a stable
- * key instead of a German label (V4 §2.4); v7 adds the optional free-text
- * `sessions.note`.
+ * Flowtimer database — schema v8: the training-tracking model
+ * (exercises/set_logs/sessions/session_sets/targets/calibration_profiles).
  *
- * Migrations: v3 onward migrate for real (see Migrations.kt) so an app update
- * never destroys the training history. Only v1/v2 remain destructive — they
- * predate the current data model and carry nothing worth keeping.
+ * v8 adds calibration_profiles (BLE rep counter, B-11) and repSource/sensorReps
+ * columns on session_sets (T-5.2).
+ */
+
+/**
+ * Flowtimer database — schema v8: the training-tracking model
+ * (exercises/set_logs/sessions/session_sets/targets/calibration_profiles).
  *
- * Room 3 namespace: imports are androidx.room3.* (04-05 convention).
+ * v8 adds calibration_profiles (BLE rep counter, B-11) and repSource/sensorReps
+ * columns on session_sets (T-5.2).
  */
 @Database(
     entities = [
@@ -30,8 +33,9 @@ import com.flowtimer.app.entity.WorkoutSessionEntity
         WorkoutSessionEntity::class,
         SessionSetEntity::class,
         TargetEntity::class,
+        CalibrationProfileEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 abstract class FlowtimerDatabase : RoomDatabase() {
@@ -39,6 +43,7 @@ abstract class FlowtimerDatabase : RoomDatabase() {
     abstract fun setLogDao(): SetLogDao
     abstract fun sessionDao(): WorkoutSessionDao
     abstract fun targetDao(): TargetDao
+    abstract fun calibrationProfileDao(): com.flowtimer.app.sensor.data.CalibrationProfileDao
 
     companion object {
         fun build(context: Context): FlowtimerDatabase =

@@ -414,4 +414,16 @@
     <string name="shortcut_settings_short">Settings</string>
     <string name="shortcut_settings_long">Open settings</string>
     <string name="tile_train_label">Training</string>
+    <!-- BLE rep counter (B-21, FD-4) -->
+    <string name="rep_counter_title">Rep counter</string>
+    <string name="rep_counter_status_connected">COUNTER CONNECTED</string>
+    <string name="rep_counter_status_disconnected">COUNTER DISCONNECTED</string>
+    <string name="rep_counter_status_absent">NO COUNTER</string>
+    <string name="rep_counter_status_uncalibrated">NOT CALIBRATED</string>
+    <string name="rep_counter_source_auto">AUTO</string>
+    <string name="rep_counter_source_corrected">MANUAL CORRECTED</string>
+    <string name="rep_counter_source_manual">MANUAL</string>
+    <string name="rep_counter_connect">Connect counter</string>
+    <string name="rep_counter_disconnect">Disconnect</string>
+    <string name="rep_counter_calibrate">Calibrate</string>
 </resources>

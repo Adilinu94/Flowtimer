@@ -98,6 +98,8 @@ data class SessionSetEntity(
     val overtimeSeconds: Int = 0,
     val trigger: String = "MANUAL", // SENSOR | MANUAL
     val isPr: Boolean = false,
+    val repSource: String = "MANUAL", // MANUAL | SENSOR | SENSOR_CORRECTED | SENSOR_UNUSABLE (T-5.2)
+    val sensorReps: Int? = null,
 )
 
 /** Weight + reps goal for one exercise (no deadline — Bauplan #10). */

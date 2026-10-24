@@ -108,6 +108,7 @@ android {
 
 dependencies {
     implementation(project(":training-core"))
+    implementation(project(":sensor-core"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.compose.ui)

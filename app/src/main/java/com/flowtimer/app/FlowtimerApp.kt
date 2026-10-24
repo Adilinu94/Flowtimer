@@ -15,6 +15,12 @@ import com.flowtimer.app.data.db.FlowtimerDatabase
 import com.flowtimer.app.data.recording.SessionRecorder
 import com.flowtimer.app.data.recording.TrainingDataWiped
 import com.flowtimer.app.domain.SoundAnnouncement
+import com.flowtimer.app.sensor.AppSensorDispatchers
+import com.flowtimer.app.sensor.RepCounterController
+import com.flowtimer.app.sensor.ble.BleSensorProvider
+import com.flowtimer.app.sensor.ble.FakeSensorProvider
+import com.flowtimer.app.sensor.ble.SwitchingSensorProvider
+import com.flowtimer.app.sensor.data.RoomCalibrationProfileRepository
 import com.flowtimer.app.service.MotionDetector
 import com.flowtimer.app.service.RestFeedback
 import com.flowtimer.app.service.TimerEngine
@@ -31,6 +37,32 @@ class FlowtimerApp : Application() {
 
     /** Single Room instance for the whole process (05-02). */
     val database: FlowtimerDatabase by lazy { FlowtimerDatabase.build(this) }
+
+    /** Room repo for calibration profiles (B-11). */
+    val calibrationRepository: RoomCalibrationProfileRepository by lazy {
+        RoomCalibrationProfileRepository(database.calibrationProfileDao())
+    }
+
+    /** BLE provider wiring — SwitchingSensorProvider over BLE + Fake (B-9, INV-6). */
+    val sensorProvider: com.flowtimer.sensor.domain.SensorProvider by lazy {
+        val ble = BleSensorProvider(this, AppSensorDispatchers)
+        val fake = FakeSensorProvider()
+        SwitchingSensorProvider(ble, fake)
+    }
+
+    /** App-scoped rep counter — owns the ActiveSetController lifecycle (B-19, TF-4). */
+    val repCounterController: RepCounterController by lazy {
+        RepCounterController(
+            sensorProvider = sensorProvider,
+            profileFor = { exId, devId ->
+                (calibrationRepository.load(exId, devId) as? com.flowtimer.sensor.domain.SensorResult.Success)?.value
+            },
+            clock = object : com.flowtimer.sensor.domain.SensorClock {
+                override fun elapsedRealtimeMs(): Long = android.os.SystemClock.elapsedRealtime()
+                override fun epochMillis(): Long = System.currentTimeMillis()
+            },
+        )
+    }
 
     /** Single-writer session recorder (05-02, v2 model) — the only sessionEvents consumer. */
     val sessionRecorder: SessionRecorder by lazy {

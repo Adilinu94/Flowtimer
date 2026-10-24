@@ -92,8 +92,50 @@ val MIGRATION_6_7 = Migration(6, 7) { connection ->
     )
 }
 
+/**
+ * v7 -> v8: BLE rep counter (B-11, T-5.1/T-5.2). New table `calibration_profiles`
+ * plus two additive columns on `session_sets` (`repSource`, `sensorReps`).
+ * Both shapes are purely additive (new table, new columns with defaults).
+ */
+val MIGRATION_7_8 = Migration(7, 8) { connection ->
+    connection.execSQL(
+        """
+        CREATE TABLE IF NOT EXISTS `calibration_profiles` (
+            `rowId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `exerciseId` TEXT NOT NULL,
+            `deviceId` TEXT NOT NULL,
+            `revision` INTEGER NOT NULL,
+            `parentRevision` INTEGER,
+            `status` TEXT NOT NULL,
+            `validatedSetCount` INTEGER NOT NULL,
+            `schemaVersion` INTEGER NOT NULL,
+            `engineVersion` TEXT NOT NULL,
+            `signalKind` TEXT NOT NULL,
+            `rotationAxis` TEXT NOT NULL,
+            `gyroBias` TEXT NOT NULL,
+            `repTemplate` TEXT NOT NULL,
+            `expectedProminence` REAL NOT NULL,
+            `qualityScore` REAL NOT NULL,
+            `detectionThreshold` REAL NOT NULL,
+            `noiseFloor` REAL NOT NULL,
+            `expectedDurationMs` REAL NOT NULL,
+            `accelThreshold` REAL NOT NULL,
+            `templateThreshold` REAL NOT NULL,
+            `minQualityScore` REAL NOT NULL,
+            `dtwBand` INTEGER NOT NULL,
+            `updatedAtMs` INTEGER NOT NULL
+        )
+        """.trimIndent(),
+    )
+    connection.execSQL("CREATE INDEX IF NOT EXISTS `index_calibration_profiles_exerciseId` ON `calibration_profiles` (`exerciseId`)")
+    connection.execSQL("CREATE INDEX IF NOT EXISTS `index_calibration_profiles_deviceId` ON `calibration_profiles` (`deviceId`)")
+    connection.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_calibration_profiles_exerciseId_deviceId_revision` ON `calibration_profiles` (`exerciseId`, `deviceId`, `revision`)")
+    connection.execSQL("ALTER TABLE `session_sets` ADD COLUMN `repSource` TEXT NOT NULL DEFAULT 'MANUAL'")
+    connection.execSQL("ALTER TABLE `session_sets` ADD COLUMN `sensorReps` INTEGER")
+}
+
 /** SQL string literal escaping for the fixed, developer-authored labels above. */
 private fun escape(value: String): String = value.replace("'", "''")
 
 /** Every migration the database ships with, in ascending order. */
-val FLOWTIMER_MIGRATIONS = arrayOf(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+val FLOWTIMER_MIGRATIONS = arrayOf(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)

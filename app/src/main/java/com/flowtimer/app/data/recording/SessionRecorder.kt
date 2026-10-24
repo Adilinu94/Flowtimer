@@ -117,6 +117,8 @@ class SessionRecorder(
                         trigger = event.trigger.name,
                         isPr = event.isPr,
                         dateMs = event.timestamp,
+                        repSource = event.repSource,
+                        sensorReps = event.sensorReps,
                     ),
                 )
                 if (event.exerciseId.isNotBlank()) {

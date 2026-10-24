@@ -409,4 +409,16 @@
     <string name="shortcut_settings_short">Einstellungen</string>
     <string name="shortcut_settings_long">Einstellungen öffnen</string>
     <string name="tile_train_label">Training</string>
+    <!-- BLE-Wiederholungszähler -->
+    <string name="rep_counter_title">Wiederholungszähler</string>
+    <string name="rep_counter_status_connected">ZÄHLER VERBUNDEN</string>
+    <string name="rep_counter_status_disconnected">ZÄHLER GETRENNT</string>
+    <string name="rep_counter_status_absent">KEIN ZÄHLER</string>
+    <string name="rep_counter_status_uncalibrated">NICHT KALIBRIERT</string>
+    <string name="rep_counter_source_auto">AUTO</string>
+    <string name="rep_counter_source_corrected">MANUELL KORRIGIERT</string>
+    <string name="rep_counter_source_manual">MANUELL</string>
+    <string name="rep_counter_connect">Zähler verbinden</string>
+    <string name="rep_counter_disconnect">Trennen</string>
+    <string name="rep_counter_calibrate">Kalibrieren</string>
 </resources>
