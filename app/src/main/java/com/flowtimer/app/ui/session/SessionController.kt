@@ -23,7 +23,10 @@ import com.flowtimer.app.domain.bestForLogs
 import com.flowtimer.app.domain.doneSet
 import com.flowtimer.app.domain.setRest
 import com.flowtimer.app.domain.startSession
-import com.flowtimer.app.sensor.RepSource
+import com.flowtimer.app.sensor.*
+import com.flowtimer.sensor.domain.SetAbortReason
+import kotlinx.coroutines.Job
+import java.util.UUID
 import com.flowtimer.app.service.RestControl
 import com.flowtimer.app.service.RestFeedback
 import com.flowtimer.app.service.TimerPhase
@@ -65,7 +68,7 @@ class SessionController(
      * Optionaler Zähler (BLE). Null = kein Chip / deaktiviert — INV-6:
      * der Controller ist ohne ihn vollständig bedienbar.
      */
-    private val repCounter: com.flowtimer.app.sensor.RepCounterController? = null,
+    private val repCounter: RepCounterCommands? = null,
     /**
      * What the caller already knows about the exercises (V4 §2.7). Previewed
      * immediately, replaced by the database read a moment later — the stage used
@@ -132,21 +135,37 @@ class SessionController(
     )
     private var restPerExercise: Map<String, Int> = emptyMap()
     private var finished = false
+    private val sessionToken = UUID.randomUUID().toString()
+    private var setToken = UUID.randomUUID().toString()
+    private val sourceTracker = RepSourceTracker()
+    private var counterStart: Job? = null
+    private var pendingTraceExpiry: Job? = null
+    private var counterEngaged = false
+    private var pendingState: SessionState? = null
+    private val _pendingProposal = MutableStateFlow<PendingRepProposal?>(null)
+    val pendingProposal = _pendingProposal.asStateFlow()
+    private val _closeNeedsConfirmation = MutableStateFlow(false)
+    val closeNeedsConfirmation = _closeNeedsConfirmation.asStateFlow()
+    val repCounterView: RepCounterView get() = repCounter ?: engine.repCounterView
+
+    private fun setKey() = CounterSetKey(sessionToken, setToken, _sessionState.value!!.current.id)
 
     private val trainingListener = object : TrainingListener {
         override fun onSetStarted() {
+            if (_pendingProposal.value != null || _sessionState.value?.phase != Phase.WORK) return
+            if (counterEngaged || counterStart?.isActive == true) return
             timing.onSetStarted()
-            // BLE-Zähler als Vorschlag (INV-1: startet keine Ruhe, nur den Zähler)
-            val id = _sessionState.value?.current?.id
-            if (id != null) {
-                scope.launch { repCounter?.onSetStarted(id) }
-            }
+            startCounter()
         }
 
         override fun onSetCompleted(trigger: TriggerSource) {
             // Sensor pick-up only logs when Auto-Modus is on; the manual
             // button path is unconditional (it is the explicit user action).
-            if (trigger == TriggerSource.SENSOR && !_autoMode.value) return
+            if (trigger == TriggerSource.SENSOR && !_autoMode.value) {
+                val key = _sessionState.value?.let { setKey() } ?: return
+                scope.launch { repCounter?.finish(key) }
+                return
+            }
             logSet(trigger)
         }
 
@@ -168,6 +187,11 @@ class SessionController(
          * shows it too.
          */
         override fun onPendingValuesChanged(weightKg: Double?, reps: Int?) {
+            if (_pendingProposal.value != null) {
+                if (reps != null) editPendingReps(reps)
+                return
+            }
+            if (reps != null) sourceTracker.noteUserEdit()
             update { st ->
                 var next = st
                 if (weightKg != null) next = next.copy(curW = round(weightKg * 100) / 100.0)
@@ -212,7 +236,7 @@ class SessionController(
                 if (st != null && st.phase == Phase.REST &&
                     previous == TimerPhase.Running && s.phase == TimerPhase.Overtime
                 ) {
-                    advanceToNext(st)
+                    if (_pendingProposal.value != null) deferAdvance() else advanceToNext(st)
                 }
                 previous = s.phase
             }
@@ -266,6 +290,7 @@ class SessionController(
                 presetSeconds = engine.state.value.selectedPreset,
                 name = sessionName,
                 monotonicMs = SystemClock.elapsedRealtime(),
+                sessionToken = sessionToken,
             ),
         )
         engine.startSession()
@@ -274,29 +299,51 @@ class SessionController(
     /** Log the current set (manual button or auto sensor pick-up). */
     private fun logSet(trigger: TriggerSource) {
         val st = _sessionState.value ?: return
-        if (st.phase != Phase.WORK) return
+        if (st.phase != Phase.WORK || _pendingProposal.value != null || finished) return
         val item = st.current
-
-        // BLE-Vorschlag einholen — nur wenn der Sensor lief. Der Sensor schlägt
-        // nur die Zahl vor (INV-2), die Entscheidung bleibt beim Nutzer.
-        // Für die erste Inbetriebnahme wird der Vorschlag direkt übernommen;
-        // Korrektur-Flow (SENSOR_CORRECTED) ist die nächste Welle.
-        var repSource: String = RepSource.MANUAL.name
-        var sensorReps: Int? = null
-        // Wenn der Zähler einen Vorschlag hat, ist er die Quelle — aber der
-        // Nutzerwert (st.curR) bleibt die bestätigte Zahl, bis der Korrektur-Flow
-        // SENSOR_CORRECTED setzt. Deshalb hier conservative: MANUAL + sensorReps.
-        // Sobald der Zähler liefert, wird die Herkunft als SENSOR markiert.
-        // Hinweis: repCounter ist app-scopig und liefert den letzten Stop nur
-        // synchron über Phase; das Ergebnis wird nach onSetStarted/onSetFinished
-        // per takeResult geholt — hier leer bis die nächste Welle den Zähler
-        // voll anbindet.
+        val key = setKey()
+        val snapshot = timing.snapshot(fromSensor = trigger == TriggerSource.SENSOR)
+        val engaged = counterEngaged || counterStart?.isActive == true ||
+            repCounter?.lastResult?.value?.key?.set == key
+        if (engaged) {
+            val finalSet = st.setNum >= item.sets && st.idx == st.items.lastIndex
+            pendingState = st
+            _pendingProposal.value = PendingRepProposal(key, item.name, st.curW, st.curR, st.curR,
+                snapshot, trigger, System.currentTimeMillis(), finalSet,
+                userEdited = sourceTracker.edited,
+                origin = if (sourceTracker.edited) RepConfirmationOrigin.MANUAL_ENTRY else RepConfirmationOrigin.PLANNED_FALLBACK)
+            // Display-only phase. No doneSet/log/PR/volume until explicit confirmation.
+            _sessionState.value = st.copy(phase = if (finalSet) Phase.DONE else Phase.REST)
+            timing.onSetLogged()
+            if (finalSet) engine.stop() else {
+                rememberRest(item.id, st.restTotal)
+                timing.onRestStarted(st.restTotal)
+                engine.startRest(st.restTotal, item.name)
+            }
+            scope.launch {
+                val result = repCounter?.finish(key)?.takeIf { it.key.set == key }
+                counterStart?.join()
+                val pending = _pendingProposal.value?.takeIf { it.set == key } ?: return@launch
+                _pendingProposal.value = pending.copy(result = result, ready = true)
+                pendingTraceExpiry?.cancel()
+                pendingTraceExpiry = scope.launch {
+                    kotlinx.coroutines.delay(RepCounterController.RESULT_RETENTION_MS)
+                    val current = _pendingProposal.value?.takeIf { it.set == key } ?: return@launch
+                    _pendingProposal.value = current.copy(result = current.result?.copy(trace = null))
+                }
+                if (!counterEngaged && result == null) {
+                    // A delayed lookup found no counter. Preserve the existing
+                    // manual path without an impossible sensor confirmation gate.
+                    commitPending(_pendingProposal.value!!, engaged = false)
+                }
+            }
+            return
+        }
         val done = doneSet(st)
         _sessionState.value = done.state
 
         // One snapshot for both numbers — see RestTiming for the convention.
         // Paused time is already excluded from restActualSeconds (V4 §2.2).
-        val snapshot = timing.snapshot(fromSensor = trigger == TriggerSource.SENSOR)
 
         // Haptic punctuation: manual logging gets the single confirm tick; a
         // sensor pick-up already fired the distinctive double-tick in the
@@ -317,8 +364,9 @@ class SessionController(
                 weightKg = st.curW,
                 reps = st.curR,
                 isPr = done.pr,
-                repSource = repSource,
-                sensorReps = sensorReps,
+                repSource = RepSource.MANUAL.name,
+                setToken = key.setToken,
+                sessionToken = sessionToken,
             ),
         )
 
@@ -340,7 +388,7 @@ class SessionController(
     private fun doSkipRest() {
         val st = _sessionState.value ?: return
         if (st.phase != Phase.REST) return
-        advanceToNext(st)
+        if (_pendingProposal.value != null) deferAdvance() else advanceToNext(st)
     }
 
     /** Rest finished (countdown → overtime) or skipped: enter the next WORK. */
@@ -348,6 +396,10 @@ class SessionController(
         val next = advanceFromRest(st)
         val withRest = next.copy(restTotal = restPerExercise[next.current.id] ?: next.restTotal)
         _sessionState.value = withRest
+        setToken = UUID.randomUUID().toString()
+        sourceTracker.reset()
+        counterEngaged = false
+        counterStart = null
         engine.stop() // no countdown while working
     }
 
@@ -362,19 +414,122 @@ class SessionController(
     /** Skip the current rest from the UI. */
     fun skipRest() = doSkipRest()
 
-    fun adjustWeight(dir: Int) = update { adjustW(it, dir) }
+    fun adjustWeight(dir: Int) {
+        if (_pendingProposal.value != null) return
+        update { adjustW(it, dir) }
+    }
 
-    fun adjustReps(dir: Int) = update { adjustR(it, dir) }
+    fun adjustReps(dir: Int) {
+        if (_pendingProposal.value != null) { editPendingReps(_pendingProposal.value!!.confirmedReps + dir); return }
+        sourceTracker.noteUserEdit()
+        update { adjustR(it, dir) }
+    }
 
     /** Add another set to the current exercise after the session finished. */
-    fun addSet() = update { addSet(it) }
+    fun addSet() {
+        if (_pendingProposal.value != null) return
+        setToken = UUID.randomUUID().toString()
+        sourceTracker.reset()
+        counterEngaged = false
+        counterStart = null
+        update { addSet(it) }
+    }
 
-    fun setWeight(kg: Double) = update { it.copy(curW = round(kg * 100) / 100.0) }
+    fun setWeight(kg: Double) {
+        if (_pendingProposal.value != null) return // weight belongs to the physical boundary
+        update { it.copy(curW = round(kg * 100) / 100.0) }
+    }
 
-    fun setReps(reps: Int) = update { it.copy(curR = reps.coerceAtLeast(1)) }
+    fun setReps(reps: Int) {
+        if (_pendingProposal.value != null) { editPendingReps(reps); return }
+        sourceTracker.noteUserEdit()
+        update { it.copy(curR = reps.coerceAtLeast(1)) }
+    }
+
+    fun startCounter() {
+        if (_pendingProposal.value != null || _sessionState.value?.phase != Phase.WORK ||
+            counterStart?.isActive == true || (counterEngaged && repCounter?.phase?.value != RepCounterPhase.STOPPED)) return
+        val key = setKey()
+        counterStart = scope.launch {
+            val started = repCounter?.start(key) == true
+            counterEngaged = counterEngaged || started
+        }
+    }
+
+    fun stopCounter() {
+        val key = _sessionState.value?.let { setKey() } ?: return
+        scope.launch { repCounter?.stopCounting(key) }
+    }
+
+    private fun deferAdvance() {
+        _pendingProposal.value = _pendingProposal.value?.copy(advanceDeferred = true)
+    }
+
+    fun editPendingReps(reps: Int, setToken: String? = _pendingProposal.value?.set?.setToken) {
+        val p = _pendingProposal.value?.takeIf { it.set.setToken == setToken } ?: return
+        _pendingProposal.value = p.copy(confirmedReps = reps.coerceAtLeast(1),
+            origin = RepConfirmationOrigin.MANUAL_ENTRY, userEdited = true)
+    }
+
+    /** Selection is explicit; merely receiving a result never overwrites typed reps. */
+    fun choosePending(origin: RepConfirmationOrigin, setToken: String? = _pendingProposal.value?.set?.setToken): Boolean {
+        val p = _pendingProposal.value?.takeIf { it.set.setToken == setToken } ?: return false
+        if (!p.ready) return false
+        val count = when (origin) {
+            RepConfirmationOrigin.MANUAL_ENTRY -> if (p.userEdited) p.confirmedReps else return false
+            RepConfirmationOrigin.PLANNED_FALLBACK -> p.plannedReps
+            RepConfirmationOrigin.LIVE_ACCEPTED -> p.result?.takeIf { it.usable }?.countedReps ?: return false
+            RepConfirmationOrigin.RECOUNT_ACCEPTED -> p.result?.takeIf { it.usable }?.recount
+                ?.takeIf { it.isSuggestion && it.count > 0 }?.count ?: return false
+        }
+        _pendingProposal.value = p.copy(confirmedReps = count, origin = origin,
+            userEdited = origin == RepConfirmationOrigin.MANUAL_ENTRY)
+        return true
+    }
+
+    /** Keyed idempotent save API for group 3C. Only this owner emits training truth. */
+    fun confirmPending(setToken: String): Boolean {
+        val p = _pendingProposal.value?.takeIf { it.set.setToken == setToken && it.ready } ?: return false
+        return commitPending(p, engaged = true)
+    }
+
+    private fun commitPending(p: PendingRepProposal, engaged: Boolean): Boolean {
+        val st = pendingState ?: return false
+        val done = doneSet(st.copy(curR = p.confirmedReps, curW = p.weightKg))
+        val source = sourceTracker.source(engaged, p.origin)
+        _pendingProposal.value = null
+        pendingTraceExpiry?.cancel()
+        _closeNeedsConfirmation.value = false
+        pendingState = null
+        _sessionState.value = done.state
+        val result = p.result
+        engine.emitTrainingEvent(SetCompleted(p.completedAt, done.state.completedSets,
+            p.timing.setStartedAt, p.timing.restTargetSeconds, p.timing.restActualSeconds,
+            p.timing.overtimeSeconds, p.trigger, p.set.exerciseId, p.exerciseName, p.weightKg,
+            p.confirmedReps, done.pr, source.name, result?.countedReps, p.set.setToken,
+            if (engaged) ConfirmedSetLearning(p.set, p.confirmedReps, source, p.origin,
+                independentlyConfirmed = p.userEdited && p.origin == RepConfirmationOrigin.MANUAL_ENTRY, result = result) else null,
+            sessionToken = sessionToken))
+        result?.let { repCounter?.consume(it.key) }
+        counterEngaged = false
+        if (p.trigger == TriggerSource.MANUAL) RestFeedback.tick(context)
+        if (p.advanceDeferred && !p.finalSet) advanceToNext(done.state)
+        publishToEngine()
+        return true
+    }
+
+    fun discardPending() {
+        pendingTraceExpiry?.cancel()
+        _closeNeedsConfirmation.value = false
+        _pendingProposal.value?.result?.let { repCounter?.consume(it.key) }
+        _pendingProposal.value = null
+        pendingState = null
+        _sessionState.value?.let { repCounter?.abortSet(setKey(), SetAbortReason.CLEARED) }
+    }
 
     /** Change the rest duration while resting (restarts the countdown). */
     fun selectRest(seconds: Int) {
+        if (_pendingProposal.value != null) return
         val st = _sessionState.value ?: return
         val updated = setRest(st, seconds)
         if (updated.phase != Phase.REST) return
@@ -390,6 +545,7 @@ class SessionController(
      * one-off correction, not a new preference.
      */
     fun nudgeRest(deltaSeconds: Int) {
+        if (_pendingProposal.value != null) return
         val st = _sessionState.value ?: return
         if (st.phase != Phase.REST) return
         val remaining = engine.state.value.remainingSeconds
@@ -409,6 +565,7 @@ class SessionController(
      * the frozen stretch can never be billed as rest when the set is logged.
      */
     fun pauseRest() {
+        if (_pendingProposal.value != null) return
         val st = _sessionState.value ?: return
         if (st.phase != Phase.REST) return
         if (engine.state.value.phase != TimerPhase.Running) return
@@ -418,6 +575,7 @@ class SessionController(
 
     /** Continue a frozen countdown. */
     fun resumeRest() {
+        if (_pendingProposal.value != null) return
         val st = _sessionState.value ?: return
         if (st.phase != Phase.REST) return
         if (engine.state.value.phase != TimerPhase.Paused) return
@@ -426,8 +584,9 @@ class SessionController(
     }
 
     /** Finalize the session (the "Fertig" button on the summary). */
-    fun finish() {
-        if (finished) return
+    fun finish(): Boolean {
+        if (_pendingProposal.value != null) { _closeNeedsConfirmation.value = true; return false }
+        if (finished) return true
         finished = true
         RestFeedback.tick(context)
         engine.emitTrainingEvent(
@@ -438,6 +597,8 @@ class SessionController(
         )
         engine.endSession()
         detachListener()
+        _sessionState.value?.let { repCounter?.abortSet(setKey(), SetAbortReason.EXERCISE_FINISHED) }
+        return true
     }
 
     /**
@@ -460,6 +621,7 @@ class SessionController(
      * the rest-end observer stops.
      */
     fun dispose() {
+        discardPending() // teardown cannot show a dialog; committed sets still finalize
         finish()
         detachListener()
         scope.cancel()

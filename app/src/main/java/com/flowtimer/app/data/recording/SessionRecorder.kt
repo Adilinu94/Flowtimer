@@ -9,6 +9,11 @@ import com.flowtimer.app.entity.SessionSetEntity
 import com.flowtimer.app.entity.SetLogEntity
 import com.flowtimer.app.entity.WorkoutSessionEntity
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import com.flowtimer.app.sensor.ConfirmedSetLearningSink
+import com.flowtimer.app.sensor.NoConfirmedSetLearning
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
@@ -34,14 +39,18 @@ import java.util.UUID
 class SessionRecorder(
     private val db: FlowtimerDatabase,
     private val isDebugBuild: Boolean,
+    private val learningSink: ConfirmedSetLearningSink = NoConfirmedSetLearning,
+    parentScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) {
     private val dao = db.sessionDao()
     private val logDao = db.setLogDao()
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(parentScope.coroutineContext + SupervisorJob(parentScope.coroutineContext[Job]))
     private val events = Channel<SessionEvent>(Channel.UNLIMITED)
 
     private var currentSessionId: String? = null
+    private var currentSessionToken: String? = null
+    private val committedTokens = LinkedHashSet<String>()
 
     // Monotonic start of the open session: only the durationSec delta uses it,
     // the persisted timestamps stay wall clock (P-5-5).
@@ -57,8 +66,10 @@ class SessionRecorder(
             for (event in events) {
                 try {
                     handle(event)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (t: Throwable) {
-                    Log.w(TAG, "recording failed for $event", t)
+                    Log.w(TAG, "recording failed for ${event::class.simpleName}", t)
                 }
             }
         }
@@ -67,6 +78,8 @@ class SessionRecorder(
     fun onEvent(event: SessionEvent) {
         events.trySend(event)
     }
+
+    fun close() { events.close(); scope.cancel() }
 
     /**
      * Production recovery: finalize sessions left open (endedAt IS NULL)
@@ -98,39 +111,73 @@ class SessionRecorder(
                     ),
                 )
                 currentSessionId = id
+                currentSessionToken = event.sessionToken
+                committedTokens.clear()
                 sessionStartedElapsedMs = event.monotonicMs
             }
 
             is SetCompleted -> {
                 val sessionId = currentSessionId ?: return
-                dao.insertSet(
-                    SessionSetEntity(
-                        sessionId = sessionId,
-                        exerciseId = event.exerciseId,
-                        name = event.exerciseName,
-                        setIndex = event.setIndex,
-                        weightKg = event.weightKg,
-                        reps = event.reps,
-                        restTargetSeconds = event.restTargetSeconds,
-                        restActualSeconds = event.restActualSeconds,
-                        overtimeSeconds = event.overtimeSeconds,
-                        trigger = event.trigger.name,
-                        isPr = event.isPr,
-                        dateMs = event.timestamp,
-                        repSource = event.repSource,
-                        sensorReps = event.sensorReps,
-                    ),
-                )
-                if (event.exerciseId.isNotBlank()) {
-                    logDao.insert(
-                        SetLogEntity(
-                            exerciseId = event.exerciseId,
-                            weightKg = event.weightKg,
-                            reps = event.reps,
-                            dateMs = event.timestamp,
-                            isPr = event.isPr,
-                        ),
-                    )
+                if (event.sessionToken != null && event.sessionToken != currentSessionToken) return
+                if (event.setToken != null && event.setToken in committedTokens) return
+                // Single writer + serialized Room write transaction: duplicate delivery
+                // cannot half-write or append a second set/log. setIndex is session-global.
+                val committed = db.withWriteTransaction {
+                    if (dao.setsFor(sessionId).any { it.setIndex == event.setIndex }) {
+                        false
+                    } else {
+                        dao.insertSet(
+                            SessionSetEntity(
+                                sessionId = sessionId,
+                                exerciseId = event.exerciseId,
+                                name = event.exerciseName,
+                                setIndex = event.setIndex,
+                                weightKg = event.weightKg,
+                                reps = event.reps,
+                                restTargetSeconds = event.restTargetSeconds,
+                                restActualSeconds = event.restActualSeconds,
+                                overtimeSeconds = event.overtimeSeconds,
+                                trigger = event.trigger.name,
+                                isPr = event.isPr,
+                                dateMs = event.timestamp,
+                                repSource = event.repSource,
+                                sensorReps = event.sensorReps,
+                            ),
+                        )
+                        if (event.exerciseId.isNotBlank()) {
+                            logDao.insert(
+                                SetLogEntity(
+                                    exerciseId = event.exerciseId,
+                                    weightKg = event.weightKg,
+                                    reps = event.reps,
+                                    dateMs = event.timestamp,
+                                    isPr = event.isPr,
+                                ),
+                            )
+                        }
+                        true
+                    }
+                }
+                if (committed) {
+                    event.setToken?.let { token ->
+                        committedTokens += token
+                        if (committedTokens.size > 256) committedTokens.remove(committedTokens.first())
+                    }
+                }
+                if (committed) event.learning?.let { learning ->
+                    // Cross-check payload identity before passing any trace onward.
+                    if (learning.set.setToken != event.setToken || learning.set.exerciseId != event.exerciseId ||
+                        learning.confirmedReps != event.reps || learning.source.name != event.repSource ||
+                        (event.sessionToken != null && learning.set.sessionToken != event.sessionToken)) return@let
+                    if (!learning.eligibleForLearning) return@let
+                    try {
+                        learningSink.onCommitted(learning)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        // The record is already committed. Never retry/undo it for learning.
+                        Log.w(TAG, "post-commit learning failed", e)
+                    }
                 }
             }
 
@@ -138,6 +185,8 @@ class SessionRecorder(
                 val sessionId = currentSessionId
                 val startedElapsed = sessionStartedElapsedMs
                 currentSessionId = null
+                currentSessionToken = null
+                committedTokens.clear()
                 sessionStartedElapsedMs = null
                 if (sessionId != null) {
                     // Prefer the monotonic delta; fall back to wall clock when
@@ -162,6 +211,8 @@ class SessionRecorder(
                 // an exercise/session that no longer exists and the FK failure
                 // is silently swallowed in the loop's catch.
                 currentSessionId = null
+                currentSessionToken = null
+                committedTokens.clear()
                 sessionStartedElapsedMs = null
                 _lastEndedSessionId.value = null
                 db.clearAllTables()

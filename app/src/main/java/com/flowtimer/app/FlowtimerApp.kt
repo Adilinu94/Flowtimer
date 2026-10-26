@@ -33,7 +33,9 @@ import kotlinx.coroutines.launch
 
 class FlowtimerApp : Application() {
     val timerPreferences: TimerPreferences by lazy { TimerPreferences(this) }
-    val timerEngine: TimerEngine by lazy { TimerEngine(this) }
+    val timerEngine: TimerEngine by lazy {
+        TimerEngine(this).also { it.repCounterView = repCounterController }
+    }
 
     /** Single Room instance for the whole process (05-02). */
     val database: FlowtimerDatabase by lazy { FlowtimerDatabase.build(this) }
@@ -61,6 +63,9 @@ class FlowtimerApp : Application() {
                 override fun elapsedRealtimeMs(): Long = android.os.SystemClock.elapsedRealtime()
                 override fun epochMillis(): Long = System.currentTimeMillis()
             },
+            scope = appScope,
+            workerDispatcher = Dispatchers.Default,
+            profiles = calibrationRepository::observeActive,
         )
     }
 

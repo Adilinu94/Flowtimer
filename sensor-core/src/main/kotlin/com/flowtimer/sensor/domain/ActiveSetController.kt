@@ -234,14 +234,18 @@ class ActiveSetController(
             bufferedSamples.clear()
             bufferedRepEvents.clear()
         }
-        _phase.value = ActiveSetPhase.COUNTDOWN
+        _phase.value = if (countdownSeconds == 0) ActiveSetPhase.COUNTING else ActiveSetPhase.COUNTDOWN
         _countdownRemaining.value = countdownSeconds
 
         val activeEngine = engine
         eventJob =
             scope.launch {
                 activeEngine?.repEvents?.collect { event ->
-                    synchronized(bufferLock) { bufferedRepEvents.add(event) }
+                    synchronized(bufferLock) {
+                        if (engine === activeEngine && bufferedRepEvents.size < MAX_BUFFERED_EVENTS) {
+                            bufferedRepEvents.add(event)
+                        }
+                    }
                     // C14 (T-14): die UI speist ihren Peak-Blitz aus dem
                     // echten Rep-Event statt aus einer Flanken-Heuristik.
                     _repEvents.tryEmit(event)
@@ -296,6 +300,11 @@ class ActiveSetController(
             synchronized(bufferLock) {
                 if (_phase.value != ActiveSetPhase.COUNTING) return
                 val current = engine ?: return
+                if (bufferedSamples.size >= MAX_BUFFERED_SAMPLES ||
+                    clock.elapsedRealtimeMs() - startedAtMs >= MAX_SET_DURATION_MS) {
+                    abort(SetAbortReason.CLEARED)
+                    return
+                }
                 bufferedSamples.add(sample)
                 current
             }
@@ -308,7 +317,11 @@ class ActiveSetController(
             sample.ay,
             sample.az,
         )
-        _countedReps.value = activeEngine.repCount.value
+        synchronized(bufferLock) {
+            if (engine === activeEngine && _phase.value == ActiveSetPhase.COUNTING) {
+                _countedReps.value = activeEngine.repCount.value
+            }
+        }
     }
 
     /**
@@ -432,10 +445,11 @@ class ActiveSetController(
      * weiterhin nicht noetig und die onCleared-Tauglichkeit bleibt.
      */
     fun abort(reason: SetAbortReason) {
+        // Observers of IDLE must see the reason, even on another dispatcher.
+        lastAbortReason = reason
         _phase.value = ActiveSetPhase.IDLE
         engine = null
         cancelJobs()
-        lastAbortReason = reason
         streamProvenGood = false
         _countdownRemaining.value = 0
         _countedReps.value = 0
@@ -553,6 +567,9 @@ class ActiveSetController(
 
     companion object {
         const val DEFAULT_COUNTDOWN_SECONDS = 3
+        const val MAX_BUFFERED_SAMPLES = 30_000
+        const val MAX_BUFFERED_EVENTS = 2_000
+        const val MAX_SET_DURATION_MS = 10 * 60 * 1_000L
 
         /** Plausibler Bereich fuer die gemessene Rate, die als Recount-Raster dient. */
         private const val MIN_RECOUNT_RATE_HZ = 20.0

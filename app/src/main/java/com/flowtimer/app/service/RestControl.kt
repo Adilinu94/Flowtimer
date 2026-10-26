@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.StateFlow
  * possible; the engine is the only production implementation.
  */
 interface RestControl {
+    val repCounterView: com.flowtimer.app.sensor.RepCounterView
+        get() = com.flowtimer.app.sensor.NoRepCounterView
 
     /** Countdown / motion state, surfaced to the UI unchanged. */
     val state: StateFlow<TimerState>

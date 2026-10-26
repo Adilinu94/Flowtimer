@@ -41,6 +41,7 @@ class SessionViewModel(
     // holding an activity context here would leak it. SessionController only
     // ever needs it for system services (RestFeedback), i.e. the app context.
     private val application: Application,
+    private val repCounter: com.flowtimer.app.sensor.RepCounterCommands? = null,
 ) : ViewModel() {
 
     private val _controller = MutableStateFlow<SessionController?>(null)
@@ -73,6 +74,7 @@ class SessionViewModel(
             preferences = preferences,
             context = application,
             previewItems = preview,
+            repCounter = repCounter,
         )
     }
 
@@ -83,8 +85,15 @@ class SessionViewModel(
      */
     fun end() {
         val running = _controller.value ?: return
+        if (!running.finish()) return
         _controller.value = null
         running.dispose()
+    }
+
+    /** Explicit discard choice for the pending-close dialog in group 3C. */
+    fun discardPendingAndEnd() {
+        _controller.value?.discardPending()
+        end()
     }
 
     /**

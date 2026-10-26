@@ -10,6 +10,7 @@ import com.flowtimer.sensor.domain.SensorFailure
 import com.flowtimer.sensor.domain.SensorResult
 import com.flowtimer.sensor.domain.calibration.ProfileLearningPolicy
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.map
 
 /**
  * Room-basierte Implementierung des [CalibrationProfileRepository] (B-11).
@@ -20,6 +21,8 @@ import kotlinx.coroutines.CancellationException
 class RoomCalibrationProfileRepository(
     private val dao: CalibrationProfileDao,
 ) : CalibrationProfileRepository {
+    fun observeActive(exerciseId: String, deviceId: String) =
+        dao.observeActive(exerciseId, deviceId).map { it?.toDomain() }
 
     override suspend fun load(exerciseId: String, deviceId: String): SensorResult<CalibrationProfile?> =
         try {

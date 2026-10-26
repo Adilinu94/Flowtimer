@@ -106,7 +106,7 @@ fun AppRoot(
     // here either.
     val app = LocalContext.current.applicationContext as FlowtimerApp
     val sessionViewModel: SessionViewModel = viewModel {
-        SessionViewModel(app.database, app.timerEngine, app.timerPreferences, app)
+        SessionViewModel(app.database, app.timerEngine, app.timerPreferences, app, app.repCounterController)
     }
     val session by sessionViewModel.controller.collectAsStateWithLifecycle()
 

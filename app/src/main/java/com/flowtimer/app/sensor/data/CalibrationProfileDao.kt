@@ -9,6 +9,9 @@ import androidx.room3.Update
 @Dao
 interface CalibrationProfileDao {
     @Query("SELECT * FROM calibration_profiles WHERE exerciseId = :exerciseId AND deviceId = :deviceId AND status = 'ACTIVE' LIMIT 1")
+    fun observeActive(exerciseId: String, deviceId: String): kotlinx.coroutines.flow.Flow<CalibrationProfileEntity?>
+
+    @Query("SELECT * FROM calibration_profiles WHERE exerciseId = :exerciseId AND deviceId = :deviceId AND status = 'ACTIVE' LIMIT 1")
     suspend fun activeFor(exerciseId: String, deviceId: String): CalibrationProfileEntity?
 
     @Query("SELECT * FROM calibration_profiles WHERE exerciseId = :exerciseId AND deviceId = :deviceId ORDER BY revision DESC")

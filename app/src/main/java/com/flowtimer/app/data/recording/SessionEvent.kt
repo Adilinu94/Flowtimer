@@ -23,6 +23,7 @@ data class SessionStarted(
     val name: String = FREE_TRAINING,
     /** SystemClock.elapsedRealtime() at start — delta source only, not persisted. */
     val monotonicMs: Long? = null,
+    val sessionToken: String? = null,
 ) : SessionEvent
 
 /**
@@ -47,6 +48,10 @@ data class SetCompleted(
     val isPr: Boolean = false,
     val repSource: String = "MANUAL",
     val sensorReps: Int? = null,
+    /** Stable phone-owned set identity; never allocated by BLE callbacks. */
+    val setToken: String? = null,
+    val learning: com.flowtimer.app.sensor.ConfirmedSetLearning? = null,
+    val sessionToken: String? = null,
 ) : SessionEvent
 
 data class SessionEnded(

@@ -33,6 +33,8 @@ import kotlinx.coroutines.launch
 import kotlin.math.ceil
 
 class TimerEngine(private val context: Context) : MotionDetector.Listener, RestControl {
+    override var repCounterView: com.flowtimer.app.sensor.RepCounterView =
+        com.flowtimer.app.sensor.NoRepCounterView
 
     companion object {
         const val ACTION_START = "com.flowtimer.app.action.START"
