@@ -121,8 +121,12 @@ class RepCounterController(
                         invalidate(resultKey, core.lastAbortReason!!)
                     }
                 } }
-                launch { core.countedReps.collect { if (activeKey == resultKey) _countedReps.value = it } }
-                launch { core.currentSignalQuality.collect { if (activeKey == resultKey) _signalQuality.value = it } }
+                launch { core.countedReps.collect { count -> synchronized(guard) {
+                    if (activeKey == resultKey && _phase.value == RepCounterPhase.COUNTING) _countedReps.value = count
+                } } }
+                launch { core.currentSignalQuality.collect { quality -> synchronized(guard) {
+                    if (activeKey == resultKey && _phase.value == RepCounterPhase.COUNTING) _signalQuality.value = quality
+                } } }
                 launch { sensorProvider.connectedDeviceId.collect {
                     if (it != device) invalidate(resultKey, SetAbortReason.DISCONNECT)
                 } }
@@ -208,6 +212,9 @@ class RepCounterController(
             }
         }
         val identity = synchronized(guard) { activeKey?.takeIf { it.set == key } } ?: return@withLock null
+        synchronized(guard) {
+            if (activeKey == identity) _phase.value = RepCounterPhase.STOPPED
+        }
         bridges?.cancelAndJoin()
         bridges = null
         clearWaveform()
