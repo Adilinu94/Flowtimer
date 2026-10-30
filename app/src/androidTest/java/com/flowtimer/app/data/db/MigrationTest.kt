@@ -301,12 +301,43 @@ class MigrationTest {
     }
 
     /**
-     * The full chain v3 -> v9 in one run. This is the case that breaks when a
+     * v9 -> v10: the rest-music library appears additively. No calibration row
+     * may move or change, and the new table starts empty because nothing has
+     * been imported yet.
+     */
+    @Test
+    fun migrate9To10_addsEmptyRestTrackLibrary() = runTest {
+        helper.createDatabase(9).use { db ->
+            db.execSQL("INSERT INTO exercises (id, name, muscle) VALUES ('e1', 'Bankdrücken', 'CHEST')")
+            db.insertProfile(rowId = 1, exerciseId = "e1", revision = 4, status = "ACTIVE", parentRevision = 3)
+        }
+
+        helper.runMigrationsAndValidate(10, listOf(MIGRATION_9_10)).use { db ->
+            assertThat(db.indexNames("rest_tracks")).contains("index_rest_tracks_lastPlayedAt")
+
+            db.prepare("SELECT COUNT(*) FROM rest_tracks").use { stmt ->
+                assertThat(stmt.step()).isTrue()
+                assertThat(stmt.getInt(0)).isEqualTo(0)
+            }
+
+            val profile = db.prepare("SELECT rowId, exerciseId, revision, status FROM calibration_profiles")
+            assertThat(profile.step()).isTrue()
+            assertThat(profile.getLong(0)).isEqualTo(1)
+            assertThat(profile.getText(1)).isEqualTo("e1")
+            assertThat(profile.getInt(2)).isEqualTo(4)
+            assertThat(profile.getText(3)).isEqualTo("ACTIVE")
+            assertThat(profile.step()).isFalse()
+            profile.close()
+        }
+    }
+
+    /**
+     * The full chain v3 -> v10 in one run. This is the case that breaks when a
      * migration is missing from FLOWTIMER_MIGRATIONS, which is exactly how the
      * destructive fallback used to get re-triggered.
      */
     @Test
-    fun migrate3To9_wholeChain() = runTest {
+    fun migrate3To10_wholeChain() = runTest {
         helper.createDatabase(3).use { db ->
             db.execSQL(
                 """
@@ -330,7 +361,7 @@ class MigrationTest {
             )
         }
 
-        helper.runMigrationsAndValidate(9, FLOWTIMER_MIGRATIONS.toList()).use { db ->
+        helper.runMigrationsAndValidate(10, FLOWTIMER_MIGRATIONS.toList()).use { db ->
             val target = db.prepare("SELECT targetKg, targetReps FROM targets WHERE id = 't1'")
             assertThat(target.step()).isTrue()
             assertThat(target.getDouble(0)).isEqualTo(100.0)
@@ -360,6 +391,8 @@ class MigrationTest {
                 assertThat(fk.table).isEqualTo("exercises")
                 assertThat(fk.onDelete).isEqualTo("CASCADE")
             }
+
+            assertThat(db.indexNames("rest_tracks")).contains("index_rest_tracks_lastPlayedAt")
         }
     }
 

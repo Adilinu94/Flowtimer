@@ -17,7 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * 261026-2A: der komplette Migrationsweg über Room selbst, ohne Emulator.
+ * 261026-2A / 22-01: der komplette Migrationsweg über Room selbst, ohne Emulator.
  *
  * [CalibrationMigrationTest] prüft die v8→v9-Migration isoliert auf einer
  * rohen Verbindung und kann deshalb nicht wissen, ob das Ergebnis noch zu den
@@ -44,11 +44,12 @@ class RoomMigrationChainTest {
     }
 
     /**
-     * v3 → v9 in einem Rutsch: Zielmodell, Muskel-Keys, Notizspalte und
-     * Rep-Quelle entstehen unterwegs, ohne dass eine Zeile verloren geht.
+     * v3 → v10 in einem Rutsch: Zielmodell, Muskel-Keys, Notizspalte,
+     * Rep-Quelle und die Rest-Musik-Bibliothek entstehen unterwegs, ohne dass
+     * eine Zeile verloren geht.
      */
     @Test
-    fun `a v3 database reaches v9 and keeps its data`() = runTest {
+    fun `a v3 database reaches v10 and keeps its data`() = runTest {
         val name = seedV3()
 
         openThroughRoom(name).close()
@@ -86,16 +87,24 @@ class RoomMigrationChainTest {
                 connection.rows("SELECT name FROM pragma_index_list('sessions')") { it.getText(0) }
                     .containsAll(listOf("index_sessions_dateMs", "index_sessions_endedAt")),
             )
+            assertEquals(
+                0,
+                connection.rows("SELECT COUNT(*) FROM rest_tracks") { it.getInt(0) }.single(),
+            )
+            assertTrue(
+                connection.rows("SELECT name FROM pragma_index_list('rest_tracks')") { it.getText(0) }
+                    .contains("index_rest_tracks_lastPlayedAt"),
+            )
         }
     }
 
     /**
-     * v8 → v9 unter Room-Validierung: Duplikate werden aufgelöst, Waisen
+     * v8 → v10 unter Room-Validierung: Duplikate werden aufgelöst, Waisen
      * fallen weg, und das Ergebnis muss exakt dem Entity-Schema entsprechen —
-     * inklusive des neuen Fremdschlüssels.
+     * inklusive des neuen Fremdschlüssels auf `exercises`.
      */
     @Test
-    fun `a v8 database with duplicates and orphans reaches v9`() = runTest {
+    fun `a v8 database with duplicates and orphans reaches v10`() = runTest {
         val name = seedV8()
 
         openThroughRoom(name).close()
@@ -118,6 +127,51 @@ class RoomMigrationChainTest {
                 "SELECT \"table\", \"from\", \"to\", on_delete FROM pragma_foreign_key_list('calibration_profiles')",
             ) { st -> listOf(st.getText(0), st.getText(1), st.getText(2), st.getText(3)) }.single()
             assertEquals(listOf("exercises", "exerciseId", "id", "CASCADE"), fk)
+        }
+    }
+
+    /**
+     * v9 → v10: die Bibliothek entsteht additiv. Ein bestehendes Profil darf
+     * weder verschoben noch umgeschrieben werden, und die neue Tabelle ist
+     * leer, weil es noch keine Importe gibt.
+     */
+    @Test
+    fun `a v9 database gains an empty rest track library`() = runTest {
+        val name = seedV9()
+
+        openThroughRoom(name).close()
+
+        withConnection(name) { connection ->
+            val profile = connection.rows(
+                "SELECT rowId, exerciseId, deviceId, revision, status, repTemplate FROM calibration_profiles",
+            ) { st ->
+                listOf(
+                    st.getLong(0).toString(),
+                    st.getText(1),
+                    st.getText(2),
+                    st.getInt(3).toString(),
+                    st.getText(4),
+                    st.getText(5),
+                )
+            }
+            assertEquals(listOf(listOf("1", "e1", "AA:BB", "4", "ACTIVE", "0.5;1.0;0.5")), profile)
+
+            assertEquals(
+                1,
+                connection.rows("SELECT COUNT(*) FROM exercises") { it.getInt(0) }.single(),
+            )
+            assertEquals(
+                0,
+                connection.rows("SELECT COUNT(*) FROM rest_tracks") { it.getInt(0) }.single(),
+            )
+            assertTrue(
+                connection.rows("SELECT name FROM pragma_index_list('rest_tracks')") { it.getText(0) }
+                    .contains("index_rest_tracks_lastPlayedAt"),
+            )
+            assertEquals(
+                V9_CALIBRATION_COLUMNS,
+                connection.rows("SELECT name FROM pragma_table_info('calibration_profiles')") { it.getText(0) },
+            )
         }
     }
 
@@ -186,6 +240,32 @@ class RoomMigrationChainTest {
                 status = "REST",
                 parentRevision = null,
                 deviceId = "CC:DD",
+            )
+        }
+        return name
+    }
+
+    private fun seedV9(): String {
+        val name = newDatabaseName("v9")
+        withConnection(name) { connection ->
+            V9_TABLES.forEach(connection::execSQL)
+            connection.execSQL("PRAGMA user_version = 9")
+            connection.execSQL("INSERT INTO exercises (id, name, muscle) VALUES ('e1', 'Bankdrücken', 'CHEST')")
+            connection.execSQL(
+                """
+                INSERT INTO calibration_profiles (
+                    rowId, exerciseId, deviceId, revision, parentRevision, status,
+                    validatedSetCount, schemaVersion, engineVersion, signalKind,
+                    rotationAxis, gyroBias, repTemplate, expectedProminence, qualityScore,
+                    detectionThreshold, noiseFloor, expectedDurationMs, accelThreshold,
+                    templateThreshold, minQualityScore, dtwBand, updatedAtMs
+                ) VALUES (
+                    1, 'e1', 'AA:BB', 4, 3, 'ACTIVE',
+                    3, 6, 'V2_RELIABLE', 'SIGNED_GYRO_PROJECTION',
+                    '1.0,0.0,0.0', '0.01,-0.02,0.0', '0.5;1.0;0.5', 42.0, 0.9,
+                    18.5, 1.25, 2600.0, 0.16, 0.7, 0.55, 8, 1700000000000
+                )
+                """.trimIndent(),
             )
         }
         return name
@@ -319,6 +399,40 @@ class RoomMigrationChainTest {
             "CREATE INDEX IF NOT EXISTS `index_calibration_profiles_deviceId` ON `calibration_profiles` (`deviceId`)",
             "CREATE UNIQUE INDEX IF NOT EXISTS `index_calibration_profiles_exerciseId_deviceId_revision` " +
                 "ON `calibration_profiles` (`exerciseId`, `deviceId`, `revision`)",
+        )
+
+        /**
+         * Ab v9 traegt die Tabelle den Fremdschluessel auf `exercises`
+         * (261026-2A). Alles andere entspricht noch dem v8-Stand.
+         */
+        val V9_CALIBRATION = listOf(
+            "CREATE TABLE IF NOT EXISTS `calibration_profiles` (" +
+                "`rowId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `exerciseId` TEXT NOT NULL, " +
+                "`deviceId` TEXT NOT NULL, `revision` INTEGER NOT NULL, `parentRevision` INTEGER, " +
+                "`status` TEXT NOT NULL, `validatedSetCount` INTEGER NOT NULL, " +
+                "`schemaVersion` INTEGER NOT NULL, `engineVersion` TEXT NOT NULL, " +
+                "`signalKind` TEXT NOT NULL, `rotationAxis` TEXT NOT NULL, `gyroBias` TEXT NOT NULL, " +
+                "`repTemplate` TEXT NOT NULL, `expectedProminence` REAL NOT NULL, " +
+                "`qualityScore` REAL NOT NULL, `detectionThreshold` REAL NOT NULL, " +
+                "`noiseFloor` REAL NOT NULL, `expectedDurationMs` REAL NOT NULL, " +
+                "`accelThreshold` REAL NOT NULL, `templateThreshold` REAL NOT NULL, " +
+                "`minQualityScore` REAL NOT NULL, `dtwBand` INTEGER NOT NULL, " +
+                "`updatedAtMs` INTEGER NOT NULL, " +
+                "FOREIGN KEY(`exerciseId`) REFERENCES `exercises`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+            "CREATE INDEX IF NOT EXISTS `index_calibration_profiles_exerciseId` ON `calibration_profiles` (`exerciseId`)",
+            "CREATE INDEX IF NOT EXISTS `index_calibration_profiles_deviceId` ON `calibration_profiles` (`deviceId`)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_calibration_profiles_exerciseId_deviceId_revision` " +
+                "ON `calibration_profiles` (`exerciseId`, `deviceId`, `revision`)",
+        )
+
+        val V9_TABLES = V8_TABLES.filterNot { "calibration_profiles" in it } + V9_CALIBRATION
+
+        val V9_CALIBRATION_COLUMNS = listOf(
+            "rowId", "exerciseId", "deviceId", "revision", "parentRevision", "status",
+            "validatedSetCount", "schemaVersion", "engineVersion", "signalKind",
+            "rotationAxis", "gyroBias", "repTemplate", "expectedProminence", "qualityScore",
+            "detectionThreshold", "noiseFloor", "expectedDurationMs", "accelThreshold",
+            "templateThreshold", "minQualityScore", "dtwBand", "updatedAtMs",
         )
     }
 }
