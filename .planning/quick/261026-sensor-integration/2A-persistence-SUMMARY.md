@@ -2,7 +2,7 @@
 phase: quick-261026-sensor-integration
 plan: 261026
 groups: [2A-persistence]
-status: persistence-complete-codec-not-started
+status: persistence-half-complete-codec-in-2A-codec-SUMMARY
 subsystem: sensor-calibration-persistence
 tags: [kotlin, room3, migration, foreign-key, transactions, fail-closed-parsing]
 requires:
@@ -45,7 +45,7 @@ completed: 2026-10-30
 
 **Deleting an exercise now deletes its calibration profiles, revision numbers are append-only across a single serialized write, and a corrupt profile row shows up as "recalibrate" instead of being quietly repaired into a plausible-looking one.**
 
-This is NOT group 2A completion. Only the persistence half was executed. The codec half (`CalibrationProfileCodec` plus its test) has not been started, so the strict parsers live inside the repository today and have no standalone round-trip guarantee yet. No STATE.md, ROADMAP.md, REQUIREMENTS.md, parent PLAN.md or canonical document was marked complete or rewritten.
+This checkpoint covers the persistence half only. The codec half was executed afterwards and is recorded in `2A-codec-SUMMARY.md` (commits `83330ec` and `1a8754e`); group 2A is complete with that file, not with this one. No STATE.md, ROADMAP.md, REQUIREMENTS.md, parent PLAN.md or canonical document was marked complete or rewritten.
 
 ## Commits
 
@@ -114,7 +114,7 @@ These are stated so group 2B does not inherit a false sense of coverage:
 2. **No fault injection inside a committed transaction.** This project deliberately has no mocking framework, so a mid-transaction failure could not be forced. Atomicity is evidenced by construction — every multi-write path runs inside `withWriteTransaction` — and by a real-thread concurrency test with eight parallel `async(Dispatchers.Default)` saves where exactly one wins and revisions stay unique. It is not evidenced by an observed rollback.
 3. **`SeekParameters.EXACT` accuracy is still unverified.** Open point 4 of the Bauplan; unrelated to persistence but still open.
 4. **The portable "delete everything" ordering was not touched.** Aborting counting and clearing in-memory learning/diagnostics before a wipe still needs `SessionRecorder` and `RepCounterController` changes; that is a 2B handoff, not part of this group.
-5. **The codec half of 2A has not been started.** The strict parsers currently live as private helpers in the repository. Extracting `CalibrationProfileCodec` with its own test is quick task `#6`.
+5. **The codec half of 2A was executed after this checkpoint.** `CalibrationProfileCodec` and its 21 tests exist as of `83330ec`/`1a8754e`, and the strict parsers moved out of this repository into the codec; see `2A-codec-SUMMARY.md`. The sentence above about private helpers described the tree at `73faa3b`, not the current one.
 
 ## Files Created / Modified
 
