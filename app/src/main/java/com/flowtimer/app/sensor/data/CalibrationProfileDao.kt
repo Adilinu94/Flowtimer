@@ -5,23 +5,33 @@ import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.Update
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface CalibrationProfileDao {
-    @Query("SELECT * FROM calibration_profiles WHERE exerciseId = :exerciseId AND deviceId = :deviceId AND status = 'ACTIVE' LIMIT 1")
-    fun observeActive(exerciseId: String, deviceId: String): kotlinx.coroutines.flow.Flow<CalibrationProfileEntity?>
-
     @Query("SELECT * FROM calibration_profiles WHERE exerciseId = :exerciseId AND deviceId = :deviceId AND status = 'ACTIVE' LIMIT 1")
     suspend fun activeFor(exerciseId: String, deviceId: String): CalibrationProfileEntity?
 
     @Query("SELECT * FROM calibration_profiles WHERE exerciseId = :exerciseId AND deviceId = :deviceId ORDER BY revision DESC")
     suspend fun historyFor(exerciseId: String, deviceId: String): List<CalibrationProfileEntity>
 
+    @Query("SELECT * FROM calibration_profiles WHERE exerciseId = :exerciseId AND deviceId = :deviceId ORDER BY revision DESC")
+    fun observeHistory(exerciseId: String, deviceId: String): Flow<List<CalibrationProfileEntity>>
+
     @Query("SELECT * FROM calibration_profiles WHERE exerciseId = :exerciseId AND deviceId = :deviceId AND status = 'CANDIDATE' LIMIT 1")
     suspend fun candidateFor(exerciseId: String, deviceId: String): CalibrationProfileEntity?
 
     @Query("SELECT * FROM calibration_profiles WHERE exerciseId = :exerciseId AND deviceId = :deviceId AND revision = :revision LIMIT 1")
     suspend fun byRevision(exerciseId: String, deviceId: String, revision: Int): CalibrationProfileEntity?
+
+    /**
+     * Höchste vergebene Revision über *alle* Status hinweg, RETIRED
+     * eingeschlossen. Revisionsvergabe ist append-only: nach einem Rollback
+     * darf die Nummer der zurückgerollten Revision nicht wiederverwendet
+     * werden, sonst stimmt die parentRevision-Kette nicht mehr.
+     */
+    @Query("SELECT MAX(revision) FROM calibration_profiles WHERE exerciseId = :exerciseId AND deviceId = :deviceId")
+    suspend fun maxRevision(exerciseId: String, deviceId: String): Int?
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(entity: CalibrationProfileEntity): Long

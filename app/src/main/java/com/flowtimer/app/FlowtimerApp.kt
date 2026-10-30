@@ -40,9 +40,10 @@ class FlowtimerApp : Application() {
     /** Single Room instance for the whole process (05-02). */
     val database: FlowtimerDatabase by lazy { FlowtimerDatabase.build(this) }
 
-    /** Room repo for calibration profiles (B-11). */
+    /** Room repo for calibration profiles (B-11). Braucht die Datenbank selbst,
+     *  weil jede Schreibaktion in einer Room-Write-Transaction laufen muss (261026-2A). */
     val calibrationRepository: RoomCalibrationProfileRepository by lazy {
-        RoomCalibrationProfileRepository(database.calibrationProfileDao())
+        RoomCalibrationProfileRepository(database)
     }
 
     /** BLE provider wiring — SwitchingSensorProvider over BLE + Fake (B-9, INV-6). */
