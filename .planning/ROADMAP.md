@@ -6,7 +6,7 @@
 - ✅ **v1.1 Dashboard, Historie & Kit-Redesign** — Phases 4-9 (shipped 2026-08-16)
 - ✅ **v2.0 Trainings-Tracking** — Phases 11-16 (code komplett 2026-08-24, off-book; V4-Plattformumbau 2026-09-13; Bauplan: `milestones/v2.0-BAUPLAN.md`)
 - 🚧 **v3.0 Nothing-Redesign** — Phases 17-21 (geplant)
-- 📋 **v4.0 Rest-Musik mit Drop-Synchronisation** — Phases 22-26 (geplant; Bauplan: [docs/BAUPLAN_REST_MUSIK_DROP_SYNC_2026-10-30.md](../docs/BAUPLAN_REST_MUSIK_DROP_SYNC_2026-10-30.md))
+- 🚧 **v4.0 Rest-Musik mit Drop-Synchronisation** — Phases 22-26 (Phase 22 komplett 2026-10-30; Bauplan: [docs/BAUPLAN_REST_MUSIK_DROP_SYNC_2026-10-30.md](../docs/BAUPLAN_REST_MUSIK_DROP_SYNC_2026-10-30.md))
 
 ## Phases
 
@@ -58,7 +58,7 @@ Bauplan: [docs/BAUPLAN_REST_MUSIK_DROP_SYNC_2026-10-30.md](../docs/BAUPLAN_REST_
 
 In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit dem Countdown, und die Auswahl kommt danach wieder. Die fünf Phasen entsprechen den Wellen aus §10 des Bauplans — die Requirements-IDs und die Success Criteria entstehen in der Phasenplanung.
 
-- [ ] **Phase 22: Fundament (Welle 1)** — Modul `:audio-core` (leer, kompilierend), Room v10 + Migration `9→10` + `10.json`, DataStore-Keys, `TrackImporter` (kopieren, Dauer lesen, ohne Analyse), Bibliotheks-Screen ohne Editor
+- [x] **Phase 22: Fundament (Welle 1)** — Modul `:audio-core` (leer, kompilierend), Room v10 + Migration `9→10` + `10.json`, DataStore-Keys, `TrackImporter` (kopieren, Dauer lesen, ohne Analyse), Bibliotheks-Screen ohne Editor — completed 2026-10-30
 - [ ] **Phase 23: Analyse (Welle 2)** — Wellenform, Bass-Split, Frame-Energie, Drop-Erkennung + Verfeinerung, synthetische Fixtures, Analyse beim Import mit Fortschritt, Editor ohne Vorhören
 - [ ] **Phase 24: Wiedergabe (Welle 3)** — ExoPlayer, Audio-Fokus, Orchestrator, `FlowtimerApp`-Wiring, Latenz-Offset, Vorhören im Editor
 - [ ] **Phase 25: UI-Feinschliff (Welle 4)** — Rest-Karte, Settings-Sektion, Moduswechsel, Hinweis-Zustände, Dark/Light, reduzierte Bewegung
@@ -66,7 +66,7 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 
 **Vorbedingung erfüllt:** Der Bauplan verlangt für Welle 1 den Quick-Task `261026-2A` (Room v8→v9). Er ist gelandet — `SessionDb` steht auf `version = 9`, `9.json` ist exportiert.
 
-**Verhältnis zu v3.0:** v4.0 ist geplant, nicht gestartet. Der aktive Meilenstein bleibt v3.0 (Phases 17-21), bis er abgeschlossen ist.
+**Verhältnis zu v3.0:** v4.0 läuft seit 2026-10-30 (Phase 22 komplett), der aktive Meilenstein bleibt aber v3.0 (Phases 17-21), bis er abgeschlossen ist. Welle 2 (Phase 23) wartet entsprechend.
 
 ## Phase Details
 
@@ -328,7 +328,7 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 **Plans**: 1 plan (Welle 1 des Bauplans)
 **Wave 1**
 
-- [ ] 22-01-PLAN.md — `:audio-core`-Skelett, Room v10 + Migration + Host-Test, DataStore-Keys, `TrackImporter`, Bibliotheks-Screen
+- [x] 22-01-PLAN.md — `:audio-core`-Skelett, Room v10 + Migration + Host-Test, DataStore-Keys, `TrackImporter`, Bibliotheks-Screen — completed 2026-10-30
 
 **UI hint**: yes (schlichte Liste; Nothing-Redesign der Rest-Karte und die volle Settings-Sektion sind Phase 25)
 
@@ -356,7 +356,7 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 | 19. Listen-Screens | v3.0 | 0/0 | Not started | - |
 | 20. Shell (Settings, Dock, Notification) | v3.0 | 0/0 | Not started | - |
 | 21. Light-Mode + Motion-Finish | v3.0 | 0/0 | Not started | - |
-| 22. Fundament (Welle 1) | v4.0 | 0/1 | Planned | - |
+| 22. Fundament (Welle 1) | v4.0 | 1/1 | Complete (Geräte-UAT offen) | 2026-10-30 |
 | 23. Analyse (Welle 2) | v4.0 | 0/0 | Not started | - |
 | 24. Wiedergabe (Welle 3) | v4.0 | 0/0 | Not started | - |
 | 25. UI-Feinschliff (Welle 4) | v4.0 | 0/0 | Not started | - |
