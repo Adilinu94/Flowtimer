@@ -467,29 +467,6 @@ private fun CalibrationProfile.toEntity(rowId: Long = 0): CalibrationProfileEnti
     )
 
 /**
- * Zerlegt einen CSV-Vektor *ohne* Teilreparatur: ein einziges ungültiges Token
- * lehnt den ganzen Vektor ab. Das frühere `mapNotNull { toDoubleOrNull() }`
- * machte aus `"1,abc,3"` eine zweikomponentige Rotationsachse.
- */
-private fun String.toFiniteVector(field: String, expectedSize: Int): List<Double> {
-    val parts = split(",")
-    if (parts.size != expectedSize) {
-        throw ProfileValidationException("$field: expected $expectedSize components, got ${parts.size}")
-    }
-    return parts.map { raw ->
-        val value = raw.trim().toDoubleOrNull()
-        if (value == null || !value.isFinite()) {
-            throw ProfileValidationException("$field: '$raw' is not a finite double")
-        }
-        value
-    }
-}
-
-private inline fun <reified E : Enum<E>> String.toEnumOrReject(field: String): E =
-    enumValues<E>().firstOrNull { it.name == this }
-        ?: throw ProfileValidationException("$field: unknown value '$this'")
-
-/**
  * Gemeinsame Prüfung für beide Richtungen. Alles, was hier durchfällt, wird
  * abgelehnt statt auf einen Default gezogen.
  */
@@ -564,6 +541,5 @@ private fun requireUnitInterval(value: Double, field: String) {
     }
 }
 
-private const val AXIS_COMPONENTS = 3
 private const val AXIS_NORM_EPSILON = 1e-9
 private const val TEMPLATE_FLAT_EPSILON = 1e-12
