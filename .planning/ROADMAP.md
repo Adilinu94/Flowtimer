@@ -349,7 +349,7 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 **Plans**: 2 plans (Welle 2 des Bauplans)
 **Wave 1**
 
-- [ ] 23-01-PLAN.md — Lautheit, Dezimierer, Bass-Split, Frame-Energie, Wellenform, Drop-Erkennung + Verfeinerung, Pipeline, synthetische Fixtures
+- [x] 23-01-PLAN.md — Lautheit, Dezimierer, Bass-Split, Frame-Energie, Wellenform, Drop-Erkennung + Verfeinerung, Pipeline, synthetische Fixtures — completed 2026-10-30
 
 **Wave 2**
 
@@ -382,7 +382,7 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 | 20. Shell (Settings, Dock, Notification) | v3.0 | 0/0 | Not started | - |
 | 21. Light-Mode + Motion-Finish | v3.0 | 0/0 | Not started | - |
 | 22. Fundament (Welle 1) | v4.0 | 1/1 | Complete (Geräte-UAT offen) | 2026-10-30 |
-| 23. Analyse (Welle 2) | v4.0 | 0/2 | In Arbeit | - |
+| 23. Analyse (Welle 2) | v4.0 | 1/2 | In Arbeit | - |
 | 24. Wiedergabe (Welle 3) | v4.0 | 0/0 | Not started | - |
 | 25. UI-Feinschliff (Welle 4) | v4.0 | 0/0 | Not started | - |
 | 26. Härtung (Welle 5) | v4.0 | 0/0 | Not started | - |
