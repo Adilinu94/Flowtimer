@@ -199,16 +199,23 @@ internal fun String.toFiniteVector(field: String, expectedSize: Int): List<Doubl
     }
 }
 
+// Whitespace um ein Token wird ignoriert - genau wie in [toFiniteVector].
+// Kotlins toDoubleOrNull akzeptiert fuehrenden Whitespace, toIntOrNull keinen;
+// ohne trim haengt das Verhalten also davon ab, welches Feld man liest.
 internal fun String.toFiniteDoubleOrReject(field: String): Double {
-    val value = toDoubleOrNull()
+    val token = trim()
+    val value = token.toDoubleOrNull()
     if (value == null || !value.isFinite()) {
-        throw ProfileValidationException("$field: '$this' is not a finite double")
+        throw ProfileValidationException("$field: '$token' is not a finite double")
     }
     return value
 }
 
-internal fun String.toIntOrReject(field: String): Int =
-    toIntOrNull() ?: throw ProfileValidationException("$field: '$this' is not an int")
+internal fun String.toIntOrReject(field: String): Int {
+    val token = trim()
+    return token.toIntOrNull()
+        ?: throw ProfileValidationException("$field: '$token' is not an int")
+}
 
 internal inline fun <reified E : Enum<E>> String.toEnumOrReject(field: String): E =
     enumValues<E>().firstOrNull { it.name == this }

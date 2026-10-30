@@ -235,6 +235,22 @@ class CalibrationProfileCodecTest {
     }
 
     @Test
+    fun `whitespace around tokens is ignored including inside vectors`() {
+        val fields = v6Fields()
+        fields[3] = " 1.0 , 0.0 , 0.0 "
+        fields[6] = " 42.0 "
+        fields[11] = " 3 "
+        fields[14] = " 1 "
+
+        val profile = decoded(CalibrationProfileCodec.decode(fields.joinToString(";"), EXERCISE, DEVICE))
+
+        assertEquals(listOf(1.0, 0.0, 0.0), profile.rotationAxis)
+        assertEquals(42.0, profile.expectedProminence, 0.0)
+        assertEquals(3, profile.revision)
+        assertEquals(1, profile.validatedSetCount)
+    }
+
+    @Test
     fun `encode refuses an invalid profile instead of writing a bad blob`() {
         val flat = validProfile().copy(repTemplate = List(64) { 1.0 })
 
