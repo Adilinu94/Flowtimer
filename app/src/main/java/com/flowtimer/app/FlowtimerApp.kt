@@ -15,6 +15,8 @@ import com.flowtimer.app.data.db.FlowtimerDatabase
 import com.flowtimer.app.data.recording.SessionRecorder
 import com.flowtimer.app.data.recording.TrainingDataWiped
 import com.flowtimer.app.domain.SoundAnnouncement
+import com.flowtimer.app.restmusic.MediaMetadataProbe
+import com.flowtimer.app.restmusic.RestTrackRepository
 import com.flowtimer.app.sensor.AppSensorDispatchers
 import com.flowtimer.app.sensor.RepCounterController
 import com.flowtimer.app.sensor.ble.BleSensorProvider
@@ -75,6 +77,15 @@ class FlowtimerApp : Application() {
         SessionRecorder(
             db = database,
             isDebugBuild = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0,
+        )
+    }
+
+    /** v4.0 Rest-Musik: library rows plus the copied audio under filesDir/resttracks (Phase 22). */
+    val restTrackRepository: RestTrackRepository by lazy {
+        RestTrackRepository(
+            context = this,
+            dao = database.restTrackDao(),
+            probe = MediaMetadataProbe(this),
         )
     }
 
