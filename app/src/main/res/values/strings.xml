@@ -432,10 +432,32 @@
     <string name="rest_music_open">Open library</string>
     <string name="rest_music_import">Import song</string>
     <string name="rest_music_empty_title">No songs yet</string>
-    <string name="rest_music_empty_body">Import a song from your phone. Analysis and drop marking follow in a later step.</string>
+    <string name="rest_music_empty_body">Import songs from your phone — each one is analysed right after the import.</string>
     <string name="rest_music_not_analysed">Not analysed yet · %1$s</string>
     <string name="rest_music_delete_title">Remove song?</string>
     <string name="rest_music_delete_body">“%1$s” is removed from the library and deleted from the app.</string>
     <string name="rest_music_delete_confirm">Remove</string>
     <string name="rest_music_import_failed">Import failed. The file was not added.</string>
+    <!-- v4.0 rest music (Phase 23): analysis state and editor -->
+    <string name="rest_music_analysing">Analysing · %1$d%%</string>
+    <string name="rest_music_analysis_failed">Analysis failed</string>
+    <string name="rest_music_analyse">Analyse</string>
+    <string name="rest_music_reanalyse">Analyse again</string>
+    <plurals name="rest_music_drop_count">
+        <item quantity="one">%1$d drop</item>
+        <item quantity="other">%1$d drops</item>
+    </plurals>
+    <string name="rest_music_edit">Edit</string>
+    <string name="rest_music_editor_title">Edit drops</string>
+    <string name="rest_music_nudge_earlier">10 ms earlier</string>
+    <string name="rest_music_nudge_later">10 ms later</string>
+    <string name="rest_music_add_drop">Add drop</string>
+    <string name="rest_music_remove_drop">Remove drop</string>
+    <string name="rest_music_make_primary">Make primary</string>
+    <string name="rest_music_primary">Primary</string>
+    <string name="rest_music_save">Save</string>
+    <string name="rest_music_no_drops">No drops marked</string>
+    <string name="rest_music_too_short">Too short — at least %1$d s</string>
+    <string name="rest_music_too_long">Too long — at most %1$d min</string>
+    <string name="rest_music_saved">Saved</string>
 </resources>

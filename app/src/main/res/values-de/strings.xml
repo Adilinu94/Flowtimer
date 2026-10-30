@@ -427,10 +427,32 @@
     <string name="rest_music_open">Bibliothek öffnen</string>
     <string name="rest_music_import">Song importieren</string>
     <string name="rest_music_empty_title">Noch keine Songs</string>
-    <string name="rest_music_empty_body">Importiere einen Song vom Handy. Analyse und Drop-Markierung folgen in einem späteren Schritt.</string>
+    <string name="rest_music_empty_body">Importiere Songs vom Handy — jeder wird direkt nach dem Import analysiert.</string>
     <string name="rest_music_not_analysed">Noch nicht analysiert · %1$s</string>
     <string name="rest_music_delete_title">Song entfernen?</string>
     <string name="rest_music_delete_body">„%1$s“ wird aus der Bibliothek entfernt und aus der App gelöscht.</string>
     <string name="rest_music_delete_confirm">Entfernen</string>
     <string name="rest_music_import_failed">Import fehlgeschlagen. Die Datei wurde nicht übernommen.</string>
+    <!-- v4.0 Rest-Musik (Phase 23): Analyse-Zustand und Editor -->
+    <string name="rest_music_analysing">Wird analysiert · %1$d%%</string>
+    <string name="rest_music_analysis_failed">Analyse fehlgeschlagen</string>
+    <string name="rest_music_analyse">Analysieren</string>
+    <string name="rest_music_reanalyse">Erneut analysieren</string>
+    <plurals name="rest_music_drop_count">
+        <item quantity="one">%1$d Drop</item>
+        <item quantity="other">%1$d Drops</item>
+    </plurals>
+    <string name="rest_music_edit">Bearbeiten</string>
+    <string name="rest_music_editor_title">Drops bearbeiten</string>
+    <string name="rest_music_nudge_earlier">10 ms früher</string>
+    <string name="rest_music_nudge_later">10 ms später</string>
+    <string name="rest_music_add_drop">Drop setzen</string>
+    <string name="rest_music_remove_drop">Drop entfernen</string>
+    <string name="rest_music_make_primary">Als Haupt-Drop</string>
+    <string name="rest_music_primary">Haupt-Drop</string>
+    <string name="rest_music_save">Speichern</string>
+    <string name="rest_music_no_drops">Noch kein Drop markiert</string>
+    <string name="rest_music_too_short">Zu kurz — mindestens %1$d s</string>
+    <string name="rest_music_too_long">Zu lang — höchstens %1$d min</string>
+    <string name="rest_music_saved">Gespeichert</string>
 </resources>
