@@ -1,17 +1,29 @@
 package com.flowtimer.app.sensor.data
 
 import androidx.room3.Entity
+import androidx.room3.ForeignKey
 import androidx.room3.Index
+import com.flowtimer.app.entity.ExerciseEntity
 
 /**
- * Room-Persistenz der Kalibrierprofile — Ersatz für Fusion DataStore (B-11).
+ * Persistierte Kalibrierungsrevision pro Übung + Gerät (B-11).
  *
- * Ein Profil je Übung + Gerät + Revision. Die Revisionen einer Kombination
- * wachsen, ein Rollback braucht gezielten Zugriff — das löste der DataStore-Blob
- * mit `;`-Codec nicht.
+ * `revision` ist append-only Identität: eine neue Revision bekommt immer eine
+ * Nummer über dem Maximum der *gesamten* Historie inklusive RETIRED, damit ein
+ * Rollback keine Nummer wiederverwendet. Der Fremdschlüssel auf [ExerciseEntity]
+ * räumt Profile weg, sobald ihre Übung gelöscht wird — vorher blieben sie als
+ * Waisen liegen.
  */
 @Entity(
     tableName = "calibration_profiles",
+    foreignKeys = [
+        ForeignKey(
+            entity = ExerciseEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["exerciseId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
     indices = [
         Index("exerciseId"),
         Index("deviceId"),

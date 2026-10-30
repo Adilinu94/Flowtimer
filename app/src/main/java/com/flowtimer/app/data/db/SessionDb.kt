@@ -12,19 +12,16 @@ import com.flowtimer.app.entity.WorkoutSessionEntity
 import com.flowtimer.app.sensor.data.CalibrationProfileEntity
 
 /**
- * Flowtimer database — schema v8: the training-tracking model
+ * Flowtimer database — schema v9: the training-tracking model
  * (exercises/set_logs/sessions/session_sets/targets/calibration_profiles).
  *
  * v8 adds calibration_profiles (BLE rep counter, B-11) and repSource/sensorReps
  * columns on session_sets (T-5.2).
- */
-
-/**
- * Flowtimer database — schema v8: the training-tracking model
- * (exercises/set_logs/sessions/session_sets/targets/calibration_profiles).
  *
- * v8 adds calibration_profiles (BLE rep counter, B-11) and repSource/sensorReps
- * columns on session_sets (T-5.2).
+ * v9 rebuilds calibration_profiles with a foreign key on exercises
+ * (ON DELETE CASCADE), so deleting an exercise no longer leaves orphan
+ * calibration rows behind, and reconciles pre-existing duplicate
+ * ACTIVE/CANDIDATE statuses down to the newest revision (261026-2A).
  */
 @Database(
     entities = [
@@ -35,7 +32,7 @@ import com.flowtimer.app.sensor.data.CalibrationProfileEntity
         TargetEntity::class,
         CalibrationProfileEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
 )
 abstract class FlowtimerDatabase : RoomDatabase() {

@@ -134,8 +134,101 @@ val MIGRATION_7_8 = Migration(7, 8) { connection ->
     connection.execSQL("ALTER TABLE `session_sets` ADD COLUMN `sensorReps` INTEGER")
 }
 
+/**
+ * v8 -> v9: `calibration_profiles` bekommt einen Fremdschlüssel auf `exercises`
+ * mit `ON DELETE CASCADE` (261026-2A). Ohne ihn überlebten Kalibrierungszeilen
+ * das Löschen ihrer Übung als Waisen.
+ *
+ * Ein Fremdschlüssel lässt sich nicht per `ALTER TABLE` an eine bestehende
+ * Tabelle anhängen, also wird *nur* diese Tabelle neu gebaut — das
+ * Trainingstagebuch (`set_logs`, `sessions`, `session_sets`, `targets`) wird
+ * nicht angerührt und kann daher auch nichts verlieren.
+ *
+ * Drei Regeln beim Umkopieren:
+ * - Zeilen ohne existierende Übung werden nicht übernommen; der Fremdschlüssel
+ *   würde sie ohnehin ablehnen.
+ * - `rowId`, `revision` und `parentRevision` bleiben erhalten. Eine lückenhafte
+ *   Elternkette wird *nicht* erfunden — sie bleibt als Lücke stehen und wird
+ *   über `RoomCalibrationProfileRepository.chainIntegrity` gemeldet.
+ * - Gab es pro Übung/Gerät mehr als ein ACTIVE oder mehr als ein CANDIDATE,
+ *   gewinnt deterministisch die höchste Revision; der Rest wird RETIRED.
+ *
+ * Keine Fensterfunktionen: minSdk 26 bringt SQLite 3.18 mit, und `OVER` gibt es
+ * erst ab 3.25. Das korrelierte `MAX` erfüllt denselben Zweck.
+ */
+val MIGRATION_8_9 = Migration(8, 9) { connection ->
+    connection.execSQL(
+        """
+        CREATE TABLE IF NOT EXISTS `calibration_profiles_new` (
+            `rowId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `exerciseId` TEXT NOT NULL,
+            `deviceId` TEXT NOT NULL,
+            `revision` INTEGER NOT NULL,
+            `parentRevision` INTEGER,
+            `status` TEXT NOT NULL,
+            `validatedSetCount` INTEGER NOT NULL,
+            `schemaVersion` INTEGER NOT NULL,
+            `engineVersion` TEXT NOT NULL,
+            `signalKind` TEXT NOT NULL,
+            `rotationAxis` TEXT NOT NULL,
+            `gyroBias` TEXT NOT NULL,
+            `repTemplate` TEXT NOT NULL,
+            `expectedProminence` REAL NOT NULL,
+            `qualityScore` REAL NOT NULL,
+            `detectionThreshold` REAL NOT NULL,
+            `noiseFloor` REAL NOT NULL,
+            `expectedDurationMs` REAL NOT NULL,
+            `accelThreshold` REAL NOT NULL,
+            `templateThreshold` REAL NOT NULL,
+            `minQualityScore` REAL NOT NULL,
+            `dtwBand` INTEGER NOT NULL,
+            `updatedAtMs` INTEGER NOT NULL,
+            FOREIGN KEY(`exerciseId`) REFERENCES `exercises`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+        )
+        """.trimIndent(),
+    )
+    connection.execSQL(
+        """
+        INSERT INTO `calibration_profiles_new` (
+            `rowId`, `exerciseId`, `deviceId`, `revision`, `parentRevision`, `status`,
+            `validatedSetCount`, `schemaVersion`, `engineVersion`, `signalKind`,
+            `rotationAxis`, `gyroBias`, `repTemplate`, `expectedProminence`, `qualityScore`,
+            `detectionThreshold`, `noiseFloor`, `expectedDurationMs`, `accelThreshold`,
+            `templateThreshold`, `minQualityScore`, `dtwBand`, `updatedAtMs`
+        )
+        SELECT
+            `rowId`, `exerciseId`, `deviceId`, `revision`, `parentRevision`, `status`,
+            `validatedSetCount`, `schemaVersion`, `engineVersion`, `signalKind`,
+            `rotationAxis`, `gyroBias`, `repTemplate`, `expectedProminence`, `qualityScore`,
+            `detectionThreshold`, `noiseFloor`, `expectedDurationMs`, `accelThreshold`,
+            `templateThreshold`, `minQualityScore`, `dtwBand`, `updatedAtMs`
+        FROM `calibration_profiles`
+        WHERE `exerciseId` IN (SELECT `id` FROM `exercises`)
+        """.trimIndent(),
+    )
+    connection.execSQL(
+        """
+        UPDATE `calibration_profiles_new` SET `status` = 'RETIRED'
+        WHERE `status` IN ('ACTIVE', 'CANDIDATE')
+          AND `revision` < (
+              SELECT MAX(p2.`revision`) FROM `calibration_profiles_new` p2
+              WHERE p2.`exerciseId` = `calibration_profiles_new`.`exerciseId`
+                AND p2.`deviceId` = `calibration_profiles_new`.`deviceId`
+                AND p2.`status` = `calibration_profiles_new`.`status`
+          )
+        """.trimIndent(),
+    )
+    connection.execSQL("DROP TABLE `calibration_profiles`")
+    connection.execSQL("ALTER TABLE `calibration_profiles_new` RENAME TO `calibration_profiles`")
+    connection.execSQL("CREATE INDEX IF NOT EXISTS `index_calibration_profiles_exerciseId` ON `calibration_profiles` (`exerciseId`)")
+    connection.execSQL("CREATE INDEX IF NOT EXISTS `index_calibration_profiles_deviceId` ON `calibration_profiles` (`deviceId`)")
+    connection.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_calibration_profiles_exerciseId_deviceId_revision` ON `calibration_profiles` (`exerciseId`, `deviceId`, `revision`)")
+    connection.execSQL("PRAGMA foreign_key_check")
+}
+
 /** SQL string literal escaping for the fixed, developer-authored labels above. */
 private fun escape(value: String): String = value.replace("'", "''")
 
 /** Every migration the database ships with, in ascending order. */
-val FLOWTIMER_MIGRATIONS = arrayOf(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+val FLOWTIMER_MIGRATIONS =
+    arrayOf(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
