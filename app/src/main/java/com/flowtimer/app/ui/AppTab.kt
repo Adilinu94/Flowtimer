@@ -59,6 +59,7 @@ import com.flowtimer.app.ui.components.GlassSurface
 import com.flowtimer.app.ui.history.HistoryScreen
 import com.flowtimer.app.ui.components.LocalGlassBackdrop
 import com.flowtimer.app.ui.components.SettingsScreen
+import com.flowtimer.app.ui.restmusic.RestMusicLibraryScreen
 import com.flowtimer.app.ui.theme.AmbientBackground
 import com.flowtimer.app.ui.theme.FlowtimerAlpha
 import com.flowtimer.app.ui.theme.FlowtimerColors
@@ -92,6 +93,9 @@ fun AppRoot(
     var tab by rememberSaveable { mutableStateOf(AppTab.Home) }
     var detailExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    // v4.0: the rest-music library opens from Settings and stacks above it —
+    // Back returns to Settings, not to the tab.
+    var restMusicOpen by rememberSaveable { mutableStateOf(false) }
     // V4 §2.1/§3.2: a running session no longer *is* the screen — the stage is
     // a route you can leave and come back to. Leaving it (Back, or a tab tap)
     // minimises the session into the dock instead of finalising it and writing
@@ -168,12 +172,13 @@ fun AppRoot(
     // until the flow ends without cancellation.
     PredictiveBackHandler(
         enabled = (session != null && stageVisible) ||
-            detailExerciseId != null || settingsOpen || tab != AppTab.Home,
+            detailExerciseId != null || restMusicOpen || settingsOpen || tab != AppTab.Home,
     ) { progress ->
         progress.collect { }
         when {
             session != null && stageVisible -> stageVisible = false
             detailExerciseId != null -> detailExerciseId = null
+            restMusicOpen -> restMusicOpen = false
             settingsOpen -> settingsOpen = false
             else -> tab = AppTab.Home
         }
@@ -365,7 +370,23 @@ fun AppRoot(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = FlowtimerAlpha.Scrim))) {
-                    SettingsOverlay(onClose = { settingsOpen = false })
+                    SettingsOverlay(
+                        onClose = { settingsOpen = false },
+                        onOpenRestMusic = { restMusicOpen = true },
+                    )
+                }
+            }
+
+            // v4.0: the library sits above Settings and covers it completely,
+            // so closing it returns to the settings panel underneath.
+            AnimatedVisibility(
+                visible = restMusicOpen,
+                enter = slideInVertically { it },
+                exit = slideOutVertically { it },
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                Box(Modifier.fillMaxSize().background(FlowtimerColors.ScaffoldBackground)) {
+                    RestMusicLibraryScreen(onBack = { restMusicOpen = false })
                 }
             }
         }
@@ -374,7 +395,7 @@ fun AppRoot(
 
 /** Settings as a full-screen overlay (GetFitPro-style) with a back header. */
 @Composable
-private fun SettingsOverlay(onClose: () -> Unit) {
+private fun SettingsOverlay(onClose: () -> Unit, onOpenRestMusic: () -> Unit) {
     val context = LocalContext.current
     val app = context.applicationContext as FlowtimerApp
     // The settings panel reads the app-scoped engine directly (V4 §2.3). It used
@@ -477,6 +498,7 @@ private fun SettingsOverlay(onClose: () -> Unit) {
         sessionCount = sessions.size,
         onDeleteAllData = app::deleteAllTrainingData,
         sensorPipeline = sensorPipeline,
+        onOpenRestMusic = onOpenRestMusic,
         modifier = Modifier.background(FlowtimerColors.ScaffoldBackground),
         onBack = onClose,
     )

@@ -426,4 +426,16 @@
     <string name="rep_counter_connect">Connect counter</string>
     <string name="rep_counter_disconnect">Disconnect</string>
     <string name="rep_counter_calibrate">Calibrate</string>
+    <!-- v4.0 rest music (Phase 22): library -->
+    <string name="rest_music_title">Rest music</string>
+    <string name="rest_music_hint">Songs for the pause — with a drop aligned to the countdown end.</string>
+    <string name="rest_music_open">Open library</string>
+    <string name="rest_music_import">Import song</string>
+    <string name="rest_music_empty_title">No songs yet</string>
+    <string name="rest_music_empty_body">Import a song from your phone. Analysis and drop marking follow in a later step.</string>
+    <string name="rest_music_not_analysed">Not analysed yet · %1$s</string>
+    <string name="rest_music_delete_title">Remove song?</string>
+    <string name="rest_music_delete_body">“%1$s” is removed from the library and deleted from the app.</string>
+    <string name="rest_music_delete_confirm">Remove</string>
+    <string name="rest_music_import_failed">Import failed. The file was not added.</string>
 </resources>

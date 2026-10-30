@@ -421,4 +421,16 @@
     <string name="rep_counter_connect">Zähler verbinden</string>
     <string name="rep_counter_disconnect">Trennen</string>
     <string name="rep_counter_calibrate">Kalibrieren</string>
+    <!-- v4.0 Rest-Musik (Phase 22): Bibliothek -->
+    <string name="rest_music_title">Rest-Musik</string>
+    <string name="rest_music_hint">Songs für die Pause — mit einem Drop, der auf das Countdown-Ende passt.</string>
+    <string name="rest_music_open">Bibliothek öffnen</string>
+    <string name="rest_music_import">Song importieren</string>
+    <string name="rest_music_empty_title">Noch keine Songs</string>
+    <string name="rest_music_empty_body">Importiere einen Song vom Handy. Analyse und Drop-Markierung folgen in einem späteren Schritt.</string>
+    <string name="rest_music_not_analysed">Noch nicht analysiert · %1$s</string>
+    <string name="rest_music_delete_title">Song entfernen?</string>
+    <string name="rest_music_delete_body">„%1$s“ wird aus der Bibliothek entfernt und aus der App gelöscht.</string>
+    <string name="rest_music_delete_confirm">Entfernen</string>
+    <string name="rest_music_import_failed">Import fehlgeschlagen. Die Datei wurde nicht übernommen.</string>
 </resources>

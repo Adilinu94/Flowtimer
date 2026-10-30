@@ -112,6 +112,8 @@ fun SettingsScreen(
     onBack: (() -> Unit)? = null,
     /** Live sensor path of this device; null = not wired (test/preview). */
     sensorPipeline: MotionDetector.SensorPipeline? = null,
+    /** Opens the rest-music library (v4.0). Null hides the whole block. */
+    onOpenRestMusic: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     Column(
@@ -506,6 +508,49 @@ fun SettingsScreen(
         }
 
         Spacer(modifier = Modifier.height(FlowtimerSpacing.xl))
+
+        // --- Rest music (v4.0, Phase 22): library entry only. Mode and
+        // latency live in Phase 25 and are deliberately not anticipated here.
+        if (onOpenRestMusic != null) {
+            SettingsCard {
+                SettingsSectionLabel(text = stringResource(R.string.rest_music_title))
+                Text(
+                    text = stringResource(R.string.rest_music_hint),
+                    style = FlowtimerTypography.bodySm,
+                    color = FlowtimerColors.TextSecondary,
+                    modifier = Modifier.padding(bottom = FlowtimerSpacing.md),
+                )
+                OutlinedButton(
+                    onClick = onOpenRestMusic,
+                    shape = FlowtimerRadius.pill,
+                    border = BorderStroke(
+                        width = FlowtimerSize.strokeThin,
+                        brush = SolidColor(FlowtimerColors.TextPrimary),
+                    ),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = FlowtimerColors.TextPrimary,
+                    ),
+                    contentPadding = PaddingValues(
+                        horizontal = FlowtimerSpacing.md,
+                        vertical = FlowtimerSpacing.sm,
+                    ),
+                    modifier = Modifier.heightIn(min = FlowtimerSize.touchTarget),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_music),
+                        contentDescription = null,
+                        modifier = Modifier.size(FlowtimerSize.iconSm),
+                    )
+                    Spacer(modifier = Modifier.width(FlowtimerSpacing.sm))
+                    Text(
+                        text = stringResource(R.string.rest_music_open).uppercase(),
+                        style = FlowtimerTypography.action,
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(FlowtimerSpacing.xl))
+        }
 
         // --- Appearance block ---------------------------------------------
         SettingsCard {
