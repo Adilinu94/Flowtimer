@@ -147,12 +147,166 @@ class MigrationTest {
     }
 
     /**
-     * The full chain v3 -> v7 in one run. This is the case that breaks when a
+     * v7 -> v8: the BLE rep counter table appears and `session_sets` gains
+     * `repSource` / `sensorReps`. Both columns are additive with defaults, so a
+     * pre-v8 set must keep its numbers and read as a manually counted set
+     * instead of disappearing or landing on `NULL` reps.
+     */
+    @Test
+    fun migrate7To8_keepsSetsAndBackfillsRepColumns() = runTest {
+        helper.createDatabase(7).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO sessions (id, dateMs, endedAt, status, name, durationSec, totalSets, volumeKg, prs, note)
+                VALUES ('s1', 1700000000000, 1700000600000, 'COMPLETED', 'Push', 600, 1, 800.0, 0, '')
+                """.trimIndent(),
+            )
+            db.execSQL(
+                """
+                INSERT INTO session_sets (
+                    sessionId, exerciseId, name, setIndex, weightKg, reps, dateMs,
+                    restTargetSeconds, restActualSeconds, overtimeSeconds, trigger, isPr
+                ) VALUES ('s1', 'ex1', 'Bankdrücken', 0, 80.0, 10, 1700000000000, 120, 120, 0, 'COUNTDOWN', 0)
+                """.trimIndent(),
+            )
+        }
+
+        helper.runMigrationsAndValidate(8, listOf(MIGRATION_7_8)).use { db ->
+            val row = db.prepare(
+                "SELECT name, weightKg, reps, repSource, sensorReps IS NULL FROM session_sets",
+            )
+            assertThat(row.step()).isTrue()
+            assertThat(row.getText(0)).isEqualTo("Bankdrücken")
+            assertThat(row.getDouble(1)).isEqualTo(80.0)
+            assertThat(row.getInt(2)).isEqualTo(10)
+            assertThat(row.getText(3)).isEqualTo("MANUAL")
+            assertThat(row.getInt(4)).isEqualTo(1)
+            row.close()
+
+            db.prepare("SELECT COUNT(*) FROM calibration_profiles").use { stmt ->
+                assertThat(stmt.step()).isTrue()
+                assertThat(stmt.getInt(0)).isEqualTo(0)
+            }
+        }
+    }
+
+    /**
+     * v8 -> v9: `calibration_profiles` is rebuilt with a cascading foreign key
+     * on `exercises`. Three things have to survive the rebuild:
+     *
+     * - provenance — `rowId`, `revision` and `parentRevision` stay as they were,
+     *   a gap in the parent chain is not silently repaired;
+     * - integrity — a profile whose exercise no longer exists cannot satisfy
+     *   the new key and must be dropped rather than abort the migration;
+     * - determinism — the old schema allowed several ACTIVE rows per
+     *   exercise/device; the newest revision keeps the status, the rest become
+     *   RETIRED so the append-only history stays readable.
+     *
+     * The training journal is not part of this rebuild and must be untouched.
+     */
+    @Test
+    fun migrate8To9_addsExerciseForeignKeyAndReconcilesDuplicates() = runTest {
+        helper.createDatabase(8).use { db ->
+            db.execSQL("INSERT INTO exercises (id, name, muscle) VALUES ('e1', 'Bankdrücken', 'CHEST')")
+
+            // rev2 and rev3 are both ACTIVE — the duplicate the old schema tolerated.
+            db.insertProfile(rowId = 11, exerciseId = "e1", revision = 1, status = "RETIRED")
+            db.insertProfile(rowId = 12, exerciseId = "e1", revision = 2, status = "ACTIVE", parentRevision = 1)
+            db.insertProfile(rowId = 13, exerciseId = "e1", revision = 3, status = "ACTIVE", parentRevision = 2)
+            // A second device carries its own duplicate CANDIDATE pair and must be
+            // reconciled independently of dev1.
+            db.insertProfile(rowId = 14, exerciseId = "e1", deviceId = "dev2", revision = 1, status = "CANDIDATE")
+            db.insertProfile(rowId = 15, exerciseId = "e1", deviceId = "dev2", revision = 2, status = "CANDIDATE", parentRevision = 1)
+            // Orphan from a pre-v9 exercise deletion.
+            db.insertProfile(rowId = 16, exerciseId = "ghost", revision = 1, status = "ACTIVE")
+
+            db.execSQL(
+                """
+                INSERT INTO sessions (id, dateMs, endedAt, status, name, durationSec, totalSets, volumeKg, prs, note)
+                VALUES ('s1', 1700000000000, 1700000600000, 'COMPLETED', 'Push', 600, 1, 800.0, 1, 'leicht')
+                """.trimIndent(),
+            )
+            db.execSQL(
+                """
+                INSERT INTO session_sets (
+                    sessionId, exerciseId, name, setIndex, weightKg, reps, dateMs,
+                    restTargetSeconds, restActualSeconds, overtimeSeconds, trigger, isPr,
+                    repSource, sensorReps
+                ) VALUES ('s1', 'e1', 'Bankdrücken', 0, 80.0, 10, 1700000000000, 120, 120, 0, 'COUNTDOWN', 1, 'SENSOR', 10)
+                """.trimIndent(),
+            )
+            db.execSQL(
+                """
+                INSERT INTO set_logs (exerciseId, weightKg, reps, dateMs, isPr)
+                VALUES ('e1', 80.0, 10, 1700000000000, 1)
+                """.trimIndent(),
+            )
+        }
+
+        helper.runMigrationsAndValidate(9, listOf(MIGRATION_8_9)).use { db ->
+            val profiles = mutableListOf<String>()
+            db.prepare(
+                "SELECT rowId, exerciseId, revision, status FROM calibration_profiles ORDER BY rowId",
+            ).use { stmt ->
+                while (stmt.step()) {
+                    profiles += "${stmt.getLong(0)}:${stmt.getText(1)}:${stmt.getInt(2)}:${stmt.getText(3)}"
+                }
+            }
+            assertThat(profiles).containsExactly(
+                "11:e1:1:RETIRED",
+                "12:e1:2:RETIRED",
+                "13:e1:3:ACTIVE",
+                "14:e1:1:RETIRED",
+                "15:e1:2:CANDIDATE",
+            ).inOrder()
+
+            // The parent chain is copied verbatim, gaps and all.
+            val chain = db.prepare("SELECT parentRevision IS NULL, parentRevision FROM calibration_profiles WHERE rowId = 13")
+            assertThat(chain.step()).isTrue()
+            assertThat(chain.getInt(0)).isEqualTo(0)
+            assertThat(chain.getInt(1)).isEqualTo(2)
+            chain.close()
+
+            val fk = db.foreignKeys("calibration_profiles").single()
+            assertThat(fk.table).isEqualTo("exercises")
+            assertThat(fk.from).isEqualTo("exerciseId")
+            assertThat(fk.to).isEqualTo("id")
+            assertThat(fk.onDelete).isEqualTo("CASCADE")
+
+            assertThat(db.indexNames("calibration_profiles")).containsAtLeast(
+                "index_calibration_profiles_exerciseId",
+                "index_calibration_profiles_deviceId",
+                "index_calibration_profiles_exerciseId_deviceId_revision",
+            )
+
+            val set = db.prepare("SELECT reps, repSource, sensorReps FROM session_sets WHERE sessionId = 's1'")
+            assertThat(set.step()).isTrue()
+            assertThat(set.getInt(0)).isEqualTo(10)
+            assertThat(set.getText(1)).isEqualTo("SENSOR")
+            assertThat(set.getInt(2)).isEqualTo(10)
+            set.close()
+
+            val session = db.prepare("SELECT name, note, prs FROM sessions WHERE id = 's1'")
+            assertThat(session.step()).isTrue()
+            assertThat(session.getText(0)).isEqualTo("Push")
+            assertThat(session.getText(1)).isEqualTo("leicht")
+            assertThat(session.getInt(2)).isEqualTo(1)
+            session.close()
+
+            db.prepare("SELECT COUNT(*) FROM set_logs").use { stmt ->
+                assertThat(stmt.step()).isTrue()
+                assertThat(stmt.getInt(0)).isEqualTo(1)
+            }
+        }
+    }
+
+    /**
+     * The full chain v3 -> v9 in one run. This is the case that breaks when a
      * migration is missing from FLOWTIMER_MIGRATIONS, which is exactly how the
      * destructive fallback used to get re-triggered.
      */
     @Test
-    fun migrate3To7_wholeChain() = runTest {
+    fun migrate3To9_wholeChain() = runTest {
         helper.createDatabase(3).use { db ->
             db.execSQL(
                 """
@@ -166,22 +320,46 @@ class MigrationTest {
                 VALUES ('s1', 1700000000000, 1700000600000, 'COMPLETED', 'Pull', 600, 4, 1800.0, 0)
                 """.trimIndent(),
             )
+            db.execSQL(
+                """
+                INSERT INTO session_sets (
+                    sessionId, exerciseId, name, setIndex, weightKg, reps, dateMs,
+                    restTargetSeconds, restActualSeconds, overtimeSeconds, trigger, isPr
+                ) VALUES ('s1', 'ex1', 'Klimmzug', 0, 20.0, 8, 1700000000000, 180, 185, 5, 'COUNTDOWN', 0)
+                """.trimIndent(),
+            )
         }
 
-        helper.runMigrationsAndValidate(7, FLOWTIMER_MIGRATIONS.toList()).use { db ->
+        helper.runMigrationsAndValidate(9, FLOWTIMER_MIGRATIONS.toList()).use { db ->
             val target = db.prepare("SELECT targetKg, targetReps FROM targets WHERE id = 't1'")
             assertThat(target.step()).isTrue()
             assertThat(target.getDouble(0)).isEqualTo(100.0)
             assertThat(target.getInt(1)).isEqualTo(0)
             target.close()
 
-            val session = db.prepare("SELECT name FROM sessions WHERE id = 's1'")
+            val session = db.prepare("SELECT name, note FROM sessions WHERE id = 's1'")
             assertThat(session.step()).isTrue()
             assertThat(session.getText(0)).isEqualTo("Pull")
+            assertThat(session.getText(1)).isEqualTo("")
             session.close()
+
+            // A set that predates three schema bumps still reads correctly and
+            // acquired its rep-source defaults on the way.
+            val set = db.prepare("SELECT name, reps, repSource, sensorReps IS NULL FROM session_sets")
+            assertThat(set.step()).isTrue()
+            assertThat(set.getText(0)).isEqualTo("Klimmzug")
+            assertThat(set.getInt(1)).isEqualTo(8)
+            assertThat(set.getText(2)).isEqualTo("MANUAL")
+            assertThat(set.getInt(3)).isEqualTo(1)
+            set.close()
 
             assertThat(db.indexNames("sessions"))
                 .containsAtLeast("index_sessions_dateMs", "index_sessions_endedAt")
+
+            db.foreignKeys("calibration_profiles").single().let { fk ->
+                assertThat(fk.table).isEqualTo("exercises")
+                assertThat(fk.onDelete).isEqualTo("CASCADE")
+            }
         }
     }
 
@@ -195,4 +373,61 @@ class MigrationTest {
         }
         return names
     }
+
+    private fun SQLiteConnection.foreignKeys(table: String): List<ForeignKey> {
+        val keys = mutableListOf<ForeignKey>()
+        prepare("PRAGMA foreign_key_list('$table')").use { stmt ->
+            val names = stmt.getColumnNames()
+            fun column(name: String, fallback: Int) =
+                names.indexOf(name).takeIf { it >= 0 } ?: fallback
+            while (stmt.step()) {
+                keys += ForeignKey(
+                    table = stmt.getText(column("table", 2)),
+                    from = stmt.getText(column("from", 3)),
+                    to = stmt.getText(column("to", 4)),
+                    onDelete = stmt.getText(column("on_delete", 6)),
+                )
+            }
+        }
+        return keys
+    }
+
+    /**
+     * Writes a v8-shaped calibration row straight to SQL. The columns are
+     * literals on purpose: this test must not depend on the entity or the
+     * repository, only on the schema the migration is supposed to copy.
+     */
+    private fun SQLiteConnection.insertProfile(
+        rowId: Long,
+        exerciseId: String,
+        revision: Int,
+        status: String,
+        parentRevision: Int? = null,
+        deviceId: String = "dev1",
+    ) {
+        val template = (0 until 64).joinToString(",") { (it / 64.0).toString() }
+        execSQL(
+            """
+            INSERT INTO calibration_profiles (
+                rowId, exerciseId, deviceId, revision, parentRevision, status,
+                validatedSetCount, schemaVersion, engineVersion, signalKind,
+                rotationAxis, gyroBias, repTemplate, expectedProminence, qualityScore,
+                detectionThreshold, noiseFloor, expectedDurationMs, accelThreshold,
+                templateThreshold, minQualityScore, dtwBand, updatedAtMs
+            ) VALUES (
+                $rowId, '$exerciseId', '$deviceId', $revision, ${parentRevision?.toString() ?: "NULL"}, '$status',
+                0, 1, 'v1', 'GYRO_MAGNITUDE',
+                '0.0,0.0,1.0', '0.0,0.0,0.0', '$template',
+                1.0, 0.9, 0.5, 0.1, 900.0, 0.2, 0.85, 0.6, 8, 1700000000000
+            )
+            """.trimIndent(),
+        )
+    }
+
+    private data class ForeignKey(
+        val table: String,
+        val from: String,
+        val to: String,
+        val onDelete: String,
+    )
 }
