@@ -6,6 +6,7 @@
 - ✅ **v1.1 Dashboard, Historie & Kit-Redesign** — Phases 4-9 (shipped 2026-08-16)
 - ✅ **v2.0 Trainings-Tracking** — Phases 11-16 (code komplett 2026-08-24, off-book; V4-Plattformumbau 2026-09-13; Bauplan: `milestones/v2.0-BAUPLAN.md`)
 - 🚧 **v3.0 Nothing-Redesign** — Phases 17-21 (geplant)
+- 📋 **v4.0 Rest-Musik mit Drop-Synchronisation** — Phases 22-26 (geplant; Bauplan: [docs/BAUPLAN_REST_MUSIK_DROP_SYNC_2026-10-30.md](../docs/BAUPLAN_REST_MUSIK_DROP_SYNC_2026-10-30.md))
 
 ## Phases
 
@@ -50,6 +51,22 @@ Design-System: Nothing Skill (OLED-Schwarz, Weiß-Signal, Rot-Interrupt, Doto/Sp
 - [ ] **Phase 19: Listen-Screens** — Home (Mono-Datum, Doto-Streak, Divider-Übungsliste), Übungen/Builder/Verlauf als Divider-Listen + Segmented Controls, Tabellen für PR/Set-Rows, Nothing-State-Patterns
 - [ ] **Phase 20: Shell (Settings, Dock, Notification)** — Settings verdichtet, Dock als Divider-Row, Notification Weiß/Rot, 280-Preset geklärt, Glas-System angepasst (nur Nav-Layer)
 - [ ] **Phase 21: Light-Mode + Motion-Finish** — Light-Mode gleichwertig, Motion-System (250/400ms, ease-out, numerisch, Puls/Tick), Reduced-Motion-Fallback, End-QA (Build/Tests/Lint, Kontrast-Checks)
+
+### v4.0 „Rest-Musik mit Drop-Synchronisation" (Phases 22-26)
+
+Bauplan: [docs/BAUPLAN_REST_MUSIK_DROP_SYNC_2026-10-30.md](../docs/BAUPLAN_REST_MUSIK_DROP_SYNC_2026-10-30.md)
+
+In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit dem Countdown, und die Auswahl kommt danach wieder. Die fünf Phasen entsprechen den Wellen aus §10 des Bauplans — die Requirements-IDs und die Success Criteria entstehen in der Phasenplanung.
+
+- [ ] **Phase 22: Fundament (Welle 1)** — Modul `:audio-core` (leer, kompilierend), Room v10 + Migration `9→10` + `10.json`, DataStore-Keys, `TrackImporter` (kopieren, Dauer lesen, ohne Analyse), Bibliotheks-Screen ohne Editor
+- [ ] **Phase 23: Analyse (Welle 2)** — Wellenform, Bass-Split, Frame-Energie, Drop-Erkennung + Verfeinerung, synthetische Fixtures, Analyse beim Import mit Fortschritt, Editor ohne Vorhören
+- [ ] **Phase 24: Wiedergabe (Welle 3)** — ExoPlayer, Audio-Fokus, Orchestrator, `FlowtimerApp`-Wiring, Latenz-Offset, Vorhören im Editor
+- [ ] **Phase 25: UI-Feinschliff (Welle 4)** — Rest-Karte, Settings-Sektion, Moduswechsel, Hinweis-Zustände, Dark/Light, reduzierte Bewegung
+- [ ] **Phase 26: Härtung (Welle 5)** — Messung der realen Abweichung, Manifest/FGS-Typ, Prozess-Tod, Fokusverlust, defekte Dateien, sehr lange Songs
+
+**Vorbedingung erfüllt:** Der Bauplan verlangt für Welle 1 den Quick-Task `261026-2A` (Room v8→v9). Er ist gelandet — `SessionDb` steht auf `version = 9`, `9.json` ist exportiert.
+
+**Verhältnis zu v3.0:** v4.0 ist geplant, nicht gestartet. Der aktive Meilenstein bleibt v3.0 (Phases 17-21), bis er abgeschlossen ist.
 
 ## Phase Details
 
@@ -318,5 +335,10 @@ Design-System: Nothing Skill (OLED-Schwarz, Weiß-Signal, Rot-Interrupt, Doto/Sp
 | 19. Listen-Screens | v3.0 | 0/0 | Not started | - |
 | 20. Shell (Settings, Dock, Notification) | v3.0 | 0/0 | Not started | - |
 | 21. Light-Mode + Motion-Finish | v3.0 | 0/0 | Not started | - |
+| 22. Fundament (Welle 1) | v4.0 | 0/0 | Not started | - |
+| 23. Analyse (Welle 2) | v4.0 | 0/0 | Not started | - |
+| 24. Wiedergabe (Welle 3) | v4.0 | 0/0 | Not started | - |
+| 25. UI-Feinschliff (Welle 4) | v4.0 | 0/0 | Not started | - |
+| 26. Härtung (Welle 5) | v4.0 | 0/0 | Not started | - |
 
 \* Code komplett (Build + Unit-Tests grün); Geräte-UAT ausstehend — kein Gerät verbunden, wird nachgeholt, sobald ein Handy angeschlossen ist.
