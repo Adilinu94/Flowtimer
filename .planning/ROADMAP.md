@@ -6,7 +6,7 @@
 - ✅ **v1.1 Dashboard, Historie & Kit-Redesign** — Phases 4-9 (shipped 2026-08-16)
 - ✅ **v2.0 Trainings-Tracking** — Phases 11-16 (code komplett 2026-08-24, off-book; V4-Plattformumbau 2026-09-13; Bauplan: `milestones/v2.0-BAUPLAN.md`)
 - 🚧 **v3.0 Nothing-Redesign** — Phases 17-21 (geplant)
-- 🚧 **v4.0 Rest-Musik mit Drop-Synchronisation** — Phases 22-26 (Phase 22 komplett, Phase 23 in Arbeit; Bauplan: [docs/BAUPLAN_REST_MUSIK_DROP_SYNC_2026-10-30.md](../docs/BAUPLAN_REST_MUSIK_DROP_SYNC_2026-10-30.md))
+- 🚧 **v4.0 Rest-Musik mit Drop-Synchronisation** — Phases 22-26 (Phases 22-23 komplett, Geräte-UAT offen; Bauplan: [docs/BAUPLAN_REST_MUSIK_DROP_SYNC_2026-10-30.md](../docs/BAUPLAN_REST_MUSIK_DROP_SYNC_2026-10-30.md))
 
 ## Phases
 
@@ -59,14 +59,14 @@ Bauplan: [docs/BAUPLAN_REST_MUSIK_DROP_SYNC_2026-10-30.md](../docs/BAUPLAN_REST_
 In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit dem Countdown, und die Auswahl kommt danach wieder. Die fünf Phasen entsprechen den Wellen aus §10 des Bauplans — die Requirements-IDs und die Success Criteria entstehen in der Phasenplanung.
 
 - [x] **Phase 22: Fundament (Welle 1)** — Modul `:audio-core` (leer, kompilierend), Room v10 + Migration `9→10` + `10.json`, DataStore-Keys, `TrackImporter` (kopieren, Dauer lesen, ohne Analyse), Bibliotheks-Screen ohne Editor — completed 2026-10-30
-- [ ] **Phase 23: Analyse (Welle 2)** — Wellenform, Bass-Split, Frame-Energie, Drop-Erkennung + Verfeinerung, synthetische Fixtures, Analyse beim Import mit Fortschritt, Editor ohne Vorhören
+- [x] **Phase 23: Analyse (Welle 2)** — Wellenform, Bass-Split, Frame-Energie, Drop-Erkennung + Verfeinerung, synthetische Fixtures, Analyse beim Import mit Fortschritt, Editor ohne Vorhören — completed 2026-10-30 (Dekodierpfad nur kompiliert, Geräte-UAT offen)
 - [ ] **Phase 24: Wiedergabe (Welle 3)** — ExoPlayer, Audio-Fokus, Orchestrator, `FlowtimerApp`-Wiring, Latenz-Offset, Vorhören im Editor
 - [ ] **Phase 25: UI-Feinschliff (Welle 4)** — Rest-Karte, Settings-Sektion, Moduswechsel, Hinweis-Zustände, Dark/Light, reduzierte Bewegung
 - [ ] **Phase 26: Härtung (Welle 5)** — Messung der realen Abweichung, Manifest/FGS-Typ, Prozess-Tod, Fokusverlust, defekte Dateien, sehr lange Songs
 
 **Vorbedingung erfüllt:** Der Bauplan verlangt für Welle 1 den Quick-Task `261026-2A` (Room v8→v9). Er ist gelandet — `SessionDb` steht auf `version = 9`, `9.json` ist exportiert.
 
-**Verhältnis zu v3.0:** v4.0 läuft seit 2026-10-30 (Phase 22 komplett), der aktive Meilenstein bleibt aber v3.0 (Phases 17-21), bis er abgeschlossen ist. Welle 2 (Phase 23) wartet entsprechend.
+**Verhältnis zu v3.0:** v4.0 läuft seit 2026-10-30 (Phases 22-23 komplett), der aktive Meilenstein bleibt aber v3.0 (Phases 17-21), bis er abgeschlossen ist. Welle 3 (Phase 24) wartet entsprechend.
 
 ## Phase Details
 
@@ -353,7 +353,7 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 
 **Wave 2**
 
-- [ ] 23-02-PLAN.md — MediaCodec-Dekoder, Hintergrund-Analyse mit Zustand, Bibliothek mit Analyse-Status und Mehrfachauswahl, Editor mit Waveform und Markern
+- [x] 23-02-PLAN.md — MediaCodec-Dekoder, Hintergrund-Analyse mit Zustand, Bibliothek mit Analyse-Status und Mehrfachauswahl, Editor mit Waveform und Markern — completed 2026-10-30 (MediaCodec unausgefuehrt)
 
 **UI hint**: yes (Editor ohne Vorhoeren; Zoom-Fenster und Vorhoeren sind Phase 24/25)
 
@@ -382,7 +382,7 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 | 20. Shell (Settings, Dock, Notification) | v3.0 | 0/0 | Not started | - |
 | 21. Light-Mode + Motion-Finish | v3.0 | 0/0 | Not started | - |
 | 22. Fundament (Welle 1) | v4.0 | 1/1 | Complete (Geräte-UAT offen) | 2026-10-30 |
-| 23. Analyse (Welle 2) | v4.0 | 1/2 | In Arbeit | - |
+| 23. Analyse (Welle 2) | v4.0 | 2/2 | Complete (Geräte-UAT offen) | 2026-10-30 |
 | 24. Wiedergabe (Welle 3) | v4.0 | 0/0 | Not started | - |
 | 25. UI-Feinschliff (Welle 4) | v4.0 | 0/0 | Not started | - |
 | 26. Härtung (Welle 5) | v4.0 | 0/0 | Not started | - |
