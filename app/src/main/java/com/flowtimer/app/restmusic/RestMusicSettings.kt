@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.map
 class RestMusicSettings(
     private val context: Context,
     private val outputLatencyMs: () -> Int = { deviceOutputLatencyMs(context) },
-) {
+) : RestMusicPreferences {
 
     companion object {
         const val NO_TRACK = -1L
@@ -53,21 +53,21 @@ class RestMusicSettings(
     private val defaultOffsetMs: Int =
         runCatching(outputLatencyMs).getOrDefault(0).takeIf { it in 0..MAX_OFFSET_MS } ?: 0
 
-    val mode: Flow<RestMusicMode> = context.dataStore.data.map { preferences ->
+    override val mode: Flow<RestMusicMode> = context.dataStore.data.map { preferences ->
         val stored = preferences[TimerPreferences.REST_MUSIC_MODE_KEY]
         RestMusicMode.entries.firstOrNull { it.name == stored } ?: RestMusicMode.OFF
     }
 
-    val trackId: Flow<Long> = context.dataStore.data.map { preferences ->
+    override val trackId: Flow<Long> = context.dataStore.data.map { preferences ->
         preferences[TimerPreferences.REST_MUSIC_TRACK_ID_KEY] ?: NO_TRACK
     }
 
-    val latencyOffsetMs: Flow<Int> = context.dataStore.data.map { preferences ->
+    override val latencyOffsetMs: Flow<Int> = context.dataStore.data.map { preferences ->
         (preferences[TimerPreferences.REST_MUSIC_LATENCY_MS_KEY] ?: defaultOffsetMs)
             .coerceIn(MIN_OFFSET_MS, MAX_OFFSET_MS)
     }
 
-    val lastTrackId: Flow<Long> = context.dataStore.data.map { preferences ->
+    override val lastTrackId: Flow<Long> = context.dataStore.data.map { preferences ->
         preferences[TimerPreferences.REST_MUSIC_LAST_TRACK_ID_KEY] ?: NO_TRACK
     }
 
@@ -89,7 +89,7 @@ class RestMusicSettings(
         }
     }
 
-    suspend fun saveLastTrackId(id: Long) {
+    override suspend fun saveLastTrackId(id: Long) {
         context.dataStore.edit { preferences ->
             preferences[TimerPreferences.REST_MUSIC_LAST_TRACK_ID_KEY] = id
         }

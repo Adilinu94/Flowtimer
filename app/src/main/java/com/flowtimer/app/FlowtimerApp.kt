@@ -15,9 +15,13 @@ import com.flowtimer.app.data.db.FlowtimerDatabase
 import com.flowtimer.app.data.recording.SessionRecorder
 import com.flowtimer.app.data.recording.TrainingDataWiped
 import com.flowtimer.app.domain.SoundAnnouncement
+import com.flowtimer.app.restmusic.ExoRestMusicPlayer
 import com.flowtimer.app.restmusic.MediaCodecTrackAnalyzer
 import com.flowtimer.app.restmusic.MediaMetadataProbe
 import com.flowtimer.app.restmusic.RestMusicAnalysisRunner
+import com.flowtimer.app.restmusic.RestMusicOrchestrator
+import com.flowtimer.app.restmusic.RestMusicPlayer
+import com.flowtimer.app.restmusic.RestMusicSettings
 import com.flowtimer.app.restmusic.RestTrackRepository
 import com.flowtimer.app.restmusic.TrackAnalyzer
 import com.flowtimer.app.sensor.AppSensorDispatchers
@@ -105,6 +109,26 @@ class FlowtimerApp : Application() {
             dao = database.restTrackDao(),
             fileFor = restTrackRepository::fileFor,
             analyzer = trackAnalyzer,
+            scope = appScope,
+        )
+    }
+
+    /** v4.0 Phase 24: Modus, Song, Latenz-Offset und zuletzt gespielter Song. */
+    val restMusicSettings: RestMusicSettings by lazy { RestMusicSettings(this) }
+
+    /** v4.0 Phase 24: ExoPlayer hinter der Orchestrator-Schnittstelle. */
+    val restMusicPlayer: RestMusicPlayer by lazy { ExoRestMusicPlayer(this) }
+
+    /**
+     * v4.0 Phase 24: waehlt den Song und richtet ihn auf das Restende aus.
+     * Bekommt jeden Timer-Tick aus [onCreate]; die Rest-Karte, die den Zustand
+     * anzeigt, folgt in Phase 25.
+     */
+    val restMusicOrchestrator: RestMusicOrchestrator by lazy {
+        RestMusicOrchestrator(
+            player = restMusicPlayer,
+            library = restTrackRepository,
+            settings = restMusicSettings,
             scope = appScope,
         )
     }
@@ -236,6 +260,14 @@ class FlowtimerApp : Application() {
                 previousPhase = state.phase
                 previousRemaining = state.remainingSeconds
             }
+        }
+
+        // v4.0 Phase 24: the rest music follows every timer tick. Its own
+        // collector on purpose — the orchestrator is thread-agnostic and the
+        // chime/announcement path above must stay untouched. The app scope is
+        // the whole lifetime of the process, so there is nothing to cancel.
+        appScope.launch {
+            timerEngine.state.collect { restMusicOrchestrator.onTimerState(it) }
         }
 
         // POL-02: every start removes orphaned custom chimes — only the

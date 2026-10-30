@@ -446,6 +446,7 @@
     <string name="rest_music_editor_title">Drops bearbeiten</string>
     <string name="rest_music_nudge_earlier">10 ms früher</string>
     <string name="rest_music_nudge_later">10 ms später</string>
+    <string name="rest_music_preview">Vorhören</string>
     <string name="rest_music_add_drop">Drop setzen</string>
     <string name="rest_music_remove_drop">Drop entfernen</string>
     <string name="rest_music_make_primary">Als Haupt-Drop</string>

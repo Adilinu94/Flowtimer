@@ -1,8 +1,13 @@
 package com.flowtimer.app.ui.restmusic
 
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -17,6 +22,7 @@ import com.flowtimer.app.restmusic.WaveformCodec
 import com.flowtimer.app.ui.theme.FlowtimerTheme
 import com.flowtimer.audio.Waveform
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -109,6 +115,60 @@ class RestTrackEditorUiTest {
         assertTrue(closed)
     }
 
+    @Test
+    fun previewingNeedsAMarker() {
+        render(track = track(dropsMsCsv = "", primaryDropMs = 0))
+
+        compose.onNodeWithTag("preview").assertIsNotEnabled()
+    }
+
+    @Test
+    fun previewingPlaysTheSelectedDropAfterTheFirstNudge() {
+        var preview: Pair<Long, Long>? = null
+        render(
+            track = track(),
+            onPreview = { id, dropMs -> preview = id to dropMs },
+        )
+
+        compose.onNodeWithTag("preview").assertIsEnabled().performClick()
+        assertEquals(7L to 65_000L, preview)
+
+        // Gehoert wird der Marker, der gerade ausgewaehlt ist — nach dem Nudge.
+        compose.onNodeWithTag("nudge_later").performClick()
+        compose.onNodeWithTag("preview").performClick()
+        assertEquals(7L to 65_010L, preview)
+    }
+
+    @Test
+    fun leavingTheEditorStopsThePreview() {
+        var stopped = false
+        var visible by mutableStateOf(true)
+        compose.setContent {
+            FlowtimerTheme(isDark = true) {
+                Surface {
+                    if (visible) {
+                        RestTrackEditorContent(
+                            trackId = 7,
+                            onBack = {},
+                            loadTrack = { track() },
+                            saveDrops = { _, _, _ -> },
+                            onStopPreview = { stopped = true },
+                        )
+                    }
+                }
+            }
+        }
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("waveform").fetchSemanticsNodes().isNotEmpty()
+        }
+        assertFalse(stopped)
+
+        compose.runOnIdle { visible = false }
+        compose.waitForIdle()
+
+        assertTrue(stopped)
+    }
+
     private fun track(
         durationMs: Long = 185_000,
         dropsMsCsv: String = "65000,120000,12000",
@@ -128,6 +188,7 @@ class RestTrackEditorUiTest {
         track: RestTrackEntity,
         onBack: () -> Unit = {},
         onSave: (Long, List<Long>, Long) -> Unit = { _, _, _ -> },
+        onPreview: (Long, Long) -> Unit = { _, _ -> },
     ) {
         compose.setContent {
             FlowtimerTheme(isDark = true) {
@@ -137,6 +198,7 @@ class RestTrackEditorUiTest {
                         onBack = onBack,
                         loadTrack = { track },
                         saveDrops = { id, drops, primary -> onSave(id, drops, primary) },
+                        onPreview = onPreview,
                     )
                 }
             }

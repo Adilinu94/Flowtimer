@@ -18,6 +18,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,8 +58,8 @@ private const val NUDGE_STEP_MS = 10L
 /**
  * Editor fuer die Drops eines Songs (Phase 23, RM-EDIT-01/02).
  *
- * Bewusst ohne Vorhoeren und ohne Zoom: das Nachhoeren der Ausrichtung gehoert
- * zum Player (Phase 24/25, N2). Hier wird nur markiert, verschoben und
+ * Vorhoeren spielt drei Sekunden vor dem gewaehlten Drop los (Phase 24); einen
+ * Zoom gibt es weiterhin nicht (N2). Hier wird markiert, verschoben, gehoert und
  * gespeichert — die Waveform ist dabei die einzige Zeitleiste.
  */
 @Composable
@@ -69,6 +70,8 @@ fun RestTrackEditorScreen(trackId: Long, onBack: () -> Unit) {
         onBack = onBack,
         loadTrack = app.restTrackRepository::track,
         saveDrops = app.restTrackRepository::saveDrops,
+        onPreview = app.restMusicOrchestrator::preview,
+        onStopPreview = app.restMusicOrchestrator::stopPreview,
     )
 }
 
@@ -82,6 +85,8 @@ internal fun RestTrackEditorContent(
     onBack: () -> Unit,
     loadTrack: suspend (Long) -> RestTrackEntity?,
     saveDrops: suspend (Long, List<Long>, Long) -> Unit,
+    onPreview: (Long, Long) -> Unit = { _, _ -> },
+    onStopPreview: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     var track by remember(trackId) { mutableStateOf<RestTrackEntity?>(null) }
@@ -91,6 +96,11 @@ internal fun RestTrackEditorContent(
     var selected by remember(trackId) { mutableStateOf(0L) }
     var savedDrops by remember(trackId) { mutableStateOf<List<Long>>(emptyList()) }
     var savedPrimary by remember(trackId) { mutableStateOf(0L) }
+
+    // Verlaesst der Nutzer den Editor, darf das Vorhoeren nicht weiterlaufen.
+    DisposableEffect(trackId) {
+        onDispose { onStopPreview() }
+    }
 
     LaunchedEffect(trackId) {
         val entity = loadTrack(trackId)
@@ -265,6 +275,16 @@ internal fun RestTrackEditorContent(
                     .testTag("nudge_later"),
             ) {
                 Text(stringResource(R.string.rest_music_nudge_later))
+            }
+            // Kein Toggle: das Vorhoeren endet nach 4,5 s von selbst.
+            TextButton(
+                onClick = { onPreview(trackId, selected) },
+                enabled = selected in drops,
+                modifier = Modifier
+                    .heightIn(min = FlowtimerSize.touchTarget)
+                    .testTag("preview"),
+            ) {
+                Text(stringResource(R.string.rest_music_preview))
             }
         }
 

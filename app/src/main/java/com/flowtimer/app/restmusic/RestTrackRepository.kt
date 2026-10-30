@@ -20,11 +20,11 @@ class RestTrackRepository(
     private val dao: RestTrackDao,
     probe: MediaProbe,
     clock: () -> Long = System::currentTimeMillis,
-) {
+) : RestMusicLibrary {
 
     private val importer = TrackImporter(context, dao, probe, clock)
 
-    fun observeAll(): Flow<List<RestTrackEntity>> = dao.observeAll()
+    override fun observeAll(): Flow<List<RestTrackEntity>> = dao.observeAll()
 
     suspend fun import(uri: Uri): RestTrackEntity = importer.import(uri)
 
@@ -36,7 +36,7 @@ class RestTrackRepository(
         return true
     }
 
-    suspend fun markPlayed(id: Long, atMs: Long) = dao.markPlayed(id, atMs)
+    override suspend fun markPlayed(id: Long, atMs: Long) = dao.markPlayed(id, atMs)
 
     suspend fun track(id: Long): RestTrackEntity? = dao.byId(id)
 
@@ -52,5 +52,5 @@ class RestTrackRepository(
         dao.updateDrops(id, DropTimes.toCsv(ordered), primary)
     }
 
-    fun fileFor(track: RestTrackEntity): File = RestTrackFiles.file(context, track.fileName)
+    override fun fileFor(track: RestTrackEntity): File = RestTrackFiles.file(context, track.fileName)
 }

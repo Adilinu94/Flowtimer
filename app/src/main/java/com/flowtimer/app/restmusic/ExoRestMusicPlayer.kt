@@ -51,7 +51,9 @@ class ExoRestMusicPlayer(context: Context) : RestMusicPlayer {
         appContext,
         RestMusicRenderersFactory(appContext) { arrayOf(gainProcessor) },
     )
-        .setPlaybackLooper(Looper.getMainLooper())
+        // setLooper, nicht setPlaybackLooper: 1.11 lehnt den Main-Looper als
+        // Playback-Looper ausdruecklich ab; der App-Looper ist gemeint.
+        .setLooper(Looper.getMainLooper())
         // Der Fokus wird bewusst selbst verwaltet: request in play(), abandon in
         // pause()/stop(), damit der Orchestrator die Unterbrechung sieht.
         .setAudioAttributes(MEDIA_ATTRIBUTES, /* handleAudioFocus = */ false)
