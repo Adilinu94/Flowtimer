@@ -226,9 +226,43 @@ val MIGRATION_8_9 = Migration(8, 9) { connection ->
     connection.execSQL("PRAGMA foreign_key_check")
 }
 
+/**
+ * v9 -> v10: the rest-music library (Bauplan §6). Purely additive — one new
+ * table plus the index the "least recently played" selection needs. No
+ * existing table is touched, so there is nothing to copy and nothing that can
+ * be lost.
+ *
+ * The DDL is byte-for-byte the shape KSP exports in `10.json`; Room validates
+ * that on every open, so a drift here fails loudly instead of producing an
+ * off-schema table. The Bauplan sketches SQL DEFAULT values for
+ * `gain`/`analysisVersion`/`lastPlayedAt`; they are deliberately NOT in the
+ * DDL, because the entity's Kotlin defaults are the single source and no
+ * writer ever inserts through raw SQL.
+ */
+val MIGRATION_9_10 = Migration(9, 10) { connection ->
+    connection.execSQL(
+        """
+        CREATE TABLE IF NOT EXISTS `rest_tracks` (
+            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `title` TEXT NOT NULL,
+            `fileName` TEXT NOT NULL,
+            `durationMs` INTEGER NOT NULL,
+            `waveform` BLOB NOT NULL,
+            `dropsMsCsv` TEXT NOT NULL,
+            `primaryDropMs` INTEGER NOT NULL,
+            `gain` REAL NOT NULL,
+            `analysisVersion` INTEGER NOT NULL,
+            `createdAt` INTEGER NOT NULL,
+            `lastPlayedAt` INTEGER NOT NULL
+        )
+        """.trimIndent(),
+    )
+    connection.execSQL("CREATE INDEX IF NOT EXISTS `index_rest_tracks_lastPlayedAt` ON `rest_tracks` (`lastPlayedAt`)")
+}
+
 /** SQL string literal escaping for the fixed, developer-authored labels above. */
 private fun escape(value: String): String = value.replace("'", "''")
 
 /** Every migration the database ships with, in ascending order. */
 val FLOWTIMER_MIGRATIONS =
-    arrayOf(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+    arrayOf(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)

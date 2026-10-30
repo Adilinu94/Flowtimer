@@ -5,6 +5,7 @@ import androidx.room3.Database
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import com.flowtimer.app.entity.ExerciseEntity
+import com.flowtimer.app.entity.RestTrackEntity
 import com.flowtimer.app.entity.SessionSetEntity
 import com.flowtimer.app.entity.SetLogEntity
 import com.flowtimer.app.entity.TargetEntity
@@ -12,8 +13,9 @@ import com.flowtimer.app.entity.WorkoutSessionEntity
 import com.flowtimer.app.sensor.data.CalibrationProfileEntity
 
 /**
- * Flowtimer database — schema v9: the training-tracking model
- * (exercises/set_logs/sessions/session_sets/targets/calibration_profiles).
+ * Flowtimer database — schema v10: the training-tracking model
+ * (exercises/set_logs/sessions/session_sets/targets/calibration_profiles)
+ * plus rest_tracks for the rest-music library.
  *
  * v8 adds calibration_profiles (BLE rep counter, B-11) and repSource/sensorReps
  * columns on session_sets (T-5.2).
@@ -22,6 +24,10 @@ import com.flowtimer.app.sensor.data.CalibrationProfileEntity
  * (ON DELETE CASCADE), so deleting an exercise no longer leaves orphan
  * calibration rows behind, and reconciles pre-existing duplicate
  * ACTIVE/CANDIDATE statuses down to the newest revision (261026-2A).
+ *
+ * v10 adds rest_tracks (Rest-Musik-Bibliothek, Bauplan §6). The table is
+ * purely additive: the migration is a plain CREATE TABLE plus the
+ * lastPlayedAt index, nothing existing moves.
  */
 @Database(
     entities = [
@@ -31,8 +37,9 @@ import com.flowtimer.app.sensor.data.CalibrationProfileEntity
         SessionSetEntity::class,
         TargetEntity::class,
         CalibrationProfileEntity::class,
+        RestTrackEntity::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = true,
 )
 abstract class FlowtimerDatabase : RoomDatabase() {
@@ -41,6 +48,7 @@ abstract class FlowtimerDatabase : RoomDatabase() {
     abstract fun sessionDao(): WorkoutSessionDao
     abstract fun targetDao(): TargetDao
     abstract fun calibrationProfileDao(): com.flowtimer.app.sensor.data.CalibrationProfileDao
+    abstract fun restTrackDao(): RestTrackDao
 
     companion object {
         fun build(context: Context): FlowtimerDatabase =
