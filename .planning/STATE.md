@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v4.0
 milestone_name: "Rest-Musik mit Drop-Synchronisation"
-status: planned
-stopped_at: Phase 24 (Wiedergabe, Welle 3) geplant — 2 Plaene, Ausfuehrung offen
-last_updated: "2026-10-30T21:02:01.035Z"
-last_activity: 2026-10-30 -- Phase 24 planning complete
+status: complete
+stopped_at: Phase 24 ausgefuehrt — 2/2 Plaene, Gate gruen, ExoPlayer nur kompiliert
+last_updated: "2026-10-30T21:26:36.000Z"
+last_activity: 2026-10-30 -- Phase 24 execution complete
 progress:
   total_phases: 5
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 5
-  completed_plans: 3
-  percent: 40
+  completed_plans: 5
+  percent: 60
 ---
 
 # Project State
@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-10-10)
 
 **Core value:** Der Rest-Timer startet zuverlässig und automatisch allein durch das Aufheben des Handys — ohne einen einzigen Fingertipp.
-**Current focus:** v4.0 Rest-Musik mit Drop-Synchronisation — Wellen 1-2 (Phasen 22-23) stehen, Welle 3 (Phase 24, Wiedergabe) ist geplant. Geräte-UAT für v4.0 bleibt offen (kein Gerät verbunden).
+**Current focus:** v4.0 Rest-Musik mit Drop-Synchronisation — Wellen 1-3 (Phasen 22-24) stehen, als Nächstes Welle 4 (Phase 25: Rest-Karte, Settings-Sektion, Moduswechsel). Geräte-UAT für v4.0 bleibt offen (kein Gerät verbunden); der ExoPlayer-Pfad ist nur kompiliert.
 
 ## Current Position
 
-Phase: 24 — Wiedergabe (Welle 3), 2 Pläne geschrieben
-Plan: 24-01 (Player, Audio-Fokus, Gain) → 24-02 (Orchestrator, Verdrahtung, Vorhören)
-Status: Planned — Ausführung offen (`/gsd-execute-phase 24`)
-Last activity: 2026-10-30 — Phase 24 geplant
+Phase: 24 — Wiedergabe (Welle 3), 2/2 Pläne ausgeführt
+Plan: 24-01 (Player, Fokus, Gain) und 24-02 (Orchestrator, Verdrahtung, Vorhören) — beide committet
+Status: Complete (Geräte-UAT offen) — Gate grün, 310 App-Tests + 45 audio-core-Tests, Lint 0 Errors
+Last activity: 2026-10-30 — Phase 24 ausgeführt
 
 ## Konsolidierungsrunde (2026-08-29)
 
@@ -86,7 +86,7 @@ nachgezogen am 2026-08-19.
 
 **Velocity:**
 
-- Total plans completed: 22
+- Total plans completed: 27
 - Average duration: -
 - Total execution time: 0 hours
 
@@ -102,6 +102,9 @@ nachgezogen am 2026-08-19.
 | 7 | 2 | - | - |
 | 8 | 1 | - | - |
 | 9 | 2 | - | - |
+| 22 | 1 | - | - |
+| 23 | 2 | - | - |
+| 24 | 2 | - | - |
 
 **Recent Trend:**
 
@@ -143,8 +146,8 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-10-30
-Stopped at: Phase 24 geplant (2 Pläne), Ausführung noch nicht gestartet
-Resume file: `.planning/phases/24-rest-musik-wiedergabe/24-02-PLAN.md`
+Stopped at: Phase 24 ausgeführt (2/2 Pläne, Gate grün); nächster Schritt ist Phase 25 (`/gsd-plan-phase 25`) — Rest-Karte, Settings-Sektion, Moduswechsel
+Resume file: `.planning/phases/24-rest-musik-wiedergabe/24-02-SUMMARY.md`
 
 ## Operator Next Steps
 

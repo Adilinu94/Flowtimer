@@ -60,7 +60,7 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 
 - [x] **Phase 22: Fundament (Welle 1)** — Modul `:audio-core` (leer, kompilierend), Room v10 + Migration `9→10` + `10.json`, DataStore-Keys, `TrackImporter` (kopieren, Dauer lesen, ohne Analyse), Bibliotheks-Screen ohne Editor — completed 2026-10-30
 - [x] **Phase 23: Analyse (Welle 2)** — Wellenform, Bass-Split, Frame-Energie, Drop-Erkennung + Verfeinerung, synthetische Fixtures, Analyse beim Import mit Fortschritt, Editor ohne Vorhören — completed 2026-10-30 (Dekodierpfad nur kompiliert, Geräte-UAT offen)
-- [ ] **Phase 24: Wiedergabe (Welle 3)** — ExoPlayer, Audio-Fokus, Orchestrator, `FlowtimerApp`-Wiring, Latenz-Offset, Vorhören im Editor
+- [x] **Phase 24: Wiedergabe (Welle 3)** — ExoPlayer, Audio-Fokus, Orchestrator, `FlowtimerApp`-Wiring, Latenz-Offset, Vorhören im Editor (completed 2026-10-30)
 - [ ] **Phase 25: UI-Feinschliff (Welle 4)** — Rest-Karte, Settings-Sektion, Moduswechsel, Hinweis-Zustände, Dark/Light, reduzierte Bewegung
 - [ ] **Phase 26: Härtung (Welle 5)** — Messung der realen Abweichung, Manifest/FGS-Typ, Prozess-Tod, Fokusverlust, defekte Dateien, sehr lange Songs
 
@@ -376,11 +376,11 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 **Plans**: 2 plans (Welle 3 des Bauplans)
 **Wave 1**
 
-- [ ] 24-01-PLAN.md — Media3-Abhaengigkeit, `RestMusicPlayer`-Schnittstelle, `GainAudioProcessor` + RenderersFactory, `ExoRestMusicPlayer` mit Fokus, Wake-Mode und Noisy-Receiver
+- [x] 24-01-PLAN.md — Media3-Abhaengigkeit, `RestMusicPlayer`-Schnittstelle, `GainAudioProcessor` + RenderersFactory, `ExoRestMusicPlayer` mit Fokus, Wake-Mode und Noisy-Receiver
 
 **Wave 2**
 
-- [ ] 24-02-PLAN.md — `RestMusicOrchestrator` (Auswahl, `align`, `pickDrop`, NoFit, Vorladen, Vorhoeren), Verdrahtung in `FlowtimerApp`, Vorhoeren-Knopf im Editor
+- [x] 24-02-PLAN.md — `RestMusicOrchestrator` (Auswahl, `align`, `pickDrop`, NoFit, Vorladen, Vorhoeren), Verdrahtung in `FlowtimerApp`, Vorhoeren-Knopf im Editor
 
 **UI hint**: ja (nur ein Vorhoeren-Knopf im bestehenden Editor; Rest-Karte, Settings-Sektion und Moduswechsel sind Phase 25)
 
@@ -410,7 +410,7 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 | 21. Light-Mode + Motion-Finish | v3.0 | 0/0 | Not started | - |
 | 22. Fundament (Welle 1) | v4.0 | 1/1 | Complete (Geräte-UAT offen) | 2026-10-30 |
 | 23. Analyse (Welle 2) | v4.0 | 2/2 | Complete (Geräte-UAT offen) | 2026-10-30 |
-| 24. Wiedergabe (Welle 3) | v4.0 | 0/2 | Planned | - |
+| 24. Wiedergabe (Welle 3) | v4.0 | 2/2 | Complete (Geräte-UAT offen) | 2026-10-30 |
 | 25. UI-Feinschliff (Welle 4) | v4.0 | 0/0 | Not started | - |
 | 26. Härtung (Welle 5) | v4.0 | 0/0 | Not started | - |
 
