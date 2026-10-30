@@ -6,7 +6,7 @@
 - ✅ **v1.1 Dashboard, Historie & Kit-Redesign** — Phases 4-9 (shipped 2026-08-16)
 - ✅ **v2.0 Trainings-Tracking** — Phases 11-16 (code komplett 2026-08-24, off-book; V4-Plattformumbau 2026-09-13; Bauplan: `milestones/v2.0-BAUPLAN.md`)
 - 🚧 **v3.0 Nothing-Redesign** — Phases 17-21 (geplant)
-- 🚧 **v4.0 Rest-Musik mit Drop-Synchronisation** — Phases 22-26 (Phase 22 komplett 2026-10-30; Bauplan: [docs/BAUPLAN_REST_MUSIK_DROP_SYNC_2026-10-30.md](../docs/BAUPLAN_REST_MUSIK_DROP_SYNC_2026-10-30.md))
+- 🚧 **v4.0 Rest-Musik mit Drop-Synchronisation** — Phases 22-26 (Phase 22 komplett, Phase 23 in Arbeit; Bauplan: [docs/BAUPLAN_REST_MUSIK_DROP_SYNC_2026-10-30.md](../docs/BAUPLAN_REST_MUSIK_DROP_SYNC_2026-10-30.md))
 
 ## Phases
 
@@ -332,6 +332,31 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 
 **UI hint**: yes (schlichte Liste; Nothing-Redesign der Rest-Karte und die volle Settings-Sektion sind Phase 25)
 
+### Phase 23: Analyse (Welle 2)
+
+**Goal**: Aus einem importierten Song werden Waveform, Drop-Kandidaten und Lautheits-Gain berechnet; der Nutzer sieht das Ergebnis und kann die Marker im Editor bestaetigen oder korrigieren
+**Mode**: mvp-style execution
+**Depends on**: Phase 22 (`rest_tracks`, `TrackImporter`, `:audio-core`)
+**Requirements**: RM-ANL-01, RM-ANL-02, RM-ANL-03, RM-ANL-04, RM-EDIT-01, RM-EDIT-02
+**Success Criteria** (what must be TRUE):
+
+  1. Synthetisches Fixture (Stille 0–8 s, Build 8–16 s, Drop ab 16 s) ergibt genau einen Drop bei 16 s mit Abweichung ≤ 100 ms; konstanter Pegel und ein Drop ohne Bass ergeben keinen Treffer
+  2. Waveform hat 1600 Spalten, normiert auf das 99,5-Perzentil; der Bass-Split ist zero-phase (80 Hz bleibt, 5 kHz > 40 dB gedaempft)
+  3. Import erscheint sofort in der Liste und wird im Hintergrund analysiert; Erfolg schreibt Waveform, Drops, Gain und `analysisVersion = 1`
+  4. Zu kurze Titel (< 25 s) und nicht dekodierbare Dateien werden sichtbar abgelehnt, ohne die Bibliothek zu blockieren, und lassen sich wiederholen
+  5. Der Editor zeigt Waveform, alle Drops und den primaeren Marker; Nudge verschiebt in 10-ms-Schritten, Speichern schreibt Drops und Haupt-Drop zurueck
+
+**Plans**: 2 plans (Welle 2 des Bauplans)
+**Wave 1**
+
+- [ ] 23-01-PLAN.md — Lautheit, Dezimierer, Bass-Split, Frame-Energie, Wellenform, Drop-Erkennung + Verfeinerung, Pipeline, synthetische Fixtures
+
+**Wave 2**
+
+- [ ] 23-02-PLAN.md — MediaCodec-Dekoder, Hintergrund-Analyse mit Zustand, Bibliothek mit Analyse-Status und Mehrfachauswahl, Editor mit Waveform und Markern
+
+**UI hint**: yes (Editor ohne Vorhoeren; Zoom-Fenster und Vorhoeren sind Phase 24/25)
+
 ## Progress
 
 | Phase | Milestone | Plans Complete | Status | Completed |
@@ -357,7 +382,7 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 | 20. Shell (Settings, Dock, Notification) | v3.0 | 0/0 | Not started | - |
 | 21. Light-Mode + Motion-Finish | v3.0 | 0/0 | Not started | - |
 | 22. Fundament (Welle 1) | v4.0 | 1/1 | Complete (Geräte-UAT offen) | 2026-10-30 |
-| 23. Analyse (Welle 2) | v4.0 | 0/0 | Not started | - |
+| 23. Analyse (Welle 2) | v4.0 | 0/2 | In Arbeit | - |
 | 24. Wiedergabe (Welle 3) | v4.0 | 0/0 | Not started | - |
 | 25. UI-Feinschliff (Welle 4) | v4.0 | 0/0 | Not started | - |
 | 26. Härtung (Welle 5) | v4.0 | 0/0 | Not started | - |
