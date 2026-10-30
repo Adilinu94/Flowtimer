@@ -22,6 +22,29 @@ interface RestTrackDao {
     @Insert
     suspend fun insert(track: RestTrackEntity): Long
 
+    /**
+     * Schreibt ein vollstaendiges Analyse-Ergebnis. Bewusst ein UPDATE und kein
+     * Read-Modify-Write: die Analyse laeuft im Hintergrund, waehrend die Zeile
+     * schon sichtbar ist.
+     */
+    @Query(
+        "UPDATE rest_tracks SET waveform = :waveform, dropsMsCsv = :dropsMsCsv, " +
+            "primaryDropMs = :primaryDropMs, gain = :gain, analysisVersion = :analysisVersion " +
+            "WHERE id = :id",
+    )
+    suspend fun updateAnalysis(
+        id: Long,
+        waveform: ByteArray,
+        dropsMsCsv: String,
+        primaryDropMs: Long,
+        gain: Double,
+        analysisVersion: Int,
+    )
+
+    /** Editor-Speichern: nur die Marker, der Rest der Analyse bleibt unangetastet. */
+    @Query("UPDATE rest_tracks SET dropsMsCsv = :dropsMsCsv, primaryDropMs = :primaryDropMs WHERE id = :id")
+    suspend fun updateDrops(id: Long, dropsMsCsv: String, primaryDropMs: Long)
+
     @Query("DELETE FROM rest_tracks WHERE id = :id")
     suspend fun deleteById(id: Long)
 

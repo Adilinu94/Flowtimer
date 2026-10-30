@@ -92,6 +92,45 @@ class RestTrackRepositoryTest {
         assertEquals(1_234, dao.byId(track.id)!!.lastPlayedAt)
     }
 
+    @Test
+    fun saveDropsStoresSortedTimesAndKeepsAValidPrimary() = runTest {
+        val repository = repository()
+        val track = repository.import(Uri.fromFile(source("song.mp3")))
+
+        // Unsorted input plus a negative value: the editor may hand over both,
+        // and neither may reach the persisted timeline.
+        repository.saveDrops(track.id, listOf(30_000, -1, 10_000, 20_000), primaryMs = 20_000)
+
+        val row = dao.byId(track.id)!!
+        assertEquals("10000,20000,30000", row.dropsMsCsv)
+        assertEquals(20_000L, row.primaryDropMs)
+    }
+
+    @Test
+    fun saveDropsFallsBackToTheFirstDropWhenThePrimaryIsUnknown() = runTest {
+        val repository = repository()
+        val track = repository.import(Uri.fromFile(source("song.mp3")))
+
+        repository.saveDrops(track.id, listOf(9_000, 5_000), primaryMs = 7_000)
+
+        val row = dao.byId(track.id)!!
+        assertEquals("5000,9000", row.dropsMsCsv)
+        assertEquals(5_000L, row.primaryDropMs)
+    }
+
+    @Test
+    fun saveDropsWithoutDropsClearsListAndPrimary() = runTest {
+        val repository = repository()
+        val track = repository.import(Uri.fromFile(source("song.mp3")))
+        repository.saveDrops(track.id, listOf(5_000), primaryMs = 5_000)
+
+        repository.saveDrops(track.id, emptyList(), primaryMs = 5_000)
+
+        val row = dao.byId(track.id)!!
+        assertEquals("", row.dropsMsCsv)
+        assertEquals(0L, row.primaryDropMs)
+    }
+
     private fun repository(): RestTrackRepository =
         RestTrackRepository(context, dao, FakeMediaProbe { 120_000 })
 

@@ -38,5 +38,19 @@ class RestTrackRepository(
 
     suspend fun markPlayed(id: Long, atMs: Long) = dao.markPlayed(id, atMs)
 
+    suspend fun track(id: Long): RestTrackEntity? = dao.byId(id)
+
+    /**
+     * Editor-Speichern: die Marker ersetzen die alte Liste, alles andere an der
+     * Analyse bleibt stehen. Sortiert, damit eine unsortierte Eingabe nie zu
+     * einer Zeitachse mit Ruempfen wird (T-23-05); der Haupt-Drop muss in der
+     * Liste liegen, sonst zeigt er ins Nichts.
+     */
+    suspend fun saveDrops(id: Long, drops: List<Long>, primaryMs: Long) {
+        val ordered = drops.filter { it >= 0 }.sorted()
+        val primary = if (primaryMs in ordered) primaryMs else ordered.firstOrNull() ?: 0
+        dao.updateDrops(id, DropTimes.toCsv(ordered), primary)
+    }
+
     fun fileFor(track: RestTrackEntity): File = RestTrackFiles.file(context, track.fileName)
 }

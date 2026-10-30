@@ -15,8 +15,11 @@ import com.flowtimer.app.data.db.FlowtimerDatabase
 import com.flowtimer.app.data.recording.SessionRecorder
 import com.flowtimer.app.data.recording.TrainingDataWiped
 import com.flowtimer.app.domain.SoundAnnouncement
+import com.flowtimer.app.restmusic.MediaCodecTrackAnalyzer
 import com.flowtimer.app.restmusic.MediaMetadataProbe
+import com.flowtimer.app.restmusic.RestMusicAnalysisRunner
 import com.flowtimer.app.restmusic.RestTrackRepository
+import com.flowtimer.app.restmusic.TrackAnalyzer
 import com.flowtimer.app.sensor.AppSensorDispatchers
 import com.flowtimer.app.sensor.RepCounterController
 import com.flowtimer.app.sensor.ble.BleSensorProvider
@@ -86,6 +89,23 @@ class FlowtimerApp : Application() {
             context = this,
             dao = database.restTrackDao(),
             probe = MediaMetadataProbe(this),
+        )
+    }
+
+    /** v4.0 Phase 23: der MediaCodec-Pfad, der importierte Songs analysiert. */
+    val trackAnalyzer: TrackAnalyzer by lazy { MediaCodecTrackAnalyzer() }
+
+    /**
+     * v4.0 Phase 23: Hintergrund-Analyse je Song. Einziger Einstiegspunkt —
+     * die Bibliothek reiht nach dem Import ein und der Editor liest nur die
+     * fertige Zeile.
+     */
+    val restMusicAnalysisRunner: RestMusicAnalysisRunner by lazy {
+        RestMusicAnalysisRunner(
+            dao = database.restTrackDao(),
+            fileFor = restTrackRepository::fileFor,
+            analyzer = trackAnalyzer,
+            scope = appScope,
         )
     }
 
