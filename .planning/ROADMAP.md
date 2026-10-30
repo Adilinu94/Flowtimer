@@ -357,6 +357,33 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 
 **UI hint**: yes (Editor ohne Vorhoeren; Zoom-Fenster und Vorhoeren sind Phase 24/25)
 
+### Phase 24: Wiedergabe (Welle 3)
+
+**Goal**: Waehrend der Pause laeuft ein Song, dessen markierter Drop exakt mit dem Countdown-Ende zusammenfaellt; jeder Nudge richtet neu aus, nach 0:00 laeuft der Song weiter, und erst das Session-Ende stoppt ihn
+**Mode**: mvp-style execution
+**Depends on**: Phase 23 (`rest_tracks` mit Waveform, Drops, `primaryDropMs`, `gain`; Editor mit Markern), Phase 22 (`RestMusicSettings` mit Modus, Song, Latenz-Offset, `lastTrackId`)
+**Requirements**: RM-PLAY-01, RM-PLAY-02, RM-PLAY-03, RM-PLAY-04, RM-PLAY-05, RM-PLAY-06, RM-PLAY-07, RM-EDIT-03
+**Success Criteria** (what must be TRUE):
+
+  1. Bei Restbeginn laedt der Orchestrator den gewaehlten Song, seekt auf `drop − remaining − latencyOffset` und startet die Wiedergabe; Fake-Player-Tests belegen Start, Nudge in beide Richtungen und Nudge unter null
+  2. Passt kein Drop (`remaining > maxDrop − offset`), startet kein Song, der Zustand nennt die laengste noch passende Pause, und der Chime bleibt
+  3. Nach 0:00 laeuft der Song weiter; `advanceToNext()` (setzt `restTargetSeconds` auf 0) stoppt ihn nicht, `endSession()` schon — und waehrend des Satzes wird der naechste Song vorgeladen, ohne den laufenden anzufassen
+  4. Der Zufallsmodus waehlt ueber mehrere Pausen nie denselben Song zweimal hintereinander
+  5. Audio-Fokus wird transient angefordert und beim Stoppen abgegeben; Fokusverlust pausiert, transienter Verlust setzt nach Rueckgabe neu aus, Kopfhoerer-ab pausiert ohne Auto-Resume
+  6. Die Lautheits-Normung wirkt auch fuer `gain > 1` (ExoPlayer klemmt `setVolume` bei 1.0)
+  7. Vorhoeren im Editor spielt ab 3 s vor dem gewaehlten Marker und beendet sich nach dem Drop; waehrenddessen ignorieren Orchestrator und Player Timer-Ereignisse
+
+**Plans**: 2 plans (Welle 3 des Bauplans)
+**Wave 1**
+
+- [ ] 24-01-PLAN.md — Media3-Abhaengigkeit, `RestMusicPlayer`-Schnittstelle, `GainAudioProcessor` + RenderersFactory, `ExoRestMusicPlayer` mit Fokus, Wake-Mode und Noisy-Receiver
+
+**Wave 2**
+
+- [ ] 24-02-PLAN.md — `RestMusicOrchestrator` (Auswahl, `align`, `pickDrop`, NoFit, Vorladen, Vorhoeren), Verdrahtung in `FlowtimerApp`, Vorhoeren-Knopf im Editor
+
+**UI hint**: ja (nur ein Vorhoeren-Knopf im bestehenden Editor; Rest-Karte, Settings-Sektion und Moduswechsel sind Phase 25)
+
 ## Progress
 
 | Phase | Milestone | Plans Complete | Status | Completed |
@@ -383,7 +410,7 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 | 21. Light-Mode + Motion-Finish | v3.0 | 0/0 | Not started | - |
 | 22. Fundament (Welle 1) | v4.0 | 1/1 | Complete (Geräte-UAT offen) | 2026-10-30 |
 | 23. Analyse (Welle 2) | v4.0 | 2/2 | Complete (Geräte-UAT offen) | 2026-10-30 |
-| 24. Wiedergabe (Welle 3) | v4.0 | 0/0 | Not started | - |
+| 24. Wiedergabe (Welle 3) | v4.0 | 0/2 | Planned | - |
 | 25. UI-Feinschliff (Welle 4) | v4.0 | 0/0 | Not started | - |
 | 26. Härtung (Welle 5) | v4.0 | 0/0 | Not started | - |
 
