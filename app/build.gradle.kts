@@ -110,6 +110,10 @@ dependencies {
     implementation(project(":training-core"))
     implementation(project(":sensor-core"))
     implementation(project(":audio-core"))
+    // ExoPlayer for the rest music: exact seek into local files and a
+    // documented focus hand-off. Only -exoplayer, no -session (no lock-screen
+    // transport) and no -ui. 1.11.0 is in the Gradle cache, --offline works.
+    implementation(libs.androidx.media3.exoplayer)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.compose.ui)
