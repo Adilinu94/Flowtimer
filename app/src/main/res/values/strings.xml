@@ -459,5 +459,4 @@
     <string name="rest_music_no_drops">No drops marked</string>
     <string name="rest_music_too_short">Too short — at least %1$d s</string>
     <string name="rest_music_too_long">Too long — at most %1$d min</string>
-    <string name="rest_music_saved">Saved</string>
 </resources>
