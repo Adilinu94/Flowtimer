@@ -311,6 +311,27 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 **Plans**: TBD
 **UI hint**: yes
 
+### Phase 22: Fundament (Welle 1)
+
+**Goal**: Ein Song lässt sich auswählen, in die App kopieren und in einer Bibliothek wiederfinden — das Datenfundament für Analyse und Wiedergabe steht, ohne dass schon etwas abgespielt wird
+**Mode**: mvp-style execution
+**Depends on**: nichts aus v3.0. Room v9 (Quick-Task `261026-2A`) ist gelandet und trägt die Migration auf v10.
+**Requirements**: RM-FND-01, RM-LIB-01, RM-LIB-02, RM-LIB-03, RM-SET-01
+**Success Criteria** (what must be TRUE):
+
+  1. `:audio-core` ist als `kotlin.jvm`-Modul eingebunden, kompiliert ohne Android-Abhängigkeit und hat einen grünen JVM-Test
+  2. Room steht auf v10 mit `rest_tracks` (inkl. Index auf `lastPlayedAt`); die Migration `9→10` läuft, und die Kette ab v3 validiert das Ergebnis gegen die Entities
+  3. Ein Song aus dem SAF-Picker landet als Datei unter `filesDir/resttracks/` und als Zeile in `rest_tracks` mit korrekter Dauer — nach einem App-Neustart steht er weiterhin in der Liste
+  4. Löschen entfernt Zeile **und** Datei
+  5. Die vier DataStore-Keys existieren mit den dokumentierten Defaults; `rest_music_latency_ms` ist auf −200…+200 geklemmt
+
+**Plans**: 1 plan (Welle 1 des Bauplans)
+**Wave 1**
+
+- [ ] 22-01-PLAN.md — `:audio-core`-Skelett, Room v10 + Migration + Host-Test, DataStore-Keys, `TrackImporter`, Bibliotheks-Screen
+
+**UI hint**: yes (schlichte Liste; Nothing-Redesign der Rest-Karte und die volle Settings-Sektion sind Phase 25)
+
 ## Progress
 
 | Phase | Milestone | Plans Complete | Status | Completed |
@@ -335,7 +356,7 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 | 19. Listen-Screens | v3.0 | 0/0 | Not started | - |
 | 20. Shell (Settings, Dock, Notification) | v3.0 | 0/0 | Not started | - |
 | 21. Light-Mode + Motion-Finish | v3.0 | 0/0 | Not started | - |
-| 22. Fundament (Welle 1) | v4.0 | 0/0 | Not started | - |
+| 22. Fundament (Welle 1) | v4.0 | 0/1 | Planned | - |
 | 23. Analyse (Welle 2) | v4.0 | 0/0 | Not started | - |
 | 24. Wiedergabe (Welle 3) | v4.0 | 0/0 | Not started | - |
 | 25. UI-Feinschliff (Welle 4) | v4.0 | 0/0 | Not started | - |
