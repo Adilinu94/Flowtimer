@@ -58,7 +58,7 @@ class RestMusicLibraryUiTest {
         compose.setContent {
             FlowtimerTheme(isDark = true) {
                 Surface {
-                    RestMusicLibraryScreen(onBack = {})
+                    RestMusicLibraryScreen(onBack = {}, onOpenTrack = {})
                 }
             }
         }

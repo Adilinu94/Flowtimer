@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -44,40 +45,52 @@ import com.flowtimer.app.FlowtimerApp
 import com.flowtimer.app.R
 import com.flowtimer.app.domain.fmtClock
 import com.flowtimer.app.entity.RestTrackEntity
+import com.flowtimer.app.restmusic.AnalysisState
+import com.flowtimer.app.restmusic.DropTimes
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
 import com.flowtimer.app.ui.theme.FlowtimerSize
 import com.flowtimer.app.ui.theme.FlowtimerSpacing
 import com.flowtimer.app.ui.theme.FlowtimerTypography
+import com.flowtimer.audio.AnalysisLimits
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /**
- * Rest-music library (v4.0, Phase 22). Phase 22 owns only the shelf: import,
- * list, delete. There is deliberately no track picker for the pause and no
- * waveform/drop editor — those are Phase 25 and Phase 24.
+ * Rest-music library (v4.0, phases 22–23). Phase 23 owns analysis: an imported
+ * song appears as a row immediately, the decoder runs in the background, and
+ * the row reports whether it is running, failed, waiting or analysed. A row
+ * with a finished analysis opens the drop editor.
  *
- * Import goes through `OpenDocument`, so the system picker grants a one-shot
- * read URI and the app needs no runtime storage permission (E8).
+ * Import goes through `OpenMultipleDocuments`: every picked file is a separate
+ * row, so importing an album is one picker visit, not eight (N4).
  */
 @Composable
-fun RestMusicLibraryScreen(onBack: () -> Unit) {
+fun RestMusicLibraryScreen(onBack: () -> Unit, onOpenTrack: (Long) -> Unit) {
     val context = LocalContext.current
-    val repository = (context.applicationContext as FlowtimerApp).restTrackRepository
+    val app = context.applicationContext as FlowtimerApp
+    val repository = app.restTrackRepository
+    val runner = app.restMusicAnalysisRunner
     val tracks by remember(repository) { repository.observeAll() }
         .collectAsStateWithLifecycle(emptyList())
+    val states by runner.states.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var pendingDelete by remember { mutableStateOf<RestTrackEntity?>(null) }
     var importFailed by remember { mutableStateOf(false) }
 
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) {
             scope.launch {
-                importFailed = try {
-                    repository.import(uri)
-                    false
-                } catch (_: Throwable) {
-                    true
+                var failed = false
+                uris.forEach { uri ->
+                    try {
+                        val track = repository.import(uri)
+                        runner.enqueue(track.id)
+                    } catch (_: Throwable) {
+                        failed = true
+                    }
                 }
+                importFailed = failed
             }
         }
     }
@@ -128,7 +141,13 @@ fun RestMusicLibraryScreen(onBack: () -> Unit) {
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(FlowtimerSpacing.md)) {
                 items(tracks, key = { it.id }) { track ->
-                    TrackRow(track = track, onDelete = { pendingDelete = track })
+                    TrackRow(
+                        track = track,
+                        state = states[track.id],
+                        onOpen = { onOpenTrack(track.id) },
+                        onAnalyse = { runner.enqueue(track.id) },
+                        onDelete = { pendingDelete = track },
+                    )
                 }
                 item { Spacer(modifier = Modifier.height(FlowtimerSpacing.xl)) }
             }
@@ -141,23 +160,49 @@ fun RestMusicLibraryScreen(onBack: () -> Unit) {
             onDismiss = { pendingDelete = null },
             onConfirm = {
                 pendingDelete = null
-                scope.launch { repository.remove(track.id) }
+                scope.launch {
+                    repository.remove(track.id)
+                    runner.forget(track.id)
+                }
             },
         )
     }
 }
 
 @Composable
-private fun TrackRow(track: RestTrackEntity, onDelete: () -> Unit) {
+private fun TrackRow(
+    track: RestTrackEntity,
+    state: AnalysisState?,
+    onOpen: () -> Unit,
+    onAnalyse: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val analysed = track.analysisVersion == RestTrackEntity.ANALYSIS_CURRENT
+    val failed = state is AnalysisState.Failed || track.analysisVersion == RestTrackEntity.ANALYSIS_FAILED
+    val running = state is AnalysisState.Queued || state is AnalysisState.Running
     val duration = fmtClock((track.durationMs / 1000).toInt())
+
+    val status = when {
+        state is AnalysisState.Running ->
+            stringResource(R.string.rest_music_analysing, (state.progress * 100).roundToInt().coerceIn(0, 100))
+        state is AnalysisState.Queued -> stringResource(R.string.rest_music_analysing, 0)
+        state is AnalysisState.Failed -> failureText(state.reason)
+        track.analysisVersion == RestTrackEntity.ANALYSIS_FAILED -> failureText(null)
+        analysed -> analysedText(track, duration)
+        else -> stringResource(R.string.rest_music_not_analysed, duration)
+    }
+
     Surface(shape = FlowtimerRadius.card, color = FlowtimerColors.Surface) {
         Row(
-            modifier = Modifier.padding(
-                start = FlowtimerSpacing.md,
-                end = FlowtimerSpacing.sm,
-                top = FlowtimerSpacing.md,
-                bottom = FlowtimerSpacing.md,
-            ),
+            modifier = Modifier
+                // Nur eine fertig analysierte Zeile hat einen Editor.
+                .clickable(enabled = analysed && !running, onClick = onOpen)
+                .padding(
+                    start = FlowtimerSpacing.md,
+                    end = FlowtimerSpacing.sm,
+                    top = FlowtimerSpacing.md,
+                    bottom = FlowtimerSpacing.md,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -169,14 +214,31 @@ private fun TrackRow(track: RestTrackEntity, onDelete: () -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = if (track.analysisVersion < RestTrackEntity.ANALYSIS_CURRENT) {
-                        stringResource(R.string.rest_music_not_analysed, duration)
-                    } else {
-                        duration
-                    },
+                    text = status,
                     style = FlowtimerTypography.bodySm,
-                    color = FlowtimerColors.TextSecondary,
+                    color = if (failed) FlowtimerColors.Danger else FlowtimerColors.TextSecondary,
                 )
+            }
+            when {
+                !running && track.analysisVersion == RestTrackEntity.ANALYSIS_UNANALYSED -> {
+                    TextButton(onClick = onAnalyse) {
+                        Text(stringResource(R.string.rest_music_analyse))
+                    }
+                }
+                !running && track.analysisVersion == RestTrackEntity.ANALYSIS_FAILED -> {
+                    TextButton(onClick = onAnalyse) {
+                        Text(stringResource(R.string.rest_music_reanalyse))
+                    }
+                }
+                analysed && !running -> {
+                    IconButton(onClick = onOpen) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_next),
+                            contentDescription = stringResource(R.string.rest_music_edit),
+                            tint = FlowtimerColors.TextSecondary,
+                        )
+                    }
+                }
             }
             IconButton(onClick = onDelete) {
                 Icon(
@@ -187,6 +249,27 @@ private fun TrackRow(track: RestTrackEntity, onDelete: () -> Unit) {
             }
         }
     }
+}
+
+@Composable
+private fun failureText(reason: String?): String = when (reason) {
+    AnalysisLimits.TOO_SHORT -> stringResource(
+        R.string.rest_music_too_short,
+        (AnalysisLimits.MIN_DURATION_MS / 1000).toInt(),
+    )
+    AnalysisLimits.TOO_LONG -> stringResource(
+        R.string.rest_music_too_long,
+        (AnalysisLimits.MAX_DURATION_MS / 60_000).toInt(),
+    )
+    else -> stringResource(R.string.rest_music_analysis_failed)
+}
+
+@Composable
+private fun analysedText(track: RestTrackEntity, duration: String): String {
+    val dropCount = DropTimes.parse(track.dropsMsCsv).size
+    if (dropCount == 0) return "$duration · ${stringResource(R.string.rest_music_no_drops)}"
+    val drops = pluralStringResource(R.plurals.rest_music_drop_count, dropCount, dropCount)
+    return "$duration · $drops · ${fmtClock((track.primaryDropMs / 1000).toInt())}"
 }
 
 @Composable

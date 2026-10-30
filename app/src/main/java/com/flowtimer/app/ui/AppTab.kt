@@ -60,6 +60,7 @@ import com.flowtimer.app.ui.history.HistoryScreen
 import com.flowtimer.app.ui.components.LocalGlassBackdrop
 import com.flowtimer.app.ui.components.SettingsScreen
 import com.flowtimer.app.ui.restmusic.RestMusicLibraryScreen
+import com.flowtimer.app.ui.restmusic.RestTrackEditorScreen
 import com.flowtimer.app.ui.theme.AmbientBackground
 import com.flowtimer.app.ui.theme.FlowtimerAlpha
 import com.flowtimer.app.ui.theme.FlowtimerColors
@@ -96,6 +97,9 @@ fun AppRoot(
     // v4.0: the rest-music library opens from Settings and stacks above it —
     // Back returns to Settings, not to the tab.
     var restMusicOpen by rememberSaveable { mutableStateOf(false) }
+    // Phase 23: the drop editor stacks above the library; Back closes the
+    // editor first, then the library, then Settings.
+    var editorTrackId by rememberSaveable { mutableStateOf<Long?>(null) }
     // V4 §2.1/§3.2: a running session no longer *is* the screen — the stage is
     // a route you can leave and come back to. Leaving it (Back, or a tab tap)
     // minimises the session into the dock instead of finalising it and writing
@@ -172,12 +176,14 @@ fun AppRoot(
     // until the flow ends without cancellation.
     PredictiveBackHandler(
         enabled = (session != null && stageVisible) ||
-            detailExerciseId != null || restMusicOpen || settingsOpen || tab != AppTab.Home,
+            detailExerciseId != null || editorTrackId != null || restMusicOpen ||
+            settingsOpen || tab != AppTab.Home,
     ) { progress ->
         progress.collect { }
         when {
             session != null && stageVisible -> stageVisible = false
             detailExerciseId != null -> detailExerciseId = null
+            editorTrackId != null -> editorTrackId = null
             restMusicOpen -> restMusicOpen = false
             settingsOpen -> settingsOpen = false
             else -> tab = AppTab.Home
@@ -386,7 +392,18 @@ fun AppRoot(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 Box(Modifier.fillMaxSize().background(FlowtimerColors.ScaffoldBackground)) {
-                    RestMusicLibraryScreen(onBack = { restMusicOpen = false })
+                    val editorId = editorTrackId
+                    if (editorId != null) {
+                        RestTrackEditorScreen(
+                            trackId = editorId,
+                            onBack = { editorTrackId = null },
+                        )
+                    } else {
+                        RestMusicLibraryScreen(
+                            onBack = { restMusicOpen = false },
+                            onOpenTrack = { editorTrackId = it },
+                        )
+                    }
                 }
             }
         }
