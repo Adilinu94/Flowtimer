@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -105,6 +106,27 @@ class TimerPreferences(private val context: Context) : SessionPreferences {
          */
         val PLAN_DRAFT_KEY = stringPreferencesKey("plan_draft")
         val PLAN_NAME_KEY = stringPreferencesKey("plan_name")
+
+        /**
+         * v4.0 (Phase 22): how the rest pause picks a song, stored by
+         * [com.flowtimer.app.restmusic.RestMusicMode] name. Unknown values read
+         * as OFF — a stale or foreign value must not put the app into a mode
+         * whose behaviour it does not know.
+         */
+        val REST_MUSIC_MODE_KEY = stringPreferencesKey("rest_music_mode")
+
+        /** v4.0: the fixed track id, -1 = none chosen yet. */
+        val REST_MUSIC_TRACK_ID_KEY = longPreferencesKey("rest_music_track_id")
+
+        /**
+         * v4.0: manual compensation for output latency in ms, clamped
+         * -200..+200. The unset default comes from the device (see
+         * [com.flowtimer.app.restmusic.RestMusicSettings]).
+         */
+        val REST_MUSIC_LATENCY_MS_KEY = intPreferencesKey("rest_music_latency_ms")
+
+        /** v4.0: last track played, so RANDOM can avoid an immediate repeat. */
+        val REST_MUSIC_LAST_TRACK_ID_KEY = longPreferencesKey("rest_music_last_track_id")
     }
 
     val selectedPreset: Flow<Int> = context.dataStore.data.map { preferences ->
