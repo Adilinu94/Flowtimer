@@ -43,3 +43,8 @@ project(":training-core").projectDir = file("training-core")
 
 include(":sensor-core")
 project(":sensor-core").projectDir = file("sensor-core")
+
+// audio-core — reine DSP-Logik der Rest-Musik (Waveform, Bass-Split,
+// Drop-Erkennung). Wie :sensor-core pures Kotlin/JVM ohne Android-Bezug.
+include(":audio-core")
+project(":audio-core").projectDir = file("audio-core")
