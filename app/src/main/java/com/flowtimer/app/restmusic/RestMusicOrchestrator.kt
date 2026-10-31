@@ -220,10 +220,7 @@ class RestMusicOrchestrator(
     }
 
     private fun chooseTrack(): RestTrackEntity? {
-        val candidates = tracks.filter { track ->
-            track.analysisVersion == RestTrackEntity.ANALYSIS_CURRENT &&
-                DropTimes.parse(track.dropsMsCsv).isNotEmpty()
-        }
+        val candidates = tracks.filter { it.isPlayable() }
         return when (config.mode) {
             RestMusicMode.OFF -> null
             // Ein Song ohne Drop wird nicht ersetzt — er ist fuer die Ausrichtung gesperrt.
