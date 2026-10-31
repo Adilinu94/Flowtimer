@@ -1,5 +1,6 @@
 package com.flowtimer.app.ui.restmusic
 
+import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -17,12 +18,16 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -37,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flowtimer.app.FlowtimerApp
 import com.flowtimer.app.R
 import com.flowtimer.app.domain.fmtClock
@@ -50,30 +56,38 @@ import com.flowtimer.app.ui.theme.FlowtimerSpacing
 import com.flowtimer.app.ui.theme.FlowtimerTypography
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.roundToLong
 
 /** Mindestabstand zweier Marker zueinander (Plan: 1 s). */
 private const val MIN_DROP_SPACING_MS = 1_000L
 
-/** Schrittweite der Nudge-Buttons (T-23-05). */
-private const val NUDGE_STEP_MS = 10L
+/** Sichtbares Zeitfenster der mitscrollenden Wellenform. */
+private const val WAVEFORM_WINDOW_MS = 8_000L
 
 /**
  * Editor fuer die Drops eines Songs (Phase 23, RM-EDIT-01/02).
  *
- * Vorhoeren spielt drei Sekunden vor dem gewaehlten Drop los (Phase 24); einen
- * Zoom gibt es weiterhin nicht (N2). Hier wird markiert, verschoben, gehoert und
- * gespeichert — die Waveform ist dabei die einzige Zeitleiste.
+ * Die Wiedergabe laeuft ab dem gewaehlten Drop weiter und springt am Songende
+ * dorthin zurueck. Die Wellenform zeigt nur ein Acht-Sekunden-Fenster um die
+ * Abspielposition; der Slider verschiebt den Drop und zieht das Fenster mit.
  */
 @Composable
 fun RestTrackEditorScreen(trackId: Long, onBack: () -> Unit) {
     val app = LocalContext.current.applicationContext as FlowtimerApp
+    val orchestrator = app.restMusicOrchestrator
+    val playbackPosition by orchestrator.editorPosition.collectAsStateWithLifecycle()
+    val isPlaying by orchestrator.editorPlaying.collectAsStateWithLifecycle()
     RestTrackEditorContent(
         trackId = trackId,
         onBack = onBack,
         loadTrack = app.restTrackRepository::track,
         saveDrops = app.restTrackRepository::saveDrops,
-        onPreview = app.restMusicOrchestrator::preview,
-        onStopPreview = app.restMusicOrchestrator::stopPreview,
+        playbackPositionMs = playbackPosition,
+        isPlaying = isPlaying,
+        onStartPreview = orchestrator::startEditorPreview,
+        onSeekPreview = orchestrator::seekEditorPreview,
+        onTogglePreview = orchestrator::toggleEditorPreview,
+        onStopPreview = orchestrator::stopEditorPreview,
     )
 }
 
@@ -87,7 +101,11 @@ internal fun RestTrackEditorContent(
     onBack: () -> Unit,
     loadTrack: suspend (Long) -> RestTrackEntity?,
     saveDrops: suspend (Long, List<Long>, Long) -> Unit,
-    onPreview: (Long, Long) -> Unit = { _, _ -> },
+    playbackPositionMs: Long = 0L,
+    isPlaying: Boolean = false,
+    onStartPreview: (Long, Long) -> Unit = { _, _ -> },
+    onSeekPreview: (Long) -> Unit = {},
+    onTogglePreview: () -> Unit = {},
     onStopPreview: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
@@ -98,6 +116,8 @@ internal fun RestTrackEditorContent(
     var selected by remember(trackId) { mutableStateOf(0L) }
     var savedDrops by remember(trackId) { mutableStateOf<List<Long>>(emptyList()) }
     var savedPrimary by remember(trackId) { mutableStateOf(0L) }
+    var dragging by remember(trackId) { mutableStateOf(false) }
+    var lastSeekAt by remember(trackId) { mutableLongStateOf(0L) }
 
     // Verlaesst der Nutzer den Editor, darf das Vorhoeren nicht weiterlaufen.
     DisposableEffect(trackId) {
@@ -118,6 +138,7 @@ internal fun RestTrackEditorContent(
             primary = primaryMarker
             savedPrimary = primaryMarker
             selected = primaryMarker
+            if (markers.isNotEmpty()) onStartPreview(trackId, primaryMarker)
         }
         loading = false
     }
@@ -129,9 +150,9 @@ internal fun RestTrackEditorContent(
         entity?.waveform?.takeIf { it.isNotEmpty() }?.let(WaveformCodec::decode) ?: emptyList()
     }
 
-    fun move(deltaMs: Long) {
+    fun moveTo(newTimeMs: Long) {
         if (selected !in drops || durationMs <= 0L) return
-        val moved = (selected + deltaMs).coerceIn(0L, durationMs)
+        val moved = newTimeMs.coerceIn(0L, durationMs)
         if (moved == selected) return
         val wasPrimary = primary == selected
         drops = drops.map { if (it == selected) moved else it }.distinct().sorted()
@@ -172,6 +193,13 @@ internal fun RestTrackEditorContent(
             onBack()
         }
     }
+
+    // Das Acht-Sekunden-Fenster folgt dem Playhead. Waehrend der Slider
+    // gezogen wird, folgt es dem Slider, damit der Daumen nicht davonlaeuft.
+    val maxWindowStart = (durationMs - WAVEFORM_WINDOW_MS).coerceAtLeast(0L)
+    val followMs = if (isPlaying && !dragging) playbackPositionMs else selected
+    val windowStart = (followMs - WAVEFORM_WINDOW_MS / 2).coerceIn(0L, maxWindowStart)
+    val windowEnd = (windowStart + WAVEFORM_WINDOW_MS).coerceAtMost(durationMs)
 
     Column(
         modifier = Modifier
@@ -225,18 +253,34 @@ internal fun RestTrackEditorContent(
         )
 
         Spacer(modifier = Modifier.height(FlowtimerSpacing.md))
-        WaveformCanvas(
-            peaks = peaks,
-            durationMs = durationMs,
-            drops = drops,
-            selected = selected,
-            primary = primary,
-            onSelect = { selected = it },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(160.dp)
-                .testTag("waveform"),
-        )
+        Surface(
+            shape = FlowtimerRadius.card,
+            color = FlowtimerColors.Surface,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            WaveformCanvas(
+                peaks = peaks,
+                durationMs = durationMs,
+                windowStartMs = windowStart,
+                windowEndMs = windowEnd,
+                drops = drops,
+                selected = selected,
+                primary = primary,
+                playheadMs = playbackPositionMs,
+                onSelect = {
+                    selected = it
+                    onSeekPreview(it)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(160.dp)
+                    .padding(
+                        horizontal = FlowtimerSpacing.md,
+                        vertical = FlowtimerSpacing.md,
+                    )
+                    .testTag("waveform"),
+            )
+        }
         Spacer(modifier = Modifier.height(FlowtimerSpacing.md))
 
         if (drops.isEmpty()) {
@@ -258,39 +302,69 @@ internal fun RestTrackEditorContent(
                     color = FlowtimerColors.InterruptRed,
                 )
             }
-        }
 
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(FlowtimerSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(FlowtimerSpacing.xs),
-        ) {
-            TextButton(
-                onClick = { move(-NUDGE_STEP_MS) },
-                enabled = selected in drops,
-                modifier = Modifier
-                    .heightIn(min = FlowtimerSize.touchTarget)
-                    .testTag("nudge_earlier"),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(stringResource(R.string.rest_music_nudge_earlier))
-            }
-            TextButton(
-                onClick = { move(NUDGE_STEP_MS) },
-                enabled = selected in drops,
-                modifier = Modifier
-                    .heightIn(min = FlowtimerSize.touchTarget)
-                    .testTag("nudge_later"),
-            ) {
-                Text(stringResource(R.string.rest_music_nudge_later))
-            }
-            // Kein Toggle: das Vorhoeren endet nach 4,5 s von selbst.
-            TextButton(
-                onClick = { onPreview(trackId, selected) },
-                enabled = selected in drops,
-                modifier = Modifier
-                    .heightIn(min = FlowtimerSize.touchTarget)
-                    .testTag("preview"),
-            ) {
-                Text(stringResource(R.string.rest_music_preview))
+                IconButton(
+                    onClick = onTogglePreview,
+                    modifier = Modifier.testTag("preview_toggle"),
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play,
+                        ),
+                        contentDescription = stringResource(
+                            if (isPlaying) R.string.rest_music_pause else R.string.rest_music_play,
+                        ),
+                        tint = FlowtimerColors.TextPrimary,
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Slider(
+                        value = selected.toFloat(),
+                        onValueChange = { value ->
+                            dragging = true
+                            moveTo(value.roundToLong())
+                            val now = SystemClock.elapsedRealtime()
+                            if (now - lastSeekAt >= 100L) {
+                                lastSeekAt = now
+                                onSeekPreview(selected)
+                            }
+                        },
+                        onValueChangeFinished = {
+                            dragging = false
+                            lastSeekAt = 0L
+                            onSeekPreview(selected)
+                        },
+                        valueRange = 0f..durationMs.coerceAtLeast(1L).toFloat(),
+                        colors = SliderDefaults.colors(
+                            thumbColor = FlowtimerColors.TextPrimary,
+                            activeTrackColor = FlowtimerColors.TextPrimary,
+                            inactiveTrackColor = FlowtimerColors.TextSecondary.copy(alpha = 0.3f),
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("drop_slider"),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.rest_music_drop_position) + " " +
+                                fmtClock((selected / 1000).toInt()),
+                            style = FlowtimerTypography.bodySm,
+                            color = FlowtimerColors.TextSecondary,
+                        )
+                        Text(
+                            text = fmtClock((durationMs / 1000).toInt()),
+                            style = FlowtimerTypography.bodySm,
+                            color = FlowtimerColors.TextSecondary,
+                        )
+                    }
+                }
             }
         }
 

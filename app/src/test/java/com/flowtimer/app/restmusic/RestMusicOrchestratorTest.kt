@@ -387,15 +387,89 @@ class RestMusicOrchestratorTest {
         assertTrue(f.player.isPlaying)
     }
 
+    @Test
+    fun editorPreviewStartsAtTheDropAndBlocksTimerTicks() = runTest {
+        val f = fixture(seekLatencyMs = 0)
+        try {
+            f.orchestrator.startEditorPreview(1, 45_000)
+
+            assertTrue(f.player.isPlaying)
+            assertTrue(f.orchestrator.editorPlaying.value)
+            assertEquals(45_000L, f.orchestrator.editorPosition.value)
+            assertEquals(45_000L, f.player.seeks.last())
+
+            f.orchestrator.onTimerState(rest(f.clock.nowMs + 30_000))
+            assertEquals(45_000L, f.orchestrator.editorPosition.value)
+
+            f.orchestrator.stopEditorPreview()
+            assertFalse(f.player.isPlaying)
+            assertFalse(f.orchestrator.editorPlaying.value)
+        } finally {
+            f.orchestrator.stopEditorPreview()
+        }
+    }
+
+    @Test
+    fun editorPreviewSliderSeeksAndKeepsPlaying() = runTest {
+        val f = fixture(seekLatencyMs = 0)
+        try {
+            f.orchestrator.startEditorPreview(1, 45_000)
+
+            f.orchestrator.seekEditorPreview(60_000)
+
+            assertTrue(f.player.isPlaying)
+            assertEquals(60_000L, f.orchestrator.editorPosition.value)
+            assertEquals(60_000L, f.player.seeks.last())
+        } finally {
+            f.orchestrator.stopEditorPreview()
+        }
+    }
+
+    @Test
+    fun editorPreviewTogglePausesAndRestartsAtTheDrop() = runTest {
+        val f = fixture(seekLatencyMs = 0)
+        try {
+            f.orchestrator.startEditorPreview(1, 45_000)
+
+            f.orchestrator.toggleEditorPreview()
+            assertFalse(f.player.isPlaying)
+            assertFalse(f.orchestrator.editorPlaying.value)
+
+            f.orchestrator.toggleEditorPreview()
+            assertTrue(f.player.isPlaying)
+            assertTrue(f.orchestrator.editorPlaying.value)
+            assertEquals(45_000L, f.player.seeks.last())
+        } finally {
+            f.orchestrator.stopEditorPreview()
+        }
+    }
+
+    @Test
+    fun editorPreviewLoopsAtTheEnd() = runTest {
+        val f = fixture(seekLatencyMs = 0)
+        try {
+            f.orchestrator.startEditorPreview(1, 45_000)
+
+            // 135 s nach dem abgeschlossenen Seek steht der Player am Songende.
+            f.clock.nowMs = 1_135_120
+            advanceTimeBy(120)
+
+            assertEquals(2, f.player.seeks.count { it == 45_000L })
+        } finally {
+            f.orchestrator.stopEditorPreview()
+        }
+    }
+
     private fun TestScope.fixture(
         tracks: List<RestTrackEntity> = listOf(track(1)),
         mode: RestMusicMode = RestMusicMode.FIXED,
         trackId: Long = 1,
         offsetMs: Int = 0,
         random: Random = Random.Default,
+        seekLatencyMs: Long = 120L,
     ): Fixture {
         val scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler))
-        return Fixture(scope, tracks, mode, trackId, offsetMs, random)
+        return Fixture(scope, tracks, mode, trackId, offsetMs, random, seekLatencyMs)
     }
 
     private class Fixture(
@@ -405,9 +479,10 @@ class RestMusicOrchestratorTest {
         trackId: Long,
         offsetMs: Int,
         random: Random,
+        seekLatencyMs: Long,
     ) {
         val clock = FakeClock()
-        val player = FakePlayer(clock)
+        val player = FakePlayer(clock, seekLatencyMs)
         val library = FakeLibrary(tracks)
         val measurements = mutableListOf<RestMusicMeasurement>()
         val preferences = FakePreferences().apply {

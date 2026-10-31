@@ -7,7 +7,9 @@ import com.flowtimer.app.service.TimerState
 import kotlin.math.abs
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -60,6 +62,14 @@ class RestMusicOrchestrator(
     private var currentStartMs: Long? = null
     private var previewActive = false
     private var suspended: Suspension? = null
+
+    private var editorJob: Job? = null
+    private var editorTrack: RestTrackEntity? = null
+    private var editorDropMs = 0L
+    private val _editorPosition = MutableStateFlow(0L)
+    val editorPosition: StateFlow<Long> = _editorPosition.asStateFlow()
+    private val _editorPlaying = MutableStateFlow(false)
+    val editorPlaying: StateFlow<Boolean> = _editorPlaying.asStateFlow()
 
     init {
         scope.launch {
@@ -140,6 +150,81 @@ class RestMusicOrchestrator(
     @Synchronized
     fun stopPreview() {
         previewActive = false
+        player.pause()
+    }
+
+    /**
+     * Editor-Wiedergabe: laeuft ab dem Drop weiter, springt am Songende zum
+     * Drop zurueck und blockiert die Rest-Ausrichtung, solange der Editor offen
+     * ist. Der Slider ruft [seekEditorPreview] auf.
+     */
+    @Synchronized
+    fun startEditorPreview(trackId: Long, dropMs: Long) {
+        val track = tracks.firstOrNull { it.id == trackId } ?: return
+        previewActive = true
+        editorTrack = track
+        editorDropMs = dropMs.coerceIn(0L, track.durationMs)
+        currentDropMs = null
+        currentStartMs = null
+        if (!library.exists(track)) {
+            _editorPlaying.value = false
+            return
+        }
+        if (player.currentTrackId != track.id) {
+            player.load(track.id, library.fileFor(track), track.gain.toFloat())
+        }
+        player.seekTo(editorDropMs)
+        player.play()
+        _editorPosition.value = editorDropMs
+        _editorPlaying.value = true
+        editorJob?.cancel()
+        editorJob = scope.launch {
+            while (isActive) {
+                val position = player.positionMs.coerceIn(0L, track.durationMs)
+                _editorPosition.value = position
+                if (position >= track.durationMs - EDITOR_LOOP_MARGIN_MS) {
+                    player.seekTo(editorDropMs)
+                    _editorPosition.value = editorDropMs
+                    if (_editorPlaying.value) player.play()
+                }
+                delay(EDITOR_TICK_MS)
+            }
+        }
+    }
+
+    /** Der Slider verschiebt den Drop; die Wiedergabe springt sofort dorthin. */
+    @Synchronized
+    fun seekEditorPreview(dropMs: Long) {
+        val track = editorTrack ?: return
+        editorDropMs = dropMs.coerceIn(0L, track.durationMs)
+        player.seekTo(editorDropMs)
+        _editorPosition.value = editorDropMs
+        if (_editorPlaying.value) player.play()
+    }
+
+    /** Kleiner Start/Pause-Knopf: Start setzt immer am Drop auf. */
+    @Synchronized
+    fun toggleEditorPreview() {
+        val track = editorTrack ?: return
+        if (_editorPlaying.value) {
+            player.pause()
+            _editorPlaying.value = false
+        } else {
+            editorDropMs = editorDropMs.coerceIn(0L, track.durationMs)
+            player.seekTo(editorDropMs)
+            player.play()
+            _editorPosition.value = editorDropMs
+            _editorPlaying.value = true
+        }
+    }
+
+    @Synchronized
+    fun stopEditorPreview() {
+        previewActive = false
+        editorJob?.cancel()
+        editorJob = null
+        editorTrack = null
+        _editorPlaying.value = false
         player.pause()
     }
 
@@ -301,6 +386,14 @@ class RestMusicOrchestrator(
 
     private fun onInterruption(interruption: PlayerInterruption) {
         synchronized(this) {
+            if (previewActive) {
+                // Der Editor hat den Player uebernommen. Ein Fokusverlust oder
+                // eine defekte Datei darf die naechste Rest-Ausrichtung nicht
+                // als Fehler markieren; der Nutzer startet selbst neu.
+                _editorPlaying.value = false
+                player.pause()
+                return
+            }
             when (interruption) {
                 PlayerInterruption.FocusLostTransient -> {
                     suspended = Suspension.Transient
@@ -346,5 +439,11 @@ class RestMusicOrchestrator(
 
         /** … und laeuft so weit darueber hinaus. */
         const val PREVIEW_TAIL_MS = 1_500L
+
+        /** Editor-Ticker: 20 Positionsupdates pro Sekunde. */
+        const val EDITOR_TICK_MS = 50L
+
+        /** So kurz vor dem Songende springt die Editor-Schleife zum Drop zurueck. */
+        const val EDITOR_LOOP_MARGIN_MS = 150L
     }
 }

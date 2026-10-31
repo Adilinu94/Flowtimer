@@ -452,6 +452,9 @@
     <string name="rest_music_nudge_earlier">10 ms earlier</string>
     <string name="rest_music_nudge_later">10 ms later</string>
     <string name="rest_music_preview">Prelisten</string>
+    <string name="rest_music_play">Play</string>
+    <string name="rest_music_pause">Pause</string>
+    <string name="rest_music_drop_position">Drop position</string>
     <string name="rest_music_add_drop">Add drop</string>
     <string name="rest_music_remove_drop">Remove drop</string>
     <string name="rest_music_make_primary">Make primary</string>
