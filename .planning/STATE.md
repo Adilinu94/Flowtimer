@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v4.0
 milestone_name: "Rest-Musik mit Drop-Synchronisation"
-status: Planned — Ausführung offen (`/gsd-execute-phase 25`)
-stopped_at: Phase 25 geplant (2 Pläne), Ausführung noch nicht gestartet
-last_updated: "2026-10-31T00:05:00.000Z"
-last_activity: 2026-10-31 -- Phase 25 planning complete
+status: Phase 25 abgeschlossen — v4.0-Geräte-UAT offen
+stopped_at: Phase 25 complete (2/2), Phase 26 (Härtung) nicht geplant
+last_updated: "2026-10-31T16:50:00.000Z"
+last_activity: 2026-10-31 -- Phase 25 complete
 progress:
   total_phases: 5
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 7
-  completed_plans: 5
-  percent: 71
+  completed_plans: 6
+  percent: 86
 ---
 
 # Project State
@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-10-10)
 
 **Core value:** Der Rest-Timer startet zuverlässig und automatisch allein durch das Aufheben des Handys — ohne einen einzigen Fingertipp.
-**Current focus:** v4.0 Rest-Musik mit Drop-Synchronisation — Wellen 1-3 (Phasen 22-24) stehen, Welle 4 (Phase 25: Rest-Karte, Settings-Sektion, Moduswechsel) ist geplant und wartet auf Ausführung. Geräte-UAT für v4.0 bleibt offen (kein Gerät verbunden); der ExoPlayer-Pfad ist nur kompiliert.
+**Current focus:** v4.0 Rest-Musik mit Drop-Synchronisation — Wellen 1-4 (Phasen 22-25) sind umgesetzt. Offen bleiben Welle 5 (Phase 26: Härtung) und der v4.0-Geräte-UAT: der ExoPlayer-Pfad ist weiterhin nur kompiliert, die UI wurde einmal auf dem Xiaomi 21081111RG durchgeklickt.
 
 ## Current Position
 
-Phase: 25 — UI-Feinschliff (Welle 4), 2 Pläne geplant
-Plan: 25-01 (Rest-Karte, Settings-Sektion, Bibliotheks-Aktion) und 25-02 (Verdrahtung, Back-Reihenfolge, Gate)
-Status: Planned — Ausführung offen (`/gsd-execute-phase 25`)
-Last activity: 2026-10-31 -- Phase 25 planning complete
+Phase: 25 — UI-Feinschliff (Welle 4), 2/2 Pläne abgeschlossen
+Plan: 25-01 (Rest-Karte, Settings-Sektion, Bibliotheks-Aktion) und 25-02 (Verdrahtung, Back-Reihenfolge, Geräte-Smoke-Test)
+Status: Complete — Phase 26 (Härtung) ist noch nicht geplant
+Last activity: 2026-10-31 -- Phase 25 complete
 
 ## Konsolidierungsrunde (2026-08-29)
 
@@ -146,8 +146,8 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-10-31
-Stopped at: Phase 25 geplant — 2 Pläne (`25-01`, `25-02`), Ausführung noch nicht gestartet
-Resume file: `.planning/phases/25-ui-feinschliff-welle-4/25-01-PLAN.md`
+Stopped at: Phase 25 abgeschlossen — 2/2 Pläne, Geräte-Smoke-Test bestanden; v4.0-Geräte-UAT und Phase 26 offen
+Resume file: `.planning/phases/25-ui-feinschliff-welle-4/25-02-SUMMARY.md`
 
 ## Operator Next Steps
 

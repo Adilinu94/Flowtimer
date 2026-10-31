@@ -6,7 +6,7 @@
 - ✅ **v1.1 Dashboard, Historie & Kit-Redesign** — Phases 4-9 (shipped 2026-08-16)
 - ✅ **v2.0 Trainings-Tracking** — Phases 11-16 (code komplett 2026-08-24, off-book; V4-Plattformumbau 2026-09-13; Bauplan: `milestones/v2.0-BAUPLAN.md`)
 - 🚧 **v3.0 Nothing-Redesign** — Phases 17-21 (geplant)
-- 🚧 **v4.0 Rest-Musik mit Drop-Synchronisation** — Phases 22-26 (Phases 22-23 komplett, Geräte-UAT offen; Bauplan: [docs/BAUPLAN_REST_MUSIK_DROP_SYNC_2026-10-30.md](../docs/BAUPLAN_REST_MUSIK_DROP_SYNC_2026-10-30.md))
+- 🚧 **v4.0 Rest-Musik mit Drop-Synchronisation** — Phases 22-26 (Phases 22-25 komplett, Geräte-UAT offen; Bauplan: [docs/BAUPLAN_REST_MUSIK_DROP_SYNC_2026-10-30.md](../docs/BAUPLAN_REST_MUSIK_DROP_SYNC_2026-10-30.md))
 
 ## Phases
 
@@ -61,7 +61,7 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 - [x] **Phase 22: Fundament (Welle 1)** — Modul `:audio-core` (leer, kompilierend), Room v10 + Migration `9→10` + `10.json`, DataStore-Keys, `TrackImporter` (kopieren, Dauer lesen, ohne Analyse), Bibliotheks-Screen ohne Editor — completed 2026-10-30
 - [x] **Phase 23: Analyse (Welle 2)** — Wellenform, Bass-Split, Frame-Energie, Drop-Erkennung + Verfeinerung, synthetische Fixtures, Analyse beim Import mit Fortschritt, Editor ohne Vorhören — completed 2026-10-30 (Dekodierpfad nur kompiliert, Geräte-UAT offen)
 - [x] **Phase 24: Wiedergabe (Welle 3)** — ExoPlayer, Audio-Fokus, Orchestrator, `FlowtimerApp`-Wiring, Latenz-Offset, Vorhören im Editor (completed 2026-10-30)
-- [ ] **Phase 25: UI-Feinschliff (Welle 4)** — Rest-Karte, Settings-Sektion, Moduswechsel, Hinweis-Zustände, Dark/Light, reduzierte Bewegung
+- [x] **Phase 25: UI-Feinschliff (Welle 4)** — Rest-Karte, Settings-Sektion, Moduswechsel, Hinweis-Zustände, Dark/Light, reduzierte Bewegung (completed 2026-10-31)
 - [ ] **Phase 26: Härtung (Welle 5)** — Messung der realen Abweichung, Manifest/FGS-Typ, Prozess-Tod, Fokusverlust, defekte Dateien, sehr lange Songs
 
 **Vorbedingung erfüllt:** Der Bauplan verlangt für Welle 1 den Quick-Task `261026-2A` (Room v8→v9). Er ist gelandet — `SessionDb` steht auf `version = 9`, `9.json` ist exportiert.
@@ -401,11 +401,11 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 **Plans**: 2 plans (Welle 4 des Bauplans)
 **Wave 1**
 
-- [ ] 25-01-PLAN.md — `RestMusicCard` mit Modus-Dialog, `RestMusicSettingsContent` mit Latenz-Stepper, Bibliotheks-Aktion „Als festen Song setzen" + AKTIV-Markierung, Strings DE/EN, Robolectric-Tests
+- [x] 25-01-PLAN.md — `RestMusicCard` mit Modus-Dialog, `RestMusicSettingsContent` mit Latenz-Stepper, Bibliotheks-Aktion „Als festen Song setzen" + AKTIV-Markierung, Strings DE/EN, Robolectric-Tests — completed 2026-10-31
 
 **Wave 2**
 
-- [ ] 25-02-PLAN.md — Karte in `RestView` verdrahtet, `SessionScreen`/`AppTab` mit Bibliotheks-Navigation und korrigierter Back-Reihenfolge, `SettingsScreen`/`SettingsOverlay` mit der Sektion, Gesamt-Gate und SUMMARY
+- [x] 25-02-PLAN.md — Karte in `RestView` verdrahtet, `SessionScreen`/`AppTab` mit Bibliotheks-Navigation und korrigierter Back-Reihenfolge, `SettingsScreen`/`SettingsOverlay` mit der Sektion, Gesamt-Gate und SUMMARY — completed 2026-10-31, Geräte-Smoke-Test bestanden (v4.0-Geräte-UAT offen)
 
 **UI hint**: yes (Rest-Karte, Settings-Sektion, Modus-Dialog; die Welle ist selbst die UI-Phase)
 
@@ -436,7 +436,7 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 | 22. Fundament (Welle 1) | v4.0 | 1/1 | Complete (Geräte-UAT offen) | 2026-10-30 |
 | 23. Analyse (Welle 2) | v4.0 | 2/2 | Complete (Geräte-UAT offen) | 2026-10-30 |
 | 24. Wiedergabe (Welle 3) | v4.0 | 2/2 | Complete (Geräte-UAT offen) | 2026-10-30 |
-| 25. UI-Feinschliff (Welle 4) | v4.0 | 0/2 | Planned    |  |
+| 25. UI-Feinschliff (Welle 4) | v4.0 | 2/2 | Complete | 2026-10-31 |
 | 26. Härtung (Welle 5) | v4.0 | 0/0 | Not started | - |
 
 \* Code komplett (Build + Unit-Tests grün); Geräte-UAT ausstehend — kein Gerät verbunden, wird nachgeholt, sobald ein Handy angeschlossen ist.

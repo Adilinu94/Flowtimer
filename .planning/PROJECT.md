@@ -72,6 +72,7 @@ Der Rest-Timer startet zuverlässig und automatisch allein durch das Aufheben de
 - **v2.0 (2026-08-19 bis 2026-08-24, off-book):** Trainings-Tracking ohne Seed — Übungen selbst anlegen (Name + deutsche Muskelgruppe), Session mit Gewicht/Wdh-Steppern + PR-live, Verlauf mit PRs/Targets/Wochenziel-Ring/Streak, Builder mit PlanStore-Draft, Settings mit Auto-Toggle + „Alle Daten löschen". Build + 51 Unit-Tests grün; Geräte-UAT weiter ausstehend.
 - **V3/V4 (2026-09-13):** `design/V3-REDESIGN.md` („Distance-First, Trust-First", Dark-First, Stage-Prinzip) + `design/V4-UMBAU.md` (Wellen 1–3 umgesetzt: 165 Tests, targetSdk 37, Dock, Pause/Resume, i18n DE/EN, Gyro-Put-Down, adaptives Layout). Offene Reste: Screenshot-Matrix, M3-Expressive (nachrangig), Geräte-UAT, signiertes Release. Die Nothing-Neugestaltung baut darauf auf, ersetzt aber das visuelle System (Lime → Weiß/Rot, Satoshi → Grotesk/Mono/Doto).
 - **v3.0 Design-Entscheidungen (Nutzer, 2026-10-10):** Dark-first, dann Light gleichwertig. Doto für den Timer ja. Glas-Optik nicht entfernen, sondern verbessern und ans Nothing-System anpassen.
+- **v4.0 (2026-10-30 bis 2026-10-31):** Rest-Musik-Wellen 1-4 (Phasen 22-25) umgesetzt: Bibliothek, Analyse, Drop-Wiedergabe, Rest-Karte und Settings-Sektion. Welle 5 (Härtung, Phase 26) und der Geräte-UAT bleiben offen.
 
 ## Constraints
 
@@ -114,4 +115,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-10-10 — Milestone v3.0 gestartet (Nothing-Redesign)*
+*Last updated: 2026-10-31 — v4.0 Phase 25 (UI-Feinschliff) abgeschlossen; v3.0-UAT weiterhin offen*
