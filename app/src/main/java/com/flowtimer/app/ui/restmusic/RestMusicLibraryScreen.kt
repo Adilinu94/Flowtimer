@@ -259,9 +259,19 @@ private fun TrackRow(
                 }
             }
             when {
-                !running && track.analysisVersion == RestTrackEntity.ANALYSIS_UNANALYSED -> {
+                !running && !analysed && track.analysisVersion != RestTrackEntity.ANALYSIS_FAILED -> {
                     TextButton(onClick = onAnalyse) {
-                        Text(stringResource(R.string.rest_music_analyse))
+                        Text(
+                            stringResource(
+                                if (track.analysisVersion == RestTrackEntity.ANALYSIS_UNANALYSED) {
+                                    R.string.rest_music_analyse
+                                } else {
+                                    // Version 1 hatte die Vollspalten-Wellenform;
+                                    // der neue Builder braucht einen neuen Lauf.
+                                    R.string.rest_music_reanalyse
+                                },
+                            ),
+                        )
                     }
                 }
                 !running && track.analysisVersion == RestTrackEntity.ANALYSIS_FAILED -> {

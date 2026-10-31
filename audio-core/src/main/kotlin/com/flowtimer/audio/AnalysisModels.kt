@@ -20,14 +20,14 @@ data class TrackAnalysis(
 
     companion object {
         /** Steigt, sobald sich der Algorithmus aendert — dann "neu analysieren" (N8). */
-        const val CURRENT_VERSION = 1
+        const val CURRENT_VERSION = 2
     }
 }
 
 /**
  * Wellenform als reine Huellkurve (Bauplan §7.2): [columnCount] Spalten ueber
- * die Gesamtdauer, je Spalte das Maximum der Amplitude, auf 0..[PEAK_MAX]
- * normiert.
+ * die Gesamtdauer, je Spalte das Maximum zweier kurzer Probe-Fenster, auf
+ * 0..[PEAK_MAX] normiert.
  */
 data class Waveform(
     val peaks: List<Short>,

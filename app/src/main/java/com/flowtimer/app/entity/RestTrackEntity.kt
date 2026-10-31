@@ -10,7 +10,8 @@ import androidx.room3.PrimaryKey
  * [analysisVersion] ist die ehrliche Auskunft darueber, ob eine Analyse
  * existiert: 0 = importiert, aber noch nicht analysiert, [ANALYSIS_FAILED] = der
  * letzte Lauf wurde abgelehnt oder ist gescheitert (sichtbar und wiederholbar),
- * 1 = aktuell analysiert (ab Welle 2). Ein Wert unter [ANALYSIS_CURRENT] zeigt
+ * 2 = aktuelle Wellenform-Probe (Referenz Audioplayer); 1 = alte
+ * Vollspalten-Analyse und wird neu analysiert. Ein Wert unter [ANALYSIS_CURRENT] zeigt
  * die Bibliothek mit Hinweis an und macht den Song fuer die Pause unnutzbar (E7) —
  * deshalb braucht es kein Nullable und keinen magischen Drop-Wert.
  */
@@ -42,7 +43,7 @@ data class RestTrackEntity(
         /** Der letzte Lauf wurde abgelehnt oder ist gescheitert. */
         const val ANALYSIS_FAILED = -1
 
-        /** Aktueller Analyse-Stand (ab Welle 2). */
-        const val ANALYSIS_CURRENT = 1
+        /** Aktueller Analyse-Stand (Wellenform-Probe wie in der Audioplayer-Referenz). */
+        const val ANALYSIS_CURRENT = 2
     }
 }
