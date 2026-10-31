@@ -89,7 +89,9 @@ internal fun ColumnScope.RestMusicSettingsContent(
             .heightIn(min = FlowtimerSize.touchTarget),
     ) {
         Text(
-            text = stringResource(R.string.rest_music_mode_fixed).uppercase(),
+            // Deliberately not "Fester Song": that is the segment label right
+            // above it, and a screen reader would announce it twice.
+            text = stringResource(R.string.rest_music_fixed_track).uppercase(),
             style = FlowtimerTypography.label,
             color = FlowtimerColors.TextSecondary,
             maxLines = 1,

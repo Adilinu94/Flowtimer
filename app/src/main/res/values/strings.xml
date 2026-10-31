@@ -471,6 +471,7 @@
     <string name="rest_music_mode_random">Random</string>
     <string name="rest_music_mode_needs_song">Pick a fixed song in the library first</string>
     <string name="rest_music_close">Close</string>
+    <string name="rest_music_fixed_track">Chosen song</string>
     <string name="rest_music_no_fixed_song">None</string>
     <string name="rest_music_latency">Latency offset</string>
     <string name="rest_music_latency_less">10 ms less</string>

@@ -10,13 +10,18 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.flowtimer.app.FlowtimerApp
 import com.flowtimer.app.entity.RestTrackEntity
+import com.flowtimer.app.restmusic.RestMusicMode
 import com.flowtimer.app.ui.theme.FlowtimerTheme
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * The library screen is the only place Phase 22 becomes visible. A compile
@@ -54,6 +59,35 @@ class RestMusicLibraryUiTest {
         compose.onNodeWithText("Remove song?").assertIsDisplayed()
     }
 
+    @Test
+    fun afixedSongIsMarkedAndSwitchesTheMode() {
+        // One long-lived collector instead of polling: DataStore reads the file
+        // once and then emits from memory, so the assertion never races the
+        // pending write for the same file.
+        val seen = AtomicReference<RestMusicMode?>(null)
+        val watcher = CoroutineScope(Dispatchers.IO).launch {
+            app.restMusicSettings.mode.collect { seen.set(it) }
+        }
+        try {
+            insertAnalysedTrack("Bass Drop")
+            render()
+
+            compose.waitUntil(5_000) {
+                compose.onAllNodesWithText("Bass Drop").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithContentDescription("Set as fixed song").performClick()
+
+            // Two writes in a row: the marker only proves the first one.
+            compose.waitUntil(5_000) {
+                compose.onAllNodesWithText("ACTIVE").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.waitUntil(5_000) { seen.get() == RestMusicMode.FIXED }
+        } finally {
+            watcher.cancel()
+        }
+        assertEquals(RestMusicMode.FIXED, seen.get())
+    }
+
     private fun render() {
         compose.setContent {
             FlowtimerTheme(isDark = true) {
@@ -61,6 +95,23 @@ class RestMusicLibraryUiTest {
                     RestMusicLibraryScreen(onBack = {}, onOpenTrack = {})
                 }
             }
+        }
+    }
+
+    private fun insertAnalysedTrack(title: String) {
+        runBlocking(Dispatchers.IO) {
+            app.database.restTrackDao().insert(
+                RestTrackEntity(
+                    title = title,
+                    fileName = "ui-test-fixed.mp3",
+                    durationMs = 185_000,
+                    waveform = ByteArray(0),
+                    dropsMsCsv = "65000",
+                    primaryDropMs = 65_000,
+                    analysisVersion = RestTrackEntity.ANALYSIS_CURRENT,
+                    createdAt = 2,
+                ),
+            )
         }
     }
 

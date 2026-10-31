@@ -466,6 +466,7 @@
     <string name="rest_music_mode_random">Zufällig</string>
     <string name="rest_music_mode_needs_song">Wähle zuerst einen festen Song in der Bibliothek</string>
     <string name="rest_music_close">Schließen</string>
+    <string name="rest_music_fixed_track">Gewählter Song</string>
     <string name="rest_music_no_fixed_song">Keiner</string>
     <string name="rest_music_latency">Latenz-Ausgleich</string>
     <string name="rest_music_latency_less">10 ms weniger</string>
