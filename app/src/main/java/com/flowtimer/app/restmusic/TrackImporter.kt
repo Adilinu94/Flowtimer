@@ -6,11 +6,20 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import com.flowtimer.app.data.db.RestTrackDao
 import com.flowtimer.app.entity.RestTrackEntity
+import com.flowtimer.audio.AnalysisLimits
 import java.io.File
 import java.util.UUID
 
-/** An import that could not be completed. The copied file is already removed. */
-class TrackImportException(message: String, cause: Throwable? = null) : Exception(message, cause)
+/**
+ * An import that could not be completed. The copied file is already removed.
+ * [reason] is an [AnalysisLimits] code when the duration was the problem, so
+ * the library can name the concrete limit instead of a generic failure.
+ */
+class TrackImportException(
+    message: String,
+    cause: Throwable? = null,
+    val reason: String? = null,
+) : Exception(message, cause)
 
 /**
  * Where imported audio lives. The stored name is always a fresh UUID plus the
@@ -78,6 +87,15 @@ class TrackImporter(
     }
 
     suspend fun import(uri: Uri): RestTrackEntity {
+        // Preflight on the source. A two-hour file must not be copied first
+        // just to be rejected by the analyser afterwards. A provider that
+        // cannot answer leaves the check to the copied file below.
+        probe.durationMs(uri)?.let { sourceDurationMs ->
+            AnalysisLimits.rejectReason(sourceDurationMs)?.let { reason ->
+                throw TrackImportException("Quelle $uri: $reason", reason = reason)
+            }
+        }
+
         val directory = RestTrackFiles.directory(context)
         if (!directory.isDirectory && !directory.mkdirs()) {
             throw TrackImportException("Ordner ${directory.absolutePath} nicht anlegbar")
@@ -91,6 +109,9 @@ class TrackImporter(
             copyTo(uri, target)
             val durationMs = probe.durationMs(Uri.fromFile(target))
                 ?: throw TrackImportException("Dauer von '$displayName' nicht lesbar")
+            AnalysisLimits.rejectReason(durationMs)?.let { reason ->
+                throw TrackImportException("Dauer von '$displayName': $reason", reason = reason)
+            }
 
             val track = RestTrackEntity(
                 title = displayName.substringBeforeLast('.', displayName).ifBlank { "Unbenannt" },

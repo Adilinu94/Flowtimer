@@ -1,6 +1,8 @@
 package com.flowtimer.app.ui.restmusic
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -12,6 +14,7 @@ import com.flowtimer.app.FlowtimerApp
 import com.flowtimer.app.entity.RestTrackEntity
 import com.flowtimer.app.restmusic.RestMusicMode
 import com.flowtimer.app.ui.theme.FlowtimerTheme
+import com.flowtimer.audio.AnalysisLimits
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -43,6 +46,25 @@ class RestMusicLibraryUiTest {
 
         compose.onNodeWithText("No songs yet").assertIsDisplayed()
         compose.onNodeWithText("IMPORT SONG").assertIsDisplayed()
+    }
+
+    @Test
+    fun importFailureTextNamesTheLimit() {
+        compose.setContent {
+            FlowtimerTheme(isDark = true) {
+                Surface {
+                    Column {
+                        Text(importFailureText(AnalysisLimits.TOO_LONG))
+                        Text(importFailureText(AnalysisLimits.TOO_SHORT))
+                        Text(importFailureText(null))
+                    }
+                }
+            }
+        }
+
+        compose.onNodeWithText("Too long — at most 12 min").assertIsDisplayed()
+        compose.onNodeWithText("Too short — at least 25 s").assertIsDisplayed()
+        compose.onNodeWithText("Import failed. The file was not added.").assertIsDisplayed()
     }
 
     @Test

@@ -49,6 +49,7 @@ import com.flowtimer.app.restmusic.AnalysisState
 import com.flowtimer.app.restmusic.DropTimes
 import com.flowtimer.app.restmusic.RestMusicMode
 import com.flowtimer.app.restmusic.RestMusicSettings
+import com.flowtimer.app.restmusic.TrackImportException
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
 import com.flowtimer.app.ui.theme.FlowtimerSize
@@ -82,21 +83,23 @@ fun RestMusicLibraryScreen(onBack: () -> Unit, onOpenTrack: (Long) -> Unit) {
     )
     val scope = rememberCoroutineScope()
     var pendingDelete by remember { mutableStateOf<RestTrackEntity?>(null) }
-    var importFailed by remember { mutableStateOf(false) }
+    var importFailure by remember { mutableStateOf<String?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
             scope.launch {
-                var failed = false
+                var failure: String? = null
                 uris.forEach { uri ->
                     try {
                         val track = repository.import(uri)
                         runner.enqueue(track.id)
+                    } catch (e: TrackImportException) {
+                        failure = failure ?: e.reason ?: IMPORT_FAILURE_GENERIC
                     } catch (_: Throwable) {
-                        failed = true
+                        failure = failure ?: IMPORT_FAILURE_GENERIC
                     }
                 }
-                importFailed = failed
+                importFailure = failure
             }
         }
     }
@@ -133,9 +136,9 @@ fun RestMusicLibraryScreen(onBack: () -> Unit, onOpenTrack: (Long) -> Unit) {
             }
         }
 
-        if (importFailed) {
+        if (importFailure != null) {
             Text(
-                text = stringResource(R.string.rest_music_import_failed),
+                text = importFailureText(importFailure),
                 style = FlowtimerTypography.bodySm,
                 color = FlowtimerColors.Danger,
                 modifier = Modifier.padding(bottom = FlowtimerSpacing.sm),
@@ -283,6 +286,26 @@ private fun TrackRow(
             }
         }
     }
+}
+
+private const val IMPORT_FAILURE_GENERIC = "generic"
+
+/**
+ * Import failures carry an [AnalysisLimits] code when the duration was the
+ * problem. The UI names that limit; everything else (unreadable source,
+ * decoder refusal) stays on the general message.
+ */
+@Composable
+internal fun importFailureText(reason: String?): String = when (reason) {
+    AnalysisLimits.TOO_SHORT -> stringResource(
+        R.string.rest_music_too_short,
+        (AnalysisLimits.MIN_DURATION_MS / 1000).toInt(),
+    )
+    AnalysisLimits.TOO_LONG -> stringResource(
+        R.string.rest_music_too_long,
+        (AnalysisLimits.MAX_DURATION_MS / 60_000).toInt(),
+    )
+    else -> stringResource(R.string.rest_music_import_failed)
 }
 
 @Composable

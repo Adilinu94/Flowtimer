@@ -7,9 +7,11 @@ import androidx.test.core.app.ApplicationProvider
 import com.flowtimer.app.data.db.FlowtimerDatabase
 import com.flowtimer.app.data.db.RestTrackDao
 import com.flowtimer.app.entity.RestTrackEntity
+import com.flowtimer.audio.AnalysisLimits
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -74,7 +76,7 @@ class TrackImporterTest {
 
     @Test
     fun aNameWithoutExtensionGetsTheFallbackExtension() = runTest {
-        val track = importer { 1_000 }.import(Uri.fromFile(source("Song ohne Endung", 1)))
+        val track = importer { 60_000 }.import(Uri.fromFile(source("Song ohne Endung", 1)))
 
         assertTrue(track.fileName.endsWith(".${TrackImporter.DEFAULT_EXTENSION}"))
         assertEquals("Song ohne Endung", track.title)
@@ -98,7 +100,7 @@ class TrackImporterTest {
         val missing = File(File(context.cacheDir, "nowhere"), "missing.mp3")
 
         try {
-            importer { 1_000 }.import(Uri.fromFile(missing))
+            importer { 60_000 }.import(Uri.fromFile(missing))
             fail("expected TrackImportException")
         } catch (_: TrackImportException) {
             // expected
@@ -109,9 +111,61 @@ class TrackImporterTest {
     }
 
     @Test
+    fun aTooShortSourceIsRejectedBeforeCopying() = runTest {
+        try {
+            importerWithDurations(sourceDurationMs = 10_000, copiedDurationMs = 60_000)
+                .import(Uri.fromFile(source("short.mp3", 3)))
+            fail("expected TrackImportException")
+        } catch (e: TrackImportException) {
+            assertEquals(AnalysisLimits.TOO_SHORT, e.reason)
+        }
+
+        assertTrue(dao.all().isEmpty())
+        assertFalse(RestTrackFiles.directory(context).exists())
+    }
+
+    @Test
+    fun aTooLongSourceIsRejectedBeforeCopying() = runTest {
+        try {
+            importerWithDurations(sourceDurationMs = 800_000, copiedDurationMs = 60_000)
+                .import(Uri.fromFile(source("long.mp3", 3)))
+            fail("expected TrackImportException")
+        } catch (e: TrackImportException) {
+            assertEquals(AnalysisLimits.TOO_LONG, e.reason)
+        }
+
+        assertTrue(dao.all().isEmpty())
+        assertFalse(RestTrackFiles.directory(context).exists())
+    }
+
+    @Test
+    fun aSourceWithoutDurationFallsBackToTheCopiedFile() = runTest {
+        val track = importerWithDurations(sourceDurationMs = null, copiedDurationMs = 60_000)
+            .import(Uri.fromFile(source("unknown.m4a", 4)))
+
+        assertEquals(60_000, track.durationMs)
+        assertTrue(RestTrackFiles.file(context, track.fileName).isFile)
+        assertEquals(1, dao.all().size)
+    }
+
+    @Test
+    fun aCopiedFileThatTurnsOutTooLongIsDeleted() = runTest {
+        try {
+            importerWithDurations(sourceDurationMs = 60_000, copiedDurationMs = 800_000)
+                .import(Uri.fromFile(source("grew.mp3", 5)))
+            fail("expected TrackImportException")
+        } catch (e: TrackImportException) {
+            assertEquals(AnalysisLimits.TOO_LONG, e.reason)
+        }
+
+        assertTrue(dao.all().isEmpty())
+        assertTrue(RestTrackFiles.directory(context).listFiles().isNullOrEmpty())
+    }
+
+    @Test
     fun importingTheSameFileTwiceCreatesTwoFilesAndTwoRows() = runTest {
         val source = source("same.mp3", 2)
-        val importer = importer { 1_000 }
+        val importer = importer { 60_000 }
 
         val first = importer.import(Uri.fromFile(source))
         val second = importer.import(Uri.fromFile(source))
@@ -124,7 +178,7 @@ class TrackImporterTest {
 
     @Test
     fun aNameThatIsOnlyAnExtensionGetsAPlaceholderTitle() = runTest {
-        val track = importer { 1_000 }.import(Uri.fromFile(source(".mp3", 1)))
+        val track = importer { 60_000 }.import(Uri.fromFile(source(".mp3", 1)))
 
         assertEquals("Unbenannt", track.title)
         assertTrue(track.fileName.endsWith(".mp3"))
@@ -133,6 +187,22 @@ class TrackImporterTest {
 
     private fun importer(durationMs: () -> Long?): TrackImporter =
         TrackImporter(context, dao, FakeMediaProbe { durationMs() })
+
+    /**
+     * Source preflight runs first, the copied-file check second. The counter
+     * keeps that order explicit without depending on URI internals.
+     */
+    private fun importerWithDurations(
+        sourceDurationMs: Long?,
+        copiedDurationMs: Long?,
+    ): TrackImporter {
+        var calls = 0
+        return TrackImporter(
+            context,
+            dao,
+            FakeMediaProbe { if (calls++ == 0) sourceDurationMs else copiedDurationMs },
+        )
+    }
 
     private fun source(name: String, bytes: Int): File {
         val directory = File(context.cacheDir, "import-src").apply { mkdirs() }
