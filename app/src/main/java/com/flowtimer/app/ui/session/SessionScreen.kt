@@ -61,6 +61,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,6 +92,9 @@ import com.flowtimer.app.domain.fmtDur
 import com.flowtimer.app.domain.fmtVol
 import com.flowtimer.app.domain.fmtW
 import com.flowtimer.app.domain.prPace
+import com.flowtimer.app.restmusic.RestMusicMode
+import com.flowtimer.app.restmusic.RestMusicSettings
+import com.flowtimer.app.restmusic.isPlayable
 import com.flowtimer.app.service.TimerPhase
 import com.flowtimer.app.service.TimerState
 import com.flowtimer.app.ui.components.AnimatedCountUp
@@ -104,6 +108,7 @@ import com.flowtimer.app.ui.components.SetDots
 import com.flowtimer.app.ui.components.pressScale
 import com.flowtimer.app.ui.components.rememberStageHaptics
 import com.flowtimer.app.ui.components.weightRepsText
+import com.flowtimer.app.ui.restmusic.RestMusicCard
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerDuration
 import com.flowtimer.app.ui.theme.FlowtimerMotion
@@ -113,6 +118,7 @@ import com.flowtimer.app.ui.theme.FlowtimerSpacing
 import com.flowtimer.app.ui.theme.FlowtimerTypography
 import com.flowtimer.app.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * The rest lengths the stage offers. 90 s is in here because it is the
@@ -160,6 +166,7 @@ fun SessionScreen(
     controller: SessionController,
     onMinimize: () -> Unit,
     onFinish: () -> Unit,
+    onOpenRestMusic: () -> Unit,
 ) {
     val app = LocalView.current.context.applicationContext as FlowtimerApp
     // The controller is owned by SessionViewModel (activity-scoped): it is
@@ -256,7 +263,15 @@ fun SessionScreen(
                         animScope = this,
                     )
 
-                    Phase.REST -> RestView(st, engineState, controller, onMinimize, this@SharedTransitionLayout, this)
+                    Phase.REST -> RestView(
+                        st = st,
+                        engineState = engineState,
+                        controller = controller,
+                        onMinimize = onMinimize,
+                        onOpenRestMusic = onOpenRestMusic,
+                        sharedScope = this@SharedTransitionLayout,
+                        animScope = this,
+                    )
                     Phase.DONE -> SummaryView(st, sessionStartedElapsed, controller, onFinish)
                 }
             }
@@ -762,9 +777,28 @@ private fun RestView(
     engineState: TimerState,
     controller: SessionController,
     onMinimize: () -> Unit,
+    onOpenRestMusic: () -> Unit,
     sharedScope: SharedTransitionScope,
     animScope: AnimatedVisibilityScope,
 ) {
+    val app = LocalView.current.context.applicationContext as FlowtimerApp
+    val restMusicState by app.restMusicOrchestrator.uiState.collectAsStateWithLifecycle()
+    val restMusicMode by app.restMusicSettings.mode.collectAsStateWithLifecycle(
+        initialValue = RestMusicMode.OFF,
+    )
+    val restMusicTrackId by app.restMusicSettings.trackId.collectAsStateWithLifecycle(
+        initialValue = RestMusicSettings.NO_TRACK,
+    )
+    // remember is mandatory: without the key every recomposition would
+    // subscribe a fresh Room flow.
+    val restTracks by remember(app.restTrackRepository) {
+        app.restTrackRepository.observeAll()
+    }.collectAsStateWithLifecycle(emptyList())
+    val fixedTrackTitle = restTracks
+        .firstOrNull { it.id == restMusicTrackId && it.isPlayable() }
+        ?.title
+    val restMusicScope = rememberCoroutineScope()
+
     val haptics = rememberStageHaptics()
     val reduced = rememberReducedMotion()
     val isOvertime = engineState.phase == TimerPhase.Overtime
@@ -983,6 +1017,18 @@ private fun RestView(
                 ),
             )
         }
+
+        Spacer(Modifier.height(FlowtimerSpacing.md))
+
+        RestMusicCard(
+            state = restMusicState,
+            mode = restMusicMode,
+            fixedTrackTitle = fixedTrackTitle,
+            onOpenLibrary = onOpenRestMusic,
+            onSelectMode = { mode ->
+                restMusicScope.launch { app.restMusicSettings.saveMode(mode) }
+            },
+        )
 
         Spacer(Modifier.height(FlowtimerSpacing.md))
 

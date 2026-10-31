@@ -33,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -68,6 +69,8 @@ import com.flowtimer.app.ui.theme.FlowtimerRadius
 import com.flowtimer.app.ui.theme.FlowtimerSize
 import com.flowtimer.app.ui.theme.FlowtimerSpacing
 import com.flowtimer.app.data.recording.FREE_TRAINING
+import com.flowtimer.app.restmusic.RestMusicMode
+import com.flowtimer.app.restmusic.RestMusicSettings
 import com.flowtimer.app.ui.exercises.ExerciseDetailScreen
 import com.flowtimer.app.ui.exercises.ExercisesScreen
 import com.flowtimer.app.ui.home.HomeScreen
@@ -76,6 +79,7 @@ import com.flowtimer.app.ui.session.SessionViewModel
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 enum class AppTab { Home, Exercises, Build, Progress }
 
@@ -160,7 +164,12 @@ fun AppRoot(
         }
     }
 
-    // Back priority: stage > detail > settings > non-Home tab.
+    // Back priority: overlays before the stage, the stage before the pages.
+    //
+    // The rest-music library can be opened from the rest card while a session
+    // runs. It covers the stage completely, so Back must close the library
+    // first; otherwise the gesture would minimise the session underneath and
+    // the user would end up on the tab with the library still on top.
     //
     // A running session deliberately does NOT end on Back: it is not an
     // overlay to dismiss, it is a mode. Backing out of the stage minimises it
@@ -181,11 +190,11 @@ fun AppRoot(
     ) { progress ->
         progress.collect { }
         when {
-            session != null && stageVisible -> stageVisible = false
-            detailExerciseId != null -> detailExerciseId = null
             editorTrackId != null -> editorTrackId = null
             restMusicOpen -> restMusicOpen = false
             settingsOpen -> settingsOpen = false
+            session != null && stageVisible -> stageVisible = false
+            detailExerciseId != null -> detailExerciseId = null
             else -> tab = AppTab.Home
         }
     }
@@ -239,6 +248,7 @@ fun AppRoot(
                                 sessionViewModel.end()
                                 stageVisible = false
                             },
+                            onOpenRestMusic = { restMusicOpen = true },
                         )
                     }
 
@@ -430,6 +440,21 @@ private fun SettingsOverlay(onClose: () -> Unit, onOpenRestMusic: () -> Unit) {
     val duckAudio by engine.duckAudio.collectAsStateWithLifecycle()
     val darkMode by app.timerPreferences.darkMode.collectAsStateWithLifecycle(initialValue = true)
     val autoMode by app.timerPreferences.autoMode.collectAsStateWithLifecycle(initialValue = true)
+    // v4.0 Phase 25: the rest-music block writes through RestMusicSettings only;
+    // the orchestrator listens to the same flows and re-aligns on the next tick.
+    val restMusicMode by app.restMusicSettings.mode.collectAsStateWithLifecycle(
+        initialValue = RestMusicMode.OFF,
+    )
+    val restMusicTrackId by app.restMusicSettings.trackId.collectAsStateWithLifecycle(
+        initialValue = RestMusicSettings.NO_TRACK,
+    )
+    val restMusicLatency by app.restMusicSettings.latencyOffsetMs.collectAsStateWithLifecycle(
+        initialValue = 0,
+    )
+    val restTracks by remember(app.restTrackRepository) {
+        app.restTrackRepository.observeAll()
+    }.collectAsStateWithLifecycle(emptyList())
+    val settingsScope = rememberCoroutineScope()
     val soundUri by app.timerEngine.soundUri.collectAsStateWithLifecycle()
     // Live sensor path of this device — the UAT reads it off the settings
     // screen instead of guessing which detection pipeline ran.
@@ -516,6 +541,19 @@ private fun SettingsOverlay(onClose: () -> Unit, onOpenRestMusic: () -> Unit) {
         onDeleteAllData = app::deleteAllTrainingData,
         sensorPipeline = sensorPipeline,
         onOpenRestMusic = onOpenRestMusic,
+        restMusicMode = restMusicMode,
+        onRestMusicModeSelected = { mode ->
+            settingsScope.launch { app.restMusicSettings.saveMode(mode) }
+        },
+        // Deliberately without isPlayable(): the row should name the configured
+        // song even while it is still unanalysed. "Not playable" belongs in the
+        // library, not in a silent omission.
+        restMusicTrackTitle = restTracks.firstOrNull { it.id == restMusicTrackId }?.title,
+        restMusicTrackCount = restTracks.size,
+        restMusicLatencyMs = restMusicLatency,
+        onRestMusicLatencyChanged = { ms ->
+            settingsScope.launch { app.restMusicSettings.saveLatencyOffsetMs(ms) }
+        },
         modifier = Modifier.background(FlowtimerColors.ScaffoldBackground),
         onBack = onClose,
     )
