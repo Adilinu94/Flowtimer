@@ -34,6 +34,7 @@ class RestMusicOrchestrator(
     private val clock: () -> Long = { SystemClock.elapsedRealtime() },
     private val now: () -> Long = { System.currentTimeMillis() },
     private val random: Random = Random.Default,
+    private val onMeasurement: (RestMusicMeasurement) -> Unit = {},
 ) {
 
     private data class Config(
@@ -42,7 +43,7 @@ class RestMusicOrchestrator(
         val latencyOffsetMs: Int,
     )
 
-    private enum class Suspension { Transient, Permanent, Unplugged }
+    private enum class Suspension { Transient, Permanent, Unplugged, Failed }
 
     private val _uiState = MutableStateFlow<RestMusicUiState>(RestMusicUiState.Off)
     val uiState: StateFlow<RestMusicUiState> = _uiState.asStateFlow()
@@ -55,6 +56,8 @@ class RestMusicOrchestrator(
     private var prepared: RestTrackEntity? = null
     private var wasResting = false
     private var deadline: Long? = null
+    private var currentDropMs: Long? = null
+    private var currentStartMs: Long? = null
     private var previewActive = false
     private var suspended: Suspension? = null
 
@@ -92,6 +95,12 @@ class RestMusicOrchestrator(
             state.restTargetSeconds > 0 &&
             state.phase != TimerPhase.Overtime
 
+        // The measurement belongs to the transition out of the rest, before
+        // prepareNext() loads the following song and resets the position.
+        if (wasResting && !resting && state.sessionActive && suspended == null) {
+            measure()
+        }
+
         when {
             !state.sessionActive -> stopAll()
             resting && !wasResting -> newRest(state)
@@ -115,6 +124,7 @@ class RestMusicOrchestrator(
     @Synchronized
     fun preview(trackId: Long, dropMs: Long) {
         previewActive = true
+        currentDropMs = null
         val track = tracks.firstOrNull { it.id == trackId } ?: return
         if (player.currentTrackId != track.id) {
             player.load(track.id, library.fileFor(track), track.gain.toFloat())
@@ -138,12 +148,16 @@ class RestMusicOrchestrator(
         player.stop()
         current = null
         prepared = null
+        currentDropMs = null
+        currentStartMs = null
         suspended = null
         wasResting = false
         _uiState.value = RestMusicUiState.Off
     }
 
     private fun newRest(state: TimerState) {
+        currentDropMs = null
+        currentStartMs = null
         val track = chooseTrack()
         if (track == null) {
             player.stop()
@@ -198,12 +212,42 @@ class RestMusicOrchestrator(
             player.seekTo(desired)
         }
         player.play()
+        currentDropMs = drop
+        currentStartMs = desired
         _uiState.value = RestMusicUiState.Playing(track.title, drop, desired)
     }
 
     private fun noFit(track: RestTrackEntity, drops: List<Long>) {
         player.stop()
+        currentDropMs = null
+        currentStartMs = null
         _uiState.value = RestMusicUiState.NoFit(track.title, maxRestSec(drops))
+    }
+
+    /**
+     * One sample at the end of a rest. The tick arrives up to 200 ms late, so
+     * the position is projected back onto the deadline before comparing it to
+     * the drop. The audible delta adds the configured output latency back.
+     */
+    private fun measure() {
+        val end = deadline ?: return
+        val drop = currentDropMs ?: return
+        val overshoot = (clock() - end).coerceAtLeast(0)
+        val positionAtDeadline = (player.positionMs - overshoot).coerceAtLeast(0)
+        val delta = positionAtDeadline - drop
+        val offset = config.latencyOffsetMs
+        onMeasurement(
+            RestMusicMeasurement(
+                dropMs = drop,
+                deadlineElapsedMs = end,
+                startMs = currentStartMs ?: 0,
+                positionAtDeadlineMs = positionAtDeadline,
+                deltaMs = delta,
+                offsetMs = offset,
+                audibleDeltaMs = delta + offset,
+            ),
+        )
+        currentDropMs = null
     }
 
     /** Die laengste Pause, die der Song noch bedienen kann (Obergrenze, nicht Untergrenze). */
@@ -254,6 +298,15 @@ class RestMusicOrchestrator(
                 PlayerInterruption.HeadphonesUnplugged -> {
                     suspended = Suspension.Unplugged
                     player.pause()
+                }
+                PlayerInterruption.PlaybackFailed -> {
+                    suspended = Suspension.Failed
+                    player.stop()
+                    currentDropMs = null
+                    currentStartMs = null
+                    _uiState.value = current?.let {
+                        RestMusicUiState.PlaybackFailed(it.title)
+                    } ?: RestMusicUiState.NoTracks
                 }
                 PlayerInterruption.FocusRegained -> {
                     if (suspended == Suspension.Transient) {

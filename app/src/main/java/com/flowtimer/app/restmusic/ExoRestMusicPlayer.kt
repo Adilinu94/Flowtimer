@@ -11,6 +11,7 @@ import android.os.SystemClock
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -133,6 +134,16 @@ class ExoRestMusicPlayer(context: Context) : RestMusicPlayer {
                 markPosition(player.currentPosition, countsUp = false)
                 events.tryEmit(PlayerInterruption.HeadphonesUnplugged)
             }
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            // Missing file, corrupt container or decoder failure: pause, give
+            // the focus back and let the orchestrator show a stable state. No
+            // automatic retry from here.
+            isPlaying = false
+            markPosition(player.currentPosition, countsUp = false)
+            abandonFocus()
+            events.tryEmit(PlayerInterruption.PlaybackFailed)
         }
     }
 

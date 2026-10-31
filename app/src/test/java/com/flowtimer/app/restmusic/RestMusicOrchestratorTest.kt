@@ -161,6 +161,31 @@ class RestMusicOrchestratorTest {
     }
 
     @Test
+    fun measurementIsEmittedOnceAtTheRestEndWithTheAudibleDelta() = runTest {
+        val f = fixture(offsetMs = 120)
+        val deadline = f.clock.nowMs + 30_000
+        f.orchestrator.onTimerState(rest(deadline))
+
+        // The tick arrives 200 ms late. The 120-ms seek latency of the fake
+        // means the file position at the deadline is 240 ms behind the drop;
+        // adding the offset back leaves the audible delta at -120 ms.
+        f.clock.nowMs = deadline + 200
+        f.orchestrator.onTimerState(overtime(deadline))
+
+        val measurement = f.measurements.single()
+        assertEquals(45_000L, measurement.dropMs)
+        assertEquals(deadline, measurement.deadlineElapsedMs)
+        assertEquals(14_880L, measurement.startMs)
+        assertEquals(44_760L, measurement.positionAtDeadlineMs)
+        assertEquals(-240L, measurement.deltaMs)
+        assertEquals(120, measurement.offsetMs)
+        assertEquals(-120L, measurement.audibleDeltaMs)
+
+        f.orchestrator.onTimerState(overtime(deadline))
+        assertEquals(1, f.measurements.size)
+    }
+
+    @Test
     fun endingTheSessionStopsTheSong() = runTest {
         val f = fixture()
         f.orchestrator.onTimerState(rest(f.clock.nowMs + 30_000))
@@ -283,6 +308,72 @@ class RestMusicOrchestratorTest {
         assertEquals(playsBefore, f.player.calls.count { it == "play" })
     }
 
+    @Test
+    fun playbackFailurePausesStopsAndNamesTheSong() = runTest {
+        val f = fixture()
+        val deadline = f.clock.nowMs + 30_000
+        f.orchestrator.onTimerState(rest(deadline))
+
+        f.player.events.tryEmit(PlayerInterruption.PlaybackFailed)
+
+        assertEquals(RestMusicUiState.PlaybackFailed("Track 1"), f.orchestrator.uiState.value)
+        assertFalse(f.player.isPlaying)
+        assertTrue("stop" in f.player.calls)
+
+        val playsBefore = f.player.calls.count { it == "play" }
+        f.clock.nowMs += 1_000
+        f.orchestrator.onTimerState(rest(deadline))
+        assertEquals(playsBefore, f.player.calls.count { it == "play" })
+    }
+
+    @Test
+    fun theNextRestAfterAPlaybackFailureTriesAgain() = runTest {
+        val f = fixture()
+        val deadline = f.clock.nowMs + 30_000
+        f.orchestrator.onTimerState(rest(deadline))
+        f.player.events.tryEmit(PlayerInterruption.PlaybackFailed)
+
+        f.clock.nowMs = deadline + 1_000
+        f.orchestrator.onTimerState(
+            TimerState(
+                phase = TimerPhase.Idle,
+                sessionActive = true,
+                restTargetSeconds = 0,
+                targetEndElapsed = null,
+            ),
+        )
+        f.orchestrator.onTimerState(rest(f.clock.nowMs + 30_000))
+
+        assertTrue(f.player.isPlaying)
+    }
+
+    @Test
+    fun permanentFocusLossNeverAutoResumes() = runTest {
+        val f = fixture()
+        val deadline = f.clock.nowMs + 30_000
+        f.orchestrator.onTimerState(rest(deadline))
+
+        f.player.events.tryEmit(PlayerInterruption.FocusLostPermanent)
+        assertFalse(f.player.isPlaying)
+
+        f.clock.nowMs += 1_000
+        f.orchestrator.onTimerState(rest(deadline))
+        assertFalse(f.player.isPlaying)
+
+        f.clock.nowMs = deadline + 1_000
+        f.orchestrator.onTimerState(
+            TimerState(
+                phase = TimerPhase.Idle,
+                sessionActive = true,
+                restTargetSeconds = 0,
+                targetEndElapsed = null,
+            ),
+        )
+        f.orchestrator.onTimerState(rest(f.clock.nowMs + 30_000))
+
+        assertTrue(f.player.isPlaying)
+    }
+
     private fun TestScope.fixture(
         tracks: List<RestTrackEntity> = listOf(track(1)),
         mode: RestMusicMode = RestMusicMode.FIXED,
@@ -305,6 +396,7 @@ class RestMusicOrchestratorTest {
         val clock = FakeClock()
         val player = FakePlayer(clock)
         val library = FakeLibrary(tracks)
+        val measurements = mutableListOf<RestMusicMeasurement>()
         val preferences = FakePreferences().apply {
             modeFlow.value = mode
             trackIdFlow.value = trackId
@@ -318,11 +410,19 @@ class RestMusicOrchestratorTest {
             clock = { clock.nowMs },
             now = { clock.nowMs },
             random = random,
+            onMeasurement = { measurements += it },
         )
     }
 
     private fun rest(deadline: Long, restSeconds: Int = 30) = TimerState(
         phase = TimerPhase.Running,
+        sessionActive = true,
+        restTargetSeconds = restSeconds,
+        targetEndElapsed = deadline,
+    )
+
+    private fun overtime(deadline: Long, restSeconds: Int = 30) = TimerState(
+        phase = TimerPhase.Overtime,
         sessionActive = true,
         restTargetSeconds = restSeconds,
         targetEndElapsed = deadline,

@@ -161,6 +161,7 @@ private fun stateHeadline(state: RestMusicUiState): String = when (state) {
     RestMusicUiState.NoTracks -> stringResource(R.string.rest_music_card_no_track)
     is RestMusicUiState.Playing -> state.title
     is RestMusicUiState.NoFit -> state.title
+    is RestMusicUiState.PlaybackFailed -> state.title
 }
 
 @Composable
@@ -173,6 +174,7 @@ private fun stateHint(state: RestMusicUiState): String = when (state) {
         fmtClock((state.startMs / 1000).toInt()),
     )
     is RestMusicUiState.NoFit -> stringResource(R.string.rest_music_card_no_fit, state.maxRestSec)
+    is RestMusicUiState.PlaybackFailed -> stringResource(R.string.rest_music_card_playback_failed_hint)
 }
 
 /** One label per mode, shared by the badge, the dialog and the settings row. */

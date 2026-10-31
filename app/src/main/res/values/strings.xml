@@ -466,6 +466,7 @@
     <string name="rest_music_card_no_track_hint">Tap to import or analyse one</string>
     <string name="rest_music_card_playing">Drop at %1$s · starts at %2$s</string>
     <string name="rest_music_card_no_fit">No drop fits · at most %1$d s rest</string>
+    <string name="rest_music_card_playback_failed_hint">Cannot be played · pick another song</string>
     <string name="rest_music_mode_off">Off</string>
     <string name="rest_music_mode_fixed">Fixed song</string>
     <string name="rest_music_mode_random">Random</string>

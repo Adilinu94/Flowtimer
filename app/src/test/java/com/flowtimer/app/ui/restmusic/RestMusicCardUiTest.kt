@@ -69,6 +69,14 @@ class RestMusicCardUiTest {
     }
 
     @Test
+    fun playbackFailedStateNamesTheSong() {
+        render(state = RestMusicUiState.PlaybackFailed("Bass Drop"))
+
+        compose.onNodeWithText("Bass Drop").assertIsDisplayed()
+        compose.onNodeWithText("Cannot be played · pick another song").assertIsDisplayed()
+    }
+
+    @Test
     fun tappingTheCardOpensTheLibrary() {
         var opened = false
         render(state = RestMusicUiState.Off, onOpenLibrary = { opened = true })

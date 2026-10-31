@@ -461,6 +461,7 @@
     <string name="rest_music_card_no_track_hint">Tippen, um einen zu importieren oder zu analysieren</string>
     <string name="rest_music_card_playing">Drop bei %1$s · Start bei %2$s</string>
     <string name="rest_music_card_no_fit">Kein Drop passt · höchstens %1$d s Pause</string>
+    <string name="rest_music_card_playback_failed_hint">Nicht abspielbar · wähle einen anderen Song</string>
     <string name="rest_music_mode_off">Aus</string>
     <string name="rest_music_mode_fixed">Fester Song</string>
     <string name="rest_music_mode_random">Zufällig</string>

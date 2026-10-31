@@ -45,4 +45,7 @@ enum class PlayerInterruption {
 
     /** Kopfhoerer abgezogen — bleibt pausiert, kein Auto-Resume. */
     HeadphonesUnplugged,
+
+    /** Datei fehlt, ist beschaedigt oder der Dekoder scheitert — bleibt pausiert. */
+    PlaybackFailed,
 }

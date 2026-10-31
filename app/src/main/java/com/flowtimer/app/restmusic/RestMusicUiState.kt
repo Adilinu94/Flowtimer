@@ -22,4 +22,7 @@ sealed interface RestMusicUiState {
         val title: String,
         val maxRestSec: Int,
     ) : RestMusicUiState
+
+    /** Die Datei liess sich nicht abspielen; [title] ist der betroffene Song. */
+    data class PlaybackFailed(val title: String) : RestMusicUiState
 }

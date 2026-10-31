@@ -19,6 +19,7 @@ import com.flowtimer.app.restmusic.ExoRestMusicPlayer
 import com.flowtimer.app.restmusic.MediaCodecTrackAnalyzer
 import com.flowtimer.app.restmusic.MediaMetadataProbe
 import com.flowtimer.app.restmusic.RestMusicAnalysisRunner
+import com.flowtimer.app.restmusic.RestMusicMeasurement
 import com.flowtimer.app.restmusic.RestMusicOrchestrator
 import com.flowtimer.app.restmusic.RestMusicPlayer
 import com.flowtimer.app.restmusic.RestMusicSettings
@@ -130,6 +131,25 @@ class FlowtimerApp : Application() {
             library = restTrackRepository,
             settings = restMusicSettings,
             scope = appScope,
+            onMeasurement = ::logRestMusicMeasurement,
+        )
+    }
+
+    /**
+     * Debug-only timing sample (Bauplan §12). Numbers only, no title and no
+     * path: the log is meant for `adb logcat -s RESTMUSIC` during calibration.
+     */
+    private fun logRestMusicMeasurement(measurement: RestMusicMeasurement) {
+        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
+        Log.d(
+            "RESTMUSIC",
+            "drop=${measurement.dropMs} " +
+                "deadline=${measurement.deadlineElapsedMs} " +
+                "seek=${measurement.startMs} " +
+                "positionAtDeadline=${measurement.positionAtDeadlineMs} " +
+                "deltaMs=${measurement.deltaMs} " +
+                "offset=${measurement.offsetMs} " +
+                "audibleDelta=${measurement.audibleDeltaMs}",
         )
     }
 
