@@ -1,50 +1,19 @@
 package com.flowtimer.app.data
 
 import android.content.Context
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStoreFile
-import java.util.WeakHashMap
+import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-/**
- * One store per application context, not one per process.
- *
- * `preferencesDataStore` keeps its instance in a property delegate for the
- * whole process. Under Robolectric that pinned the first test's temporary
- * filesDir: later test classes read and wrote a directory that had already
- * been deleted or that still held another test's values. The result was an
- * order-dependent gate (IOException on rename, or defaults that were not
- * defaults).
- *
- * Production still has exactly one application context, so this is the same
- * single store and the same file as before
- * (`filesDir/datastore/timer_prefs.preferences_pb`). Tests get a fresh store
- * per Robolectric application instead of sharing the first one.
- *
- * Internal (not private) so the DataStore migration test can seed the legacy
- * keys directly — production code always goes through the typed API below.
- */
-private val dataStoreLock = Any()
-private val dataStores = WeakHashMap<Context, DataStore<Preferences>>()
-
-internal val Context.dataStore: DataStore<Preferences>
-    get() = synchronized(dataStoreLock) {
-        val appContext = applicationContext
-        dataStores.getOrPut(appContext) {
-            PreferenceDataStoreFactory.create(
-                produceFile = { appContext.preferencesDataStoreFile("timer_prefs") },
-            )
-        }
-    }
+// Internal (not private) so the DataStore migration test can seed the legacy
+// keys directly — production code always goes through the typed API below.
+internal val Context.dataStore by preferencesDataStore(name = "timer_prefs")
 
 class TimerPreferences(private val context: Context) : SessionPreferences {
 
