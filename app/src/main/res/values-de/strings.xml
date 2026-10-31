@@ -455,4 +455,15 @@
     <string name="rest_music_no_drops">Noch kein Drop markiert</string>
     <string name="rest_music_too_short">Zu kurz — mindestens %1$d s</string>
     <string name="rest_music_too_long">Zu lang — höchstens %1$d min</string>
+    <string name="rest_music_card_off">Rest-Musik aus</string>
+    <string name="rest_music_card_off_hint">Tippen, um einen Song zu wählen</string>
+    <string name="rest_music_card_no_track">Kein spielbarer Song</string>
+    <string name="rest_music_card_no_track_hint">Tippen, um einen zu importieren oder zu analysieren</string>
+    <string name="rest_music_card_playing">Drop bei %1$s · Start bei %2$s</string>
+    <string name="rest_music_card_no_fit">Kein Drop passt · höchstens %1$d s Pause</string>
+    <string name="rest_music_mode_off">Aus</string>
+    <string name="rest_music_mode_fixed">Fester Song</string>
+    <string name="rest_music_mode_random">Zufällig</string>
+    <string name="rest_music_mode_needs_song">Wähle zuerst einen festen Song in der Bibliothek</string>
+    <string name="rest_music_close">Schließen</string>
 </resources>

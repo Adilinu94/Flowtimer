@@ -700,7 +700,7 @@ private fun SettingsSectionLabel(text: String) {
 }
 
 @Composable
-private fun SettingsActionButton(
+internal fun SettingsActionButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,

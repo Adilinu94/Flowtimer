@@ -460,4 +460,15 @@
     <string name="rest_music_no_drops">No drops marked</string>
     <string name="rest_music_too_short">Too short — at least %1$d s</string>
     <string name="rest_music_too_long">Too long — at most %1$d min</string>
+    <string name="rest_music_card_off">Rest music off</string>
+    <string name="rest_music_card_off_hint">Tap to pick a song</string>
+    <string name="rest_music_card_no_track">No playable song</string>
+    <string name="rest_music_card_no_track_hint">Tap to import or analyse one</string>
+    <string name="rest_music_card_playing">Drop at %1$s · starts at %2$s</string>
+    <string name="rest_music_card_no_fit">No drop fits · at most %1$d s rest</string>
+    <string name="rest_music_mode_off">Off</string>
+    <string name="rest_music_mode_fixed">Fixed song</string>
+    <string name="rest_music_mode_random">Random</string>
+    <string name="rest_music_mode_needs_song">Pick a fixed song in the library first</string>
+    <string name="rest_music_close">Close</string>
 </resources>
