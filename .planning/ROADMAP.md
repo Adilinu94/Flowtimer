@@ -62,11 +62,11 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 - [x] **Phase 23: Analyse (Welle 2)** — Wellenform, Bass-Split, Frame-Energie, Drop-Erkennung + Verfeinerung, synthetische Fixtures, Analyse beim Import mit Fortschritt, Editor ohne Vorhören — completed 2026-10-30 (Dekodierpfad nur kompiliert, Geräte-UAT offen)
 - [x] **Phase 24: Wiedergabe (Welle 3)** — ExoPlayer, Audio-Fokus, Orchestrator, `FlowtimerApp`-Wiring, Latenz-Offset, Vorhören im Editor (completed 2026-10-30)
 - [x] **Phase 25: UI-Feinschliff (Welle 4)** — Rest-Karte, Settings-Sektion, Moduswechsel, Hinweis-Zustände, Dark/Light, reduzierte Bewegung (completed 2026-10-31)
-- [ ] **Phase 26: Härtung (Welle 5)** — Messung der realen Abweichung, Manifest/FGS-Typ, Prozess-Tod, Fokusverlust, defekte Dateien, sehr lange Songs
+- [ ] **Phase 26: Härtung (Welle 5)** — Messung der realen Abweichung, Manifest/FGS-Typ, Prozess-Tod, Fokusverlust, defekte Dateien, sehr lange Songs (2 Pläne, geplant 2026-10-31)
 
 **Vorbedingung erfüllt:** Der Bauplan verlangt für Welle 1 den Quick-Task `261026-2A` (Room v8→v9). Er ist gelandet — `SessionDb` steht auf `version = 9`, `9.json` ist exportiert.
 
-**Verhältnis zu v3.0:** v4.0 läuft seit 2026-10-30 (Phases 22-23 komplett), der aktive Meilenstein bleibt aber v3.0 (Phases 17-21), bis er abgeschlossen ist. Welle 3 (Phase 24) wartet entsprechend.
+**Verhältnis zu v3.0:** v4.0 läuft seit 2026-10-30 (Phases 22-25 komplett, Phase 26 geplant). Der aktive Meilenstein bleibt v3.0 (Phases 17-21), bis er abgeschlossen ist; der v4.0-Geräte-UAT läuft parallel.
 
 ## Phase Details
 
@@ -409,6 +409,32 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 
 **UI hint**: yes (Rest-Karte, Settings-Sektion, Modus-Dialog; die Welle ist selbst die UI-Phase)
 
+### Phase 26: Härtung (Welle 5)
+
+**Goal**: Die Rest-Musik über den glücklichen Pfad hinaus absichern — reale Abweichung messen, Medien-Foreground-Typ deklarieren, Prozess-Tod und Fokusverlust überstehen, defekte Dateien abfangen und sehr lange Songs vor dem Kopieren ablehnen
+**Mode**: mvp-style execution
+**Depends on**: Phase 24 (Player/Orchestrator), Phase 23 (Analyse/Importer), Phase 25 (Karte/Settings für den sichtbaren Fehlerzustand)
+**Requirements**: keine eigenen IDs (Härtung von RM-UI-01 bis RM-UI-05)
+**Success Criteria** (what must be TRUE):
+
+  1. Der Debug-Build schreibt pro beendeter Pause genau eine `RESTMUSIC`-Zeile mit `drop`, `deadline`, `seek`, `positionAtDeadline`, `deltaMs`, `offset` und `audibleDelta`; nach Feinabgleich liegt `|audibleDelta|` auf dem Xiaomi bei höchstens 50 ms, ein zweites Gerät wird belegt oder als offener UAT-Punkt dokumentiert
+  2. `TimerService` deklariert `mediaPlayback` samt `FOREGROUND_SERVICE_MEDIA_PLAYBACK`; eine Pause mit Musik überlebt den Wechsel in den Hintergrund ohne Absturz
+  3. Ein defekter Song endet in `PlaybackFailed` mit sichtbarem Hinweis und ohne Retry-Schleife; ein permanenter Fokusverlust pausiert dauerhaft, die nächste Pause startet wieder
+  4. Ein Prozess-Tod während der Pause hinterlässt keine laufende Wiedergabe und keinen Absturz; die offene Session wird als RECOVERED erkannt
+  5. Quellen unter 25 s oder über 12 min werden vor dem Kopieren mit konkretem Grund abgelehnt; kaputte Dateien hinterlassen weder Zeile noch Kopie
+  6. Keine Regression in `testDebugUnitTest`, `lintDebug`, `assembleRelease`
+
+**Plans**: 2 plans (Welle 5 des Bauplans)
+**Wave 1**
+
+- [ ] 26-01-PLAN.md — Mess-Seam und Debug-Log, `mediaPlayback`-FGS-Typ, `PlaybackFailed`, permanenter Fokusverlust, Geräte-Checkpoint (Messung, Fokus, Prozess-Tod, Kopfhörer)
+
+**Wave 2**
+
+- [ ] 26-02-PLAN.md — Dauer-Vorabprüfung im Importer, grundspezifische Importfehler, Tests, Gesamt-Gate
+
+**UI hint**: no (nur der neue Fehlerzustand auf der bestehenden Rest-Karte)
+
 ## Progress
 
 | Phase | Milestone | Plans Complete | Status | Completed |
@@ -437,6 +463,6 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 | 23. Analyse (Welle 2) | v4.0 | 2/2 | Complete (Geräte-UAT offen) | 2026-10-30 |
 | 24. Wiedergabe (Welle 3) | v4.0 | 2/2 | Complete (Geräte-UAT offen) | 2026-10-30 |
 | 25. UI-Feinschliff (Welle 4) | v4.0 | 2/2 | Complete | 2026-10-31 |
-| 26. Härtung (Welle 5) | v4.0 | 0/0 | Not started | - |
+| 26. Härtung (Welle 5) | v4.0 | 0/2 | Planned | - |
 
 \* Code komplett (Build + Unit-Tests grün); Geräte-UAT ausstehend — kein Gerät verbunden, wird nachgeholt, sobald ein Handy angeschlossen ist.

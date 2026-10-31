@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v4.0
 milestone_name: "Rest-Musik mit Drop-Synchronisation"
-status: Phase 25 abgeschlossen — v4.0-Geräte-UAT offen
-stopped_at: Phase 25 complete (2/2), Phase 26 (Härtung) nicht geplant
-last_updated: "2026-10-31T16:50:00.000Z"
-last_activity: 2026-10-31 -- Phase 25 complete
+status: Phase 26 geplant — Ausführung offen (`/gsd-execute-phase 26`)
+stopped_at: Phase 26 planned (2 Pläne), Ausführung noch nicht gestartet
+last_updated: "2026-10-31T17:10:00.000Z"
+last_activity: 2026-10-31 -- Phase 26 planning complete
 progress:
   total_phases: 5
   completed_phases: 4
-  total_plans: 7
+  total_plans: 9
   completed_plans: 6
-  percent: 86
+  percent: 67
 ---
 
 # Project State
@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-10-10)
 
 **Core value:** Der Rest-Timer startet zuverlässig und automatisch allein durch das Aufheben des Handys — ohne einen einzigen Fingertipp.
-**Current focus:** v4.0 Rest-Musik mit Drop-Synchronisation — Wellen 1-4 (Phasen 22-25) sind umgesetzt. Offen bleiben Welle 5 (Phase 26: Härtung) und der v4.0-Geräte-UAT: der ExoPlayer-Pfad ist weiterhin nur kompiliert, die UI wurde einmal auf dem Xiaomi 21081111RG durchgeklickt.
+**Current focus:** v4.0 Rest-Musik mit Drop-Synchronisation — Wellen 1-4 (Phasen 22-25) sind umgesetzt, Welle 5 (Phase 26: Härtung) ist geplant. Offen bleiben die Ausführung von Phase 26 und der v4.0-Geräte-UAT: der ExoPlayer-Pfad ist weiterhin nur kompiliert, die UI wurde einmal auf dem Xiaomi 21081111RG durchgeklickt.
 
 ## Current Position
 
-Phase: 25 — UI-Feinschliff (Welle 4), 2/2 Pläne abgeschlossen
-Plan: 25-01 (Rest-Karte, Settings-Sektion, Bibliotheks-Aktion) und 25-02 (Verdrahtung, Back-Reihenfolge, Geräte-Smoke-Test)
-Status: Complete — Phase 26 (Härtung) ist noch nicht geplant
-Last activity: 2026-10-31 -- Phase 25 complete
+Phase: 26 — Härtung (Welle 5), 2 Pläne geplant
+Plan: 26-01 (Mess-Seam, mediaPlayback-FGS-Typ, PlaybackFailed, Fokusverlust, Geräte-Checkpoint) und 26-02 (Dauer-Vorabprüfung, Importfehler, Gate)
+Status: Planned — Ausführung offen (`/gsd-execute-phase 26`)
+Last activity: 2026-10-31 -- Phase 26 planning complete
 
 ## Konsolidierungsrunde (2026-08-29)
 
@@ -146,12 +146,16 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-10-31
-Stopped at: Phase 25 abgeschlossen — 2/2 Pläne, Geräte-Smoke-Test bestanden; v4.0-Geräte-UAT und Phase 26 offen
-Resume file: `.planning/phases/25-ui-feinschliff-welle-4/25-02-SUMMARY.md`
+Stopped at: Phase 26 geplant — 2 Pläne (Härtung); Ausführung und v4.0-Geräte-UAT offen
+Resume file: `.planning/phases/26-haertung-welle-5/26-01-PLAN.md`
 
 ## Operator Next Steps
 
 ### Sofort (nächste Sitzung)
+
+Nächster Schritt: `/gsd-execute-phase 26` (Welle 5, Härtung). Der blockierende
+Geräte-Checkpoint in 26-01 prüft Messung, Fokusverlust, Prozess-Tod und
+Kopfhörer-Trennung am Xiaomi.
 
 1. **Phase-17-UAT am Handy** — der Debug-Build ist installiert
    (`55j7xkiffixsyhxg`, Xiaomi 21081111RG, Android 14). Der Stresstest vom
