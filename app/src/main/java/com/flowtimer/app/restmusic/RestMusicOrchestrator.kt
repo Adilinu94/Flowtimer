@@ -174,6 +174,12 @@ class RestMusicOrchestrator(
         suspended = null
         prepared = null
         current = track
+        if (!library.exists(track)) {
+            // The row can outlive the file (external cleanup, failed delete).
+            // Do not hand a missing path to the player and claim Playing.
+            failPlayback(track)
+            return
+        }
         if (player.currentTrackId != track.id) {
             player.load(track.id, library.fileFor(track), track.gain.toFloat())
         }
@@ -222,6 +228,14 @@ class RestMusicOrchestrator(
         currentDropMs = null
         currentStartMs = null
         _uiState.value = RestMusicUiState.NoFit(track.title, maxRestSec(drops))
+    }
+
+    private fun failPlayback(track: RestTrackEntity) {
+        suspended = Suspension.Failed
+        player.stop()
+        currentDropMs = null
+        currentStartMs = null
+        _uiState.value = RestMusicUiState.PlaybackFailed(track.title)
     }
 
     /**
@@ -280,6 +294,7 @@ class RestMusicOrchestrator(
     private fun prepareNext() {
         if (prepared != null || player.isPlaying) return
         val track = chooseTrack() ?: return
+        if (!library.exists(track)) return
         player.load(track.id, library.fileFor(track), track.gain.toFloat())
         prepared = track
     }
@@ -300,13 +315,16 @@ class RestMusicOrchestrator(
                     player.pause()
                 }
                 PlayerInterruption.PlaybackFailed -> {
-                    suspended = Suspension.Failed
-                    player.stop()
-                    currentDropMs = null
-                    currentStartMs = null
-                    _uiState.value = current?.let {
-                        RestMusicUiState.PlaybackFailed(it.title)
-                    } ?: RestMusicUiState.NoTracks
+                    val track = current
+                    if (track != null) {
+                        failPlayback(track)
+                    } else {
+                        suspended = Suspension.Failed
+                        player.stop()
+                        currentDropMs = null
+                        currentStartMs = null
+                        _uiState.value = RestMusicUiState.NoTracks
+                    }
                 }
                 PlayerInterruption.FocusRegained -> {
                     if (suspended == Suspension.Transient) {

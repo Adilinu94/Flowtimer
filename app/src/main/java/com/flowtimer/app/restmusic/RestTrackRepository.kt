@@ -53,4 +53,6 @@ class RestTrackRepository(
     }
 
     override fun fileFor(track: RestTrackEntity): File = RestTrackFiles.file(context, track.fileName)
+
+    override fun exists(track: RestTrackEntity): Boolean = fileFor(track).isFile
 }

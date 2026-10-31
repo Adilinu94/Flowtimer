@@ -11,4 +11,7 @@ interface RestMusicLibrary {
     suspend fun markPlayed(id: Long, atMs: Long)
 
     fun fileFor(track: RestTrackEntity): File
+
+    /** False when the row survived but the audio file is gone. */
+    fun exists(track: RestTrackEntity): Boolean
 }

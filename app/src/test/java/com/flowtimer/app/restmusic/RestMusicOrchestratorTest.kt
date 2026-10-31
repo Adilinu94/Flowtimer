@@ -327,6 +327,19 @@ class RestMusicOrchestratorTest {
     }
 
     @Test
+    fun aMissingFileFailsBeforeThePlayerLoads() = runTest {
+        val f = fixture()
+        f.library.exists = false
+
+        f.orchestrator.onTimerState(rest(f.clock.nowMs + 30_000))
+
+        assertEquals(RestMusicUiState.PlaybackFailed("Track 1"), f.orchestrator.uiState.value)
+        assertTrue(f.player.loads.isEmpty())
+        assertTrue("stop" in f.player.calls)
+        assertFalse(f.player.isPlaying)
+    }
+
+    @Test
     fun theNextRestAfterAPlaybackFailureTriesAgain() = runTest {
         val f = fixture()
         val deadline = f.clock.nowMs + 30_000
@@ -534,6 +547,7 @@ class RestMusicOrchestratorTest {
     private class FakeLibrary(tracks: List<RestTrackEntity>) : RestMusicLibrary {
         val rows = MutableStateFlow(tracks)
         val played = mutableListOf<Long>()
+        var exists = true
 
         override fun observeAll(): Flow<List<RestTrackEntity>> = rows
 
@@ -542,6 +556,8 @@ class RestMusicOrchestratorTest {
         }
 
         override fun fileFor(track: RestTrackEntity): File = File(track.fileName)
+
+        override fun exists(track: RestTrackEntity): Boolean = exists
     }
 
     private class FakePreferences : RestMusicPreferences {
