@@ -62,11 +62,11 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 - [x] **Phase 23: Analyse (Welle 2)** — Wellenform, Bass-Split, Frame-Energie, Drop-Erkennung + Verfeinerung, synthetische Fixtures, Analyse beim Import mit Fortschritt, Editor ohne Vorhören — completed 2026-10-30 (Dekodierpfad nur kompiliert, Geräte-UAT offen)
 - [x] **Phase 24: Wiedergabe (Welle 3)** — ExoPlayer, Audio-Fokus, Orchestrator, `FlowtimerApp`-Wiring, Latenz-Offset, Vorhören im Editor (completed 2026-10-30)
 - [x] **Phase 25: UI-Feinschliff (Welle 4)** — Rest-Karte, Settings-Sektion, Moduswechsel, Hinweis-Zustände, Dark/Light, reduzierte Bewegung (completed 2026-10-31)
-- [ ] **Phase 26: Härtung (Welle 5)** — Messung der realen Abweichung, Manifest/FGS-Typ, Prozess-Tod, Fokusverlust, defekte Dateien, sehr lange Songs (2 Pläne, geplant 2026-10-31)
+- [ ] **Phase 26: Härtung (Welle 5)** — Messung der realen Abweichung, Manifest/FGS-Typ, Prozess-Tod, Fokusverlust, defekte Dateien, sehr lange Songs (2 Pläne, ausgeführt 2026-10-31; Messung -9 ms und Prozess-Tod bestanden, Fokusverlust/Kopfhörer/zweites Gerät offen)
 
 **Vorbedingung erfüllt:** Der Bauplan verlangt für Welle 1 den Quick-Task `261026-2A` (Room v8→v9). Er ist gelandet — `SessionDb` steht auf `version = 9`, `9.json` ist exportiert.
 
-**Verhältnis zu v3.0:** v4.0 läuft seit 2026-10-30 (Phases 22-25 komplett, Phase 26 geplant). Der aktive Meilenstein bleibt v3.0 (Phases 17-21), bis er abgeschlossen ist; der v4.0-Geräte-UAT läuft parallel.
+**Verhältnis zu v3.0:** v4.0 läuft seit 2026-10-30 (Phases 22-26 ausgeführt, Phase 26 Checkpoint offen). Der aktive Meilenstein bleibt v3.0 (Phases 17-21), bis er abgeschlossen ist; der v4.0-Geräte-UAT läuft parallel.
 
 ## Phase Details
 
@@ -427,11 +427,11 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 **Plans**: 2 plans (Welle 5 des Bauplans)
 **Wave 1**
 
-- [ ] 26-01-PLAN.md — Mess-Seam und Debug-Log, `mediaPlayback`-FGS-Typ, `PlaybackFailed`, permanenter Fokusverlust, Geräte-Checkpoint (Messung, Fokus, Prozess-Tod, Kopfhörer)
+- [~] 26-01-PLAN.md — Mess-Seam und Debug-Log, `mediaPlayback`-FGS-Typ, `PlaybackFailed`, permanenter Fokusverlust, Geräte-Checkpoint — executed 2026-10-31: Messung -9 ms, Prozess-Tod RECOVERED, fehlende Datei -> PlaybackFailed; Fokusverlust, Kopfhörer und zweites Gerät offen
 
 **Wave 2**
 
-- [ ] 26-02-PLAN.md — Dauer-Vorabprüfung im Importer, grundspezifische Importfehler, Tests, Gesamt-Gate
+- [x] 26-02-PLAN.md — Dauer-Vorabprüfung im Importer, grundspezifische Importfehler, Tests, Gesamt-Gate — completed 2026-10-31
 
 **UI hint**: no (nur der neue Fehlerzustand auf der bestehenden Rest-Karte)
 
@@ -463,6 +463,6 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 | 23. Analyse (Welle 2) | v4.0 | 2/2 | Complete (Geräte-UAT offen) | 2026-10-30 |
 | 24. Wiedergabe (Welle 3) | v4.0 | 2/2 | Complete (Geräte-UAT offen) | 2026-10-30 |
 | 25. UI-Feinschliff (Welle 4) | v4.0 | 2/2 | Complete | 2026-10-31 |
-| 26. Härtung (Welle 5) | v4.0 | 0/2 | Planned | - |
+| 26. Härtung (Welle 5) | v4.0 | 2/2 | Executed (Geräte-Checkpoint offen) | - |
 
 \* Code komplett (Build + Unit-Tests grün); Geräte-UAT ausstehend — kein Gerät verbunden, wird nachgeholt, sobald ein Handy angeschlossen ist.

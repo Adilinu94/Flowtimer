@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v4.0
 milestone_name: "Rest-Musik mit Drop-Synchronisation"
-status: Phase 26 geplant — Ausführung offen (`/gsd-execute-phase 26`)
-stopped_at: Phase 26 planned (2 Pläne), Ausführung noch nicht gestartet
-last_updated: "2026-10-31T17:10:00.000Z"
-last_activity: 2026-10-31 -- Phase 26 planning complete
+status: Phase 26 ausgeführt — Geräte-Checkpoint offen (Fokusverlust, Kopfhörer, zweites Gerät)
+stopped_at: Phase 26 executed; 26-01 checkpoint partially verified, 26-02 complete
+last_updated: "2026-10-31T19:30:00.000Z"
+last_activity: 2026-10-31 -- Phase 26 executed and device-measured
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 9
-  completed_plans: 6
-  percent: 67
+  completed_plans: 8
+  percent: 89
 ---
 
 # Project State
@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-10-10)
 
 **Core value:** Der Rest-Timer startet zuverlässig und automatisch allein durch das Aufheben des Handys — ohne einen einzigen Fingertipp.
-**Current focus:** v4.0 Rest-Musik mit Drop-Synchronisation — Wellen 1-4 (Phasen 22-25) sind umgesetzt, Welle 5 (Phase 26: Härtung) ist geplant. Offen bleiben die Ausführung von Phase 26 und der v4.0-Geräte-UAT: der ExoPlayer-Pfad ist weiterhin nur kompiliert, die UI wurde einmal auf dem Xiaomi 21081111RG durchgeklickt.
+**Current focus:** v4.0 Rest-Musik mit Drop-Synchronisation — Wellen 1-5 (Phasen 22-26) sind umgesetzt. Die Messung liegt bei `audibleDelta = -9 ms`, der Prozess-Tod wird als RECOVERED verarbeitet und eine fehlende Datei zeigt „Nicht abspielbar". Offen bleiben der manuelle Fokusverlust-/Kopfhörer-Test, ein zweites Messgerät und die bekannte DataStore-/Robolectric-Flake.
 
 ## Current Position
 
-Phase: 26 — Härtung (Welle 5), 2 Pläne geplant
-Plan: 26-01 (Mess-Seam, mediaPlayback-FGS-Typ, PlaybackFailed, Fokusverlust, Geräte-Checkpoint) und 26-02 (Dauer-Vorabprüfung, Importfehler, Gate)
-Status: Planned — Ausführung offen (`/gsd-execute-phase 26`)
-Last activity: 2026-10-31 -- Phase 26 planning complete
+Phase: 26 — Härtung (Welle 5), 26-02 abgeschlossen, 26-01 Checkpoint teilweise offen
+Plan: 26-01 (Messung, mediaPlayback, PlaybackFailed, Fokusverlust, Geräte-Checkpoint) und 26-02 (Dauer-Vorabprüfung, Importfehler, Gate)
+Status: Executed — Geräte-Checkpoint offen (Fokusverlust, Kopfhörer, zweites Gerät)
+Last activity: 2026-10-31 -- Phase 26 executed and device-measured
 
 ## Konsolidierungsrunde (2026-08-29)
 
@@ -146,16 +146,25 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-10-31
-Stopped at: Phase 26 geplant — 2 Pläne (Härtung); Ausführung und v4.0-Geräte-UAT offen
-Resume file: `.planning/phases/26-haertung-welle-5/26-01-PLAN.md`
+Stopped at: Phase 26 ausgeführt — Messung (-9 ms) und Prozess-Tod bestanden; Fokusverlust, Kopfhörer und zweites Gerät offen
+Resume file: `.planning/phases/26-haertung-welle-5/26-VERIFICATION.md`
 
 ## Operator Next Steps
 
 ### Sofort (nächste Sitzung)
 
-Nächster Schritt: `/gsd-execute-phase 26` (Welle 5, Härtung). Der blockierende
-Geräte-Checkpoint in 26-01 prüft Messung, Fokusverlust, Prozess-Tod und
-Kopfhörer-Trennung am Xiaomi.
+Phase 26 ist ausgeführt, aber der Geräte-Checkpoint ist noch nicht vollständig:
+
+1. Während einer Pause mit dem festen Song einen anderen Player starten. Die
+   Rest-Musik muss pausieren und darf nicht von selbst weiterlaufen.
+2. Kopfhörer während einer Pause trennen. Die Musik muss pausiert bleiben.
+3. Die Messung auf einem zweiten Gerät wiederholen. Ohne zweites Gerät bleibt
+   die Zwei-Geräte-Akzeptanz offen.
+4. Die DataStore-/Robolectric-Flake in einem eigenen Quick-Task lösen
+   (Klassenisolation oder Reset-Hook), damit `testDebugUnitTest` verlässlich
+   grün ist.
+
+### Weitere offene Punkte
 
 1. **Phase-17-UAT am Handy** — der Debug-Build ist installiert
    (`55j7xkiffixsyhxg`, Xiaomi 21081111RG, Android 14). Der Stresstest vom
