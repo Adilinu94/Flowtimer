@@ -47,6 +47,8 @@ import com.flowtimer.app.domain.fmtClock
 import com.flowtimer.app.entity.RestTrackEntity
 import com.flowtimer.app.restmusic.AnalysisState
 import com.flowtimer.app.restmusic.DropTimes
+import com.flowtimer.app.restmusic.RestMusicMode
+import com.flowtimer.app.restmusic.RestMusicSettings
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
 import com.flowtimer.app.ui.theme.FlowtimerSize
@@ -71,9 +73,13 @@ fun RestMusicLibraryScreen(onBack: () -> Unit, onOpenTrack: (Long) -> Unit) {
     val app = context.applicationContext as FlowtimerApp
     val repository = app.restTrackRepository
     val runner = app.restMusicAnalysisRunner
+    val settings = app.restMusicSettings
     val tracks by remember(repository) { repository.observeAll() }
         .collectAsStateWithLifecycle(emptyList())
     val states by runner.states.collectAsStateWithLifecycle()
+    val fixedTrackId by settings.trackId.collectAsStateWithLifecycle(
+        initialValue = RestMusicSettings.NO_TRACK,
+    )
     val scope = rememberCoroutineScope()
     var pendingDelete by remember { mutableStateOf<RestTrackEntity?>(null) }
     var importFailed by remember { mutableStateOf(false) }
@@ -144,8 +150,18 @@ fun RestMusicLibraryScreen(onBack: () -> Unit, onOpenTrack: (Long) -> Unit) {
                     TrackRow(
                         track = track,
                         state = states[track.id],
+                        isFixed = track.id == fixedTrackId,
                         onOpen = { onOpenTrack(track.id) },
                         onAnalyse = { runner.enqueue(track.id) },
+                        onSetFixed = {
+                            scope.launch {
+                                // Two writes, one coroutine: persisting the song
+                                // without switching the mode would be an action
+                                // without an audible consequence.
+                                settings.saveTrackId(track.id)
+                                settings.saveMode(RestMusicMode.FIXED)
+                            }
+                        },
                         onDelete = { pendingDelete = track },
                     )
                 }
@@ -173,8 +189,10 @@ fun RestMusicLibraryScreen(onBack: () -> Unit, onOpenTrack: (Long) -> Unit) {
 private fun TrackRow(
     track: RestTrackEntity,
     state: AnalysisState?,
+    isFixed: Boolean,
     onOpen: () -> Unit,
     onAnalyse: () -> Unit,
+    onSetFixed: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val analysed = track.analysisVersion == RestTrackEntity.ANALYSIS_CURRENT
@@ -218,6 +236,22 @@ private fun TrackRow(
                     style = FlowtimerTypography.bodySm,
                     color = if (failed) FlowtimerColors.Danger else FlowtimerColors.TextSecondary,
                 )
+            }
+            if (isFixed) {
+                Text(
+                    text = stringResource(R.string.rest_music_active).uppercase(),
+                    style = FlowtimerTypography.label,
+                    color = FlowtimerColors.TextPrimary,
+                    modifier = Modifier.padding(horizontal = FlowtimerSpacing.sm),
+                )
+            } else if (analysed && !running) {
+                IconButton(onClick = onSetFixed) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_check),
+                        contentDescription = stringResource(R.string.rest_music_set_fixed),
+                        tint = FlowtimerColors.TextSecondary,
+                    )
+                }
             }
             when {
                 !running && track.analysisVersion == RestTrackEntity.ANALYSIS_UNANALYSED -> {

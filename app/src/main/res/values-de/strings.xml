@@ -472,6 +472,8 @@
     <string name="rest_music_latency_more">10 ms mehr</string>
     <string name="rest_music_latency_value">%1$d ms</string>
     <string name="rest_music_latency_hint">Erhöhe den Wert, wenn der Drop hörbar zu spät kommt.</string>
+    <string name="rest_music_active">Aktiv</string>
+    <string name="rest_music_set_fixed">Als festen Song setzen</string>
     <plurals name="rest_music_library_count">
         <item quantity="one">%1$d Song</item>
         <item quantity="other">%1$d Songs</item>
