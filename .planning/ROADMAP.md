@@ -384,6 +384,31 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 
 **UI hint**: ja (nur ein Vorhoeren-Knopf im bestehenden Editor; Rest-Karte, Settings-Sektion und Moduswechsel sind Phase 25)
 
+### Phase 25: UI-Feinschliff (Welle 4)
+
+**Goal**: Der Nutzer sieht waehrend der Pause, welcher Song laeuft und wo sein Drop liegt, kann Modus und Song wechseln und den Latenz-Offset justieren — ohne die Pause zu verlassen und ohne Einstellungen zu oeffnen
+**Mode**: mvp-style execution
+**Depends on**: Phase 24 (`RestMusicUiState` mit `Playing`/`NoFit`, Orchestrator-Verdrahtung in `FlowtimerApp`), Phase 22 (`RestMusicSettings` mit Modus, Song, Offset), Phase 23 (Bibliothek mit Zeilen, Editor)
+**Requirements**: RM-UI-01, RM-UI-02, RM-UI-03, RM-UI-04, RM-UI-05
+**Success Criteria** (what must be TRUE):
+
+  1. Zwischen Countdown-Ring und Preset-Zeile steht eine Rest-Karte, die alle vier Zustaende (`Off`, `NoTracks`, `Playing`, `NoFit`) in derselben Hoehe zeigt — kein Layoutsprung beim Zustandswechsel
+  2. Langes Druecken oeffnet den Modus-Dialog (Aus / Fester Song / Zufaellig); die Wahl wirkt auf die naechste Pause, ohne Neustart, und „Fester Song" ist ohne gewaehlten Song nicht waehlbar
+  3. Die Einstellungen zeigen eine Rest-Musik-Sektion mit Modus-Segmenten, dem Namen des festen Songs (bzw. „Kein Song") und dem Latenz-Offset in 10-ms-Schritten innerhalb ±200 ms
+  4. Tippen auf die Karte oeffnet die Bibliothek; dort laesst sich ein analysierter Song als fester Song setzen, der aktive Song ist markiert, und Zurueck schliesst die Bibliothek vor der Stage
+  5. Alle neuen Texte existieren in Englisch und Deutsch, die Sektion ist im Light-Mode gleichwertig, und keine der neuen Flaechen hat eine dekorative Animation (Reduced-Motion-Fallback ist der Ruhezustand)
+
+**Plans**: 2 plans (Welle 4 des Bauplans)
+**Wave 1**
+
+- [ ] 25-01-PLAN.md — `RestMusicCard` mit Modus-Dialog, `RestMusicSettingsContent` mit Latenz-Stepper, Bibliotheks-Aktion „Als festen Song setzen" + AKTIV-Markierung, Strings DE/EN, Robolectric-Tests
+
+**Wave 2**
+
+- [ ] 25-02-PLAN.md — Karte in `RestView` verdrahtet, `SessionScreen`/`AppTab` mit Bibliotheks-Navigation und korrigierter Back-Reihenfolge, `SettingsScreen`/`SettingsOverlay` mit der Sektion, Gesamt-Gate und SUMMARY
+
+**UI hint**: yes (Rest-Karte, Settings-Sektion, Modus-Dialog; die Welle ist selbst die UI-Phase)
+
 ## Progress
 
 | Phase | Milestone | Plans Complete | Status | Completed |
@@ -411,7 +436,7 @@ In der Pause läuft ein Song vom Handy; der zuvor markierte Drop endet exakt mit
 | 22. Fundament (Welle 1) | v4.0 | 1/1 | Complete (Geräte-UAT offen) | 2026-10-30 |
 | 23. Analyse (Welle 2) | v4.0 | 2/2 | Complete (Geräte-UAT offen) | 2026-10-30 |
 | 24. Wiedergabe (Welle 3) | v4.0 | 2/2 | Complete (Geräte-UAT offen) | 2026-10-30 |
-| 25. UI-Feinschliff (Welle 4) | v4.0 | 0/0 | Not started | - |
+| 25. UI-Feinschliff (Welle 4) | v4.0 | 0/2 | Planned    |  |
 | 26. Härtung (Welle 5) | v4.0 | 0/0 | Not started | - |
 
 \* Code komplett (Build + Unit-Tests grün); Geräte-UAT ausstehend — kein Gerät verbunden, wird nachgeholt, sobald ein Handy angeschlossen ist.
