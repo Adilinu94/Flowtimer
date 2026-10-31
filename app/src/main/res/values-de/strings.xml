@@ -466,4 +466,14 @@
     <string name="rest_music_mode_random">Zufällig</string>
     <string name="rest_music_mode_needs_song">Wähle zuerst einen festen Song in der Bibliothek</string>
     <string name="rest_music_close">Schließen</string>
+    <string name="rest_music_no_fixed_song">Keiner</string>
+    <string name="rest_music_latency">Latenz-Ausgleich</string>
+    <string name="rest_music_latency_less">10 ms weniger</string>
+    <string name="rest_music_latency_more">10 ms mehr</string>
+    <string name="rest_music_latency_value">%1$d ms</string>
+    <string name="rest_music_latency_hint">Erhöhe den Wert, wenn der Drop hörbar zu spät kommt.</string>
+    <plurals name="rest_music_library_count">
+        <item quantity="one">%1$d Song</item>
+        <item quantity="other">%1$d Songs</item>
+    </plurals>
 </resources>

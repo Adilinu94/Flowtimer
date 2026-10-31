@@ -471,4 +471,14 @@
     <string name="rest_music_mode_random">Random</string>
     <string name="rest_music_mode_needs_song">Pick a fixed song in the library first</string>
     <string name="rest_music_close">Close</string>
+    <string name="rest_music_no_fixed_song">None</string>
+    <string name="rest_music_latency">Latency offset</string>
+    <string name="rest_music_latency_less">10 ms less</string>
+    <string name="rest_music_latency_more">10 ms more</string>
+    <string name="rest_music_latency_value">%1$d ms</string>
+    <string name="rest_music_latency_hint">Raise the value when the drop arrives audibly late.</string>
+    <plurals name="rest_music_library_count">
+        <item quantity="one">%1$d song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
 </resources>
