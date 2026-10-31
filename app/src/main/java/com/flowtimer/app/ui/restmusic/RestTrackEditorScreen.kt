@@ -2,6 +2,7 @@ package com.flowtimer.app.ui.restmusic
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -174,6 +176,7 @@ internal fun RestTrackEditorContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .statusBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = FlowtimerSpacing.lg),
     ) {
@@ -257,7 +260,10 @@ internal fun RestTrackEditorContent(
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(FlowtimerSpacing.sm)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(FlowtimerSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(FlowtimerSpacing.xs),
+        ) {
             TextButton(
                 onClick = { move(-NUDGE_STEP_MS) },
                 enabled = selected in drops,
@@ -288,7 +294,10 @@ internal fun RestTrackEditorContent(
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(FlowtimerSpacing.sm)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(FlowtimerSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(FlowtimerSpacing.xs),
+        ) {
             TextButton(
                 onClick = { addDrop() },
                 modifier = Modifier
