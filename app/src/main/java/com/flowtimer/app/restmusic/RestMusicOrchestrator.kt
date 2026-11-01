@@ -160,12 +160,11 @@ class RestMusicOrchestrator(
     }
 
     /**
-     * Editor-Wiedergabe: setzt [EDITOR_PREROLL_MS] vor dem Drop ein, damit der
-     * Aufbau zu hoeren ist — nur so laesst sich beurteilen, ob der Marker zu
-     * frueh oder zu spaet sitzt. Laeuft dann weiter, springt am Songende an
-     * denselben Einsatz zurueck und blockiert die Rest-Ausrichtung, solange
-     * der Editor offen ist. Slider, Ziehen und Feinschritte rufen
-     * [seekEditorPreview] auf.
+     * Editor-Wiedergabe: setzt direkt am Drop ein — sitzt der Marker richtig,
+     * kommt der Einsatz sofort. Laeuft dann weiter, springt am Songende an
+     * denselben Punkt zurueck und blockiert die Rest-Ausrichtung, solange der
+     * Editor offen ist. Drop-Liste, Seekbar und Wischen in der Wellenform
+     * rufen [seekEditorPreview] auf.
      */
     @Synchronized
     fun startEditorPreview(trackId: Long, dropMs: Long) {
@@ -201,11 +200,11 @@ class RestMusicOrchestrator(
         }
     }
 
-    private fun editorStartMs(): Long = (editorDropMs - EDITOR_PREROLL_MS).coerceAtLeast(0L)
+    private fun editorStartMs(): Long = editorDropMs
 
     private fun heard(positionMs: Long): Long = (positionMs - config.latencyOffsetMs).coerceAtLeast(0L)
 
-    /** Der Drop wurde verschoben; die Wiedergabe setzt mit Vorlauf davor neu ein. */
+    /** Ein anderer Drop wurde gewaehlt oder verschoben; die Wiedergabe setzt dort neu ein. */
     @Synchronized
     fun seekEditorPreview(dropMs: Long) {
         val track = editorTrack ?: return
@@ -215,7 +214,7 @@ class RestMusicOrchestrator(
         if (_editorPlaying.value) player.play()
     }
 
-    /** Kleiner Start/Pause-Knopf: Start setzt immer mit Vorlauf vor dem Drop auf. */
+    /** Kleiner Start/Pause-Knopf: Start setzt immer am Drop auf. */
     @Synchronized
     fun toggleEditorPreview() {
         val track = editorTrack ?: return
@@ -452,9 +451,6 @@ class RestMusicOrchestrator(
 
         /** … und laeuft so weit darueber hinaus. */
         const val PREVIEW_TAIL_MS = 1_500L
-
-        /** Vorlauf im Editor: rund zwei Takte bei 128 BPM. */
-        const val EDITOR_PREROLL_MS = 4_000L
 
         /** Editor-Ticker: 20 Positionsupdates pro Sekunde. */
         const val EDITOR_TICK_MS = 50L

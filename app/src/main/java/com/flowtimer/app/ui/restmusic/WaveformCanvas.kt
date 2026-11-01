@@ -31,8 +31,12 @@ import kotlin.math.floor
  *
  * Die Balken liegen auf einem festen Zeitraster, damit sie beim Mitlaufen
  * nicht flimmern. Gespielte Balken sind gedaempft, der Haupt-Drop ist rot,
- * der Playhead eine helle Linie. Ein horizontales Ziehen meldet die
- * Verschiebung in Millisekunden ueber [onDragBy].
+ * der Playhead eine helle Linie.
+ *
+ * Beim Aendern eines Drops zeigt [fadedDropMs] dessen alte Position
+ * durchscheinend und [editMarkerMs] die neue als kraeftige rote Linie mit
+ * Griff. Mit [dragEnabled] meldet ein horizontales Wischen die
+ * Fingerbewegung in Millisekunden ueber [onDragBy] (positiv nach rechts).
  */
 @Composable
 fun WaveformCanvas(
@@ -47,6 +51,9 @@ fun WaveformCanvas(
     playheadMs: Long,
     onSelect: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    fadedDropMs: Long? = null,
+    editMarkerMs: Long? = null,
+    dragEnabled: Boolean = false,
     onDragStart: () -> Unit = {},
     onDragBy: (Float) -> Unit = {},
     onDragEnd: () -> Unit = {},
@@ -67,7 +74,6 @@ fun WaveformCanvas(
     val currentDrops by rememberUpdatedState(drops)
     val currentWindowStart by rememberUpdatedState(windowStartMs)
     val currentWindowEnd by rememberUpdatedState(windowEndMs)
-    val canDrag = selected != null && selected in drops
     Canvas(
         modifier = modifier
             .clipToBounds()
@@ -85,8 +91,8 @@ fun WaveformCanvas(
                     if (nearest != null && abs(nearest - tappedMs) <= radiusMs) currentOnSelect(nearest)
                 }
             }
-            .pointerInput(canDrag) {
-                if (!canDrag) return@pointerInput
+            .pointerInput(dragEnabled) {
+                if (!dragEnabled) return@pointerInput
                 detectHorizontalDragGestures(
                     onDragStart = { currentOnDragStart() },
                     onDragEnd = { currentOnDragEnd() },
@@ -148,15 +154,32 @@ fun WaveformCanvas(
                 end = Offset(dropX, size.height),
                 strokeWidth = if (highlighted) 3.dp.toPx() else 1.dp.toPx(),
             )
-            if (drop == selected) {
-                // Griff oben am gewaehlten Marker: zeigt, dass er sich ziehen laesst.
-                val grip = 6.dp.toPx()
-                drawRect(
-                    color = color,
-                    topLeft = Offset(dropX - grip, 0f),
-                    size = Size(grip * 2f, grip * 1.5f),
-                )
-            }
+        }
+
+        fadedDropMs?.takeIf { it in windowStartMs..windowEndMs }?.let { faded ->
+            val fadedX = (faded - windowStartMs) / span * size.width
+            drawLine(
+                color = primaryColor.copy(alpha = 0.35f),
+                start = Offset(fadedX, 0f),
+                end = Offset(fadedX, size.height),
+                strokeWidth = 3.dp.toPx(),
+            )
+        }
+        editMarkerMs?.takeIf { it in windowStartMs..windowEndMs }?.let { marker ->
+            val markerX = (marker - windowStartMs) / span * size.width
+            drawLine(
+                color = primaryColor,
+                start = Offset(markerX, 0f),
+                end = Offset(markerX, size.height),
+                strokeWidth = 3.dp.toPx(),
+            )
+            // Griff oben: die neue Position, die beim Wischen unter der Mitte bleibt.
+            val grip = 6.dp.toPx()
+            drawRect(
+                color = primaryColor,
+                topLeft = Offset(markerX - grip, 0f),
+                size = Size(grip * 2f, grip * 1.5f),
+            )
         }
 
         if (playheadMs in windowStartMs..windowEndMs) {

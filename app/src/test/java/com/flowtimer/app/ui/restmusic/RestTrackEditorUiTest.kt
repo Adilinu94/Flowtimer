@@ -8,9 +8,12 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -30,8 +33,8 @@ import org.robolectric.RobolectricTestRunner
 
 /**
  * The editor is the only place the user can correct what the detector
- * suggested. Rendering it for real is the point: a slider that moves by 10 ms,
- * a preview that does not follow the marker, or a save that writes the old
+ * suggested. Rendering it for real is the point: a list that does not jump the
+ * preview, a change that moves the wrong marker, or a save that writes the old
  * list would all pass a compile check.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -41,12 +44,29 @@ class RestTrackEditorUiTest {
     val compose = createComposeRule()
 
     @Test
-    fun aWaveformWithThreeMarkersRenders() {
+    fun theDetectedDropsAreListedInOrder() {
         render(track())
 
         compose.onNodeWithTag("waveform").assertIsDisplayed()
         compose.onNodeWithText("3:05 · 3 drops").assertIsDisplayed()
-        compose.onNodeWithText("1:05.000").assertIsDisplayed()
+        compose.onNodeWithTag("drop_row_0").assertTextContains("0:12.000")
+        compose.onNodeWithTag("drop_row_1").assertTextContains("1:05.000")
+        compose.onNodeWithTag("drop_row_1").assertTextContains("Primary")
+        compose.onNodeWithTag("drop_row_2").assertTextContains("2:00.000")
+        // Ohne "Drop aendern" gibt es keine Seekbar, die den Drop verschiebt.
+        compose.onAllNodesWithTag("drop_slider").assertCountEquals(0)
+        compose.onAllNodesWithTag("nudge_-20").assertCountEquals(0)
+    }
+
+    @Test
+    fun tappingADropJumpsThePlaybackThere() {
+        val seeks = mutableListOf<Long>()
+        render(track = track(), onSeekPreview = { seeks += it })
+
+        compose.onNodeWithTag("drop_row_2").performScrollTo().performClick()
+
+        compose.onNodeWithTag("drop_row_2").assertIsSelected()
+        assertEquals(listOf(120_000L), seeks)
     }
 
     @Test
@@ -59,58 +79,73 @@ class RestTrackEditorUiTest {
     }
 
     @Test
-    fun addingADropSelectsANewMarkerThatCanBecomePrimary() {
-        render(track())
+    fun changingADropMovesItWithTheSeekBarAndKeepsItPrimary() {
+        val seeks = mutableListOf<Long>()
+        var saved: Triple<Long, List<Long>, Long>? = null
+        render(
+            track = track(),
+            onSeekPreview = { seeks += it },
+            onSave = { id, drops, primary -> saved = Triple(id, drops, primary) },
+        )
 
-        compose.onNodeWithTag("add_drop").performScrollTo().performClick()
-        compose.onNodeWithText("1:06.000").assertIsDisplayed()
-        assertTrue(compose.onAllNodesWithText("Primary").fetchSemanticsNodes().isEmpty())
-
-        compose.onNodeWithTag("make_primary").performScrollTo().performClick()
-        compose.onNodeWithText("Primary").assertIsDisplayed()
-    }
-
-    @Test
-    fun theSliderMovesTheSelectedDropAndSeeksThePreview() {
-        var seeked: Long? = null
-        render(track = track(), onSeekPreview = { seeked = it })
+        compose.onNodeWithTag("edit_drop").performScrollTo().performClick()
+        compose.onNodeWithTag("candidate_time").assertTextEquals("1:05.000")
+        compose.onNodeWithTag("save").performScrollTo().assertIsNotEnabled()
 
         compose.onNodeWithTag("drop_slider").performSemanticsAction(SemanticsActions.SetProgress) {
-            it(100_000f)
+            it(65_010f)
         }
+        compose.onNodeWithTag("candidate_time").assertTextEquals("1:05.010")
+        assertEquals(65_010L, seeks.last())
 
-        compose.onNodeWithText("1:40.000").assertIsDisplayed()
-        assertEquals(100_000L, seeked)
-    }
-
-    @Test
-    fun aMarkerStopsOneSecondBeforeItsNeighbourInsteadOfMerging() {
-        var saved: List<Long>? = null
-        render(track = track(), onSave = { _, drops, _ -> saved = drops })
-
-        compose.onNodeWithTag("drop_slider").performSemanticsAction(SemanticsActions.SetProgress) {
-            it(120_000f)
-        }
-        compose.onNodeWithText("1:59.000").assertIsDisplayed()
-        compose.onNodeWithText("3:05 · 3 drops").assertIsDisplayed()
-
+        compose.onNodeWithTag("apply_edit").performScrollTo().performClick()
+        compose.onNodeWithTag("drop_row_1").assertTextContains("1:05.010")
         compose.onNodeWithTag("save").performScrollTo().performClick()
         compose.waitUntil(5_000) { saved != null }
-        assertEquals(listOf(12_000L, 119_000L, 120_000L), saved)
+
+        // Der Haupt-Drop wandert mit seinem Marker, die Liste ist sortiert.
+        assertEquals(Triple(7L, listOf(12_000L, 65_010L, 120_000L), 65_010L), saved)
     }
 
     @Test
-    fun theFineStepsMoveTheDropAndRestartThePreview() {
-        val seeks = mutableListOf<Long>()
-        render(track = track(), onSeekPreview = { seeks += it })
+    fun aChangedDropStopsOneSecondBeforeItsNeighbour() {
+        render(track())
 
-        compose.onNodeWithTag("nudge_-20").performScrollTo().performClick()
-        compose.onNodeWithText("1:04.980").assertIsDisplayed()
+        compose.onNodeWithTag("edit_drop").performScrollTo().performClick()
+        compose.onNodeWithTag("drop_slider").performSemanticsAction(SemanticsActions.SetProgress) {
+            it(150_000f)
+        }
 
-        compose.onNodeWithTag("nudge_100").performScrollTo().performClick()
-        compose.onNodeWithText("1:05.080").assertIsDisplayed()
+        compose.onNodeWithTag("candidate_time").assertTextEquals("1:59.000")
+    }
 
-        assertEquals(listOf(64_980L, 65_080L), seeks)
+    @Test
+    fun cancellingAChangeKeepsTheOldDrop() {
+        render(track())
+
+        compose.onNodeWithTag("edit_drop").performScrollTo().performClick()
+        compose.onNodeWithTag("drop_slider").performSemanticsAction(SemanticsActions.SetProgress) {
+            it(70_000f)
+        }
+        compose.onNodeWithTag("cancel_edit").performScrollTo().performClick()
+
+        compose.onNodeWithTag("drop_row_1").assertTextContains("1:05.000")
+        compose.onNodeWithTag("save").performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun addingADropStartsAtThePlaybackPositionAndCanBecomePrimary() {
+        render(track = track(), playbackPositionMs = 90_000)
+
+        compose.onNodeWithTag("add_drop").performScrollTo().performClick()
+        compose.onNodeWithTag("candidate_time").assertTextEquals("1:30.000")
+        compose.onNodeWithTag("apply_edit").performScrollTo().performClick()
+
+        compose.onNodeWithText("3:05 · 4 drops").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("drop_row_2").assertTextContains("1:30.000").assertIsSelected()
+
+        compose.onNodeWithTag("make_primary").performScrollTo().performClick()
+        compose.onNodeWithTag("drop_row_2").assertTextContains("Primary")
     }
 
     @Test
@@ -133,14 +168,12 @@ class RestTrackEditorUiTest {
             onSave = { id, drops, primary -> saved = Triple(id, drops, primary) },
         )
 
-        compose.onNodeWithTag("drop_slider").performSemanticsAction(SemanticsActions.SetProgress) {
-            it(65_010f)
-        }
+        compose.onNodeWithTag("remove_drop").performScrollTo().performClick()
         compose.onNodeWithTag("save").performScrollTo().performClick()
         compose.waitUntil(5_000) { saved != null }
 
-        // Der Haupt-Drop wandert mit seinem Marker, die Liste ist sortiert.
-        assertEquals(Triple(7L, listOf(12_000L, 65_010L, 120_000L), 65_010L), saved)
+        // Der Haupt-Drop faellt weg, der erste verbleibende uebernimmt.
+        assertEquals(Triple(7L, listOf(12_000L, 120_000L), 12_000L), saved)
         assertTrue(closed)
     }
 
@@ -205,6 +238,7 @@ class RestTrackEditorUiTest {
         onSave: (Long, List<Long>, Long) -> Unit = { _, _, _ -> },
         onSeekPreview: (Long) -> Unit = {},
         onTogglePreview: () -> Unit = {},
+        playbackPositionMs: Long = 0L,
     ) {
         compose.setContent {
             FlowtimerTheme(isDark = true) {
@@ -216,6 +250,7 @@ class RestTrackEditorUiTest {
                         saveDrops = { id, drops, primary -> onSave(id, drops, primary) },
                         onSeekPreview = onSeekPreview,
                         onTogglePreview = onTogglePreview,
+                        playbackPositionMs = playbackPositionMs,
                     )
                 }
             }

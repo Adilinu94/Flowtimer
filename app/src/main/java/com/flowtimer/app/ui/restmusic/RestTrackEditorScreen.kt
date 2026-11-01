@@ -1,6 +1,7 @@
 package com.flowtimer.app.ui.restmusic
 
 import android.os.SystemClock
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -34,12 +36,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -64,11 +67,11 @@ import kotlin.math.roundToLong
 /** Mindestabstand zweier Marker zueinander (Plan: 1 s). */
 private const val MIN_DROP_SPACING_MS = 1_000L
 
-/** Sichtbares Zeitfenster der mitscrollenden Wellenform. */
+/** Sichtbares Zeitfenster der mitscrollenden Wellenform in der Drop-Liste. */
 private const val WAVEFORM_WINDOW_MS = 8_000L
 
-/** Feinschritte fuer den gewaehlten Drop: ein Frame der Analyse und ein grober Schritt. */
-private val NUDGE_STEPS_MS = longArrayOf(-100L, -20L, 20L, 100L)
+/** Engeres Fenster beim Aendern: rund 4 ms pro Pixel fuer das Feinsetzen per Wischen. */
+private const val EDIT_WINDOW_MS = 4_000L
 
 /** "1:05.320" — der Drop braucht Millisekunden, nicht nur Sekunden. */
 internal fun formatDropTime(ms: Long): String {
@@ -79,11 +82,12 @@ internal fun formatDropTime(ms: Long): String {
 /**
  * Editor fuer die Drops eines Songs (Phase 23, RM-EDIT-01/02).
  *
- * Die Wiedergabe setzt vier Sekunden vor dem gewaehlten Drop ein, damit der
- * Aufbau zu hoeren ist, laeuft weiter und springt am Songende dorthin zurueck.
- * Die Wellenform zeigt ein Acht-Sekunden-Fenster um die Abspielposition mit
- * dem Bass in Blau. Verschoben wird der Drop grob ueber den Slider, genau durch
- * Ziehen in der Wellenform und in Feinschritten von 20 und 100 ms.
+ * Oben die Wellenform, darunter die erkannten Drops als Liste. Ein Tipp auf
+ * einen Drop springt mit der Wiedergabe direkt dorthin. "Drop aendern"
+ * wechselt in den Aendern-Modus: die alte Linie wird blass, die neue Position
+ * setzt der Nutzer grob mit der Seekbar und genau durch Wischen der
+ * Wellenform, die dabei unter der neuen Linie mitlaeuft. "Uebernehmen"
+ * schreibt sie in die Liste, gespeichert wird erst mit "Speichern".
  */
 @Composable
 fun RestTrackEditorScreen(trackId: Long, onBack: () -> Unit) {
@@ -130,12 +134,17 @@ internal fun RestTrackEditorContent(
     var selected by remember(trackId) { mutableStateOf(0L) }
     var savedDrops by remember(trackId) { mutableStateOf<List<Long>>(emptyList()) }
     var savedPrimary by remember(trackId) { mutableStateOf(0L) }
-    var dragging by remember(trackId) { mutableStateOf(false) }
+    var previewStarted by remember(trackId) { mutableStateOf(false) }
     var lastSeekAt by remember(trackId) { mutableLongStateOf(0L) }
-    // Waehrend des Ziehens in der Wellenform steht das Fenster still, damit der
-    // Marker unter dem Finger bleibt; die Position sammelt Bruchteile von ms.
-    var frozenWindowStart by remember(trackId) { mutableStateOf<Long?>(null) }
-    var dragPositionMs by remember(trackId) { mutableStateOf(0f) }
+
+    // Aendern-Modus: editOriginal ist die alte Position (null bei einem neuen
+    // Drop), candidate die neue. editRange haelt den Abstand zu den Nachbarn.
+    var editing by remember(trackId) { mutableStateOf(false) }
+    var editOriginal by remember(trackId) { mutableStateOf<Long?>(null) }
+    var candidate by remember(trackId) { mutableLongStateOf(0L) }
+    var editRange by remember(trackId) { mutableStateOf(0L..0L) }
+    // Wischen liefert Bruchteile von Millisekunden; sie werden hier gesammelt.
+    var swipePositionMs by remember(trackId) { mutableStateOf(0f) }
 
     // Verlaesst der Nutzer den Editor, darf das Vorhoeren nicht weiterlaufen.
     DisposableEffect(trackId) {
@@ -156,7 +165,10 @@ internal fun RestTrackEditorContent(
             primary = primaryMarker
             savedPrimary = primaryMarker
             selected = primaryMarker
-            if (markers.isNotEmpty()) onStartPreview(trackId, primaryMarker)
+            if (markers.isNotEmpty()) {
+                previewStarted = true
+                onStartPreview(trackId, primaryMarker)
+            }
         }
         loading = false
     }
@@ -171,40 +183,52 @@ internal fun RestTrackEditorContent(
         entity?.envelope?.let(EnvelopeCodec::decode) ?: BandEnvelope.EMPTY
     }
 
-    fun moveTo(newTimeMs: Long) {
-        val index = drops.indexOf(selected)
-        if (index < 0 || durationMs <= 0L) return
-        // Ein Marker bleibt zwischen seinen Nachbarn. Frueher verschmolz ein
-        // Marker, der genau auf einem anderen landete, per distinct() mit ihm.
-        val lower = drops.getOrNull(index - 1)?.plus(MIN_DROP_SPACING_MS) ?: 0L
-        val upper = drops.getOrNull(index + 1)?.minus(MIN_DROP_SPACING_MS) ?: durationMs
+    fun playFrom(ms: Long) {
+        if (previewStarted) {
+            onSeekPreview(ms)
+        } else {
+            previewStarted = true
+            onStartPreview(trackId, ms)
+        }
+    }
+
+    fun startEdit(original: Long?, start: Long) {
+        if (durationMs <= 0L) return
+        // Ein Marker bleibt zwischen seinen Nachbarn und haelt eine Sekunde
+        // Abstand — er kann keinen anderen Drop ueberholen oder verschlucken.
+        val others = if (original != null) drops - original else drops
+        val lower = others.filter { it <= start }.maxOrNull()?.plus(MIN_DROP_SPACING_MS) ?: 0L
+        val upper = others.filter { it > start }.minOrNull()?.minus(MIN_DROP_SPACING_MS) ?: durationMs
         if (upper < lower) return
-        val moved = newTimeMs.coerceIn(lower, upper).coerceIn(0L, durationMs)
-        if (moved == selected) return
-        val wasPrimary = primary == selected
-        drops = drops.toMutableList().also { it[index] = moved }
+        editRange = lower..upper.coerceAtMost(durationMs)
+        editOriginal = original
+        candidate = start.coerceIn(editRange)
+        editing = true
+        playFrom(candidate)
+    }
+
+    fun moveCandidate(newTimeMs: Long) {
+        candidate = newTimeMs.coerceIn(editRange)
+    }
+
+    fun applyEdit() {
+        val original = editOriginal
+        val moved = candidate
+        drops = ((if (original != null) drops - original else drops) + moved).sorted()
         // Wandert der Haupt-Drop, wandert er mit — sonst zeigte das Feld nach
         // dem Speichern auf einen Zeitpunkt, den es nicht mehr gibt.
-        if (wasPrimary) primary = moved
+        if (original != null && primary == original) primary = moved
+        if (primary !in drops) primary = moved
         selected = moved
+        editing = false
+        editOriginal = null
+        playFrom(moved)
     }
 
-    fun nudge(deltaMs: Long) {
-        if (selected !in drops) return
-        moveTo(selected + deltaMs)
-        onSeekPreview(selected)
-    }
-
-    fun addDrop() {
-        if (durationMs <= 0L) return
-        val base = if (selected in drops) selected else drops.firstOrNull() ?: 0L
-        val candidate = listOf(base + MIN_DROP_SPACING_MS, base - MIN_DROP_SPACING_MS)
-            .firstOrNull { time ->
-                time in 0L..durationMs && drops.none { abs(it - time) < MIN_DROP_SPACING_MS }
-            } ?: return
-        drops = (drops + candidate).sorted()
-        if (primary !in drops) primary = candidate
-        selected = candidate
+    fun cancelEdit() {
+        editing = false
+        editOriginal = null
+        if (selected in drops) playFrom(selected)
     }
 
     fun removeDrop() {
@@ -213,10 +237,11 @@ internal fun RestTrackEditorContent(
         drops = remaining
         if (primary == selected) primary = remaining.firstOrNull() ?: 0L
         selected = remaining.minByOrNull { abs(it - selected) } ?: 0L
+        if (selected in drops) playFrom(selected)
     }
 
     fun save() {
-        if (!changed) return
+        if (!changed || editing) return
         val markers = drops
         val primaryMarker = primary
         scope.launch {
@@ -227,13 +252,17 @@ internal fun RestTrackEditorContent(
         }
     }
 
-    // Das Acht-Sekunden-Fenster folgt dem Playhead. Waehrend der Slider
-    // gezogen wird, folgt es dem Slider, damit der Daumen nicht davonlaeuft.
-    val maxWindowStart = (durationMs - WAVEFORM_WINDOW_MS).coerceAtLeast(0L)
-    val followMs = if (isPlaying && !dragging) playbackPositionMs else selected
-    val windowStart = frozenWindowStart
-        ?: (followMs - WAVEFORM_WINDOW_MS / 2).coerceIn(0L, maxWindowStart)
-    val windowEnd = (windowStart + WAVEFORM_WINDOW_MS).coerceAtMost(durationMs)
+    // Liste: das Acht-Sekunden-Fenster folgt dem Playhead. Aendern: ein engeres
+    // Fenster steht um die neue Linie, die Wellenform laeuft beim Wischen darunter.
+    val windowMs = if (editing) EDIT_WINDOW_MS else WAVEFORM_WINDOW_MS
+    val maxWindowStart = (durationMs - windowMs).coerceAtLeast(0L)
+    val centerMs = when {
+        editing -> candidate
+        isPlaying -> playbackPositionMs
+        else -> selected
+    }
+    val windowStart = (centerMs - windowMs / 2).coerceIn(0L, maxWindowStart)
+    val windowEnd = (windowStart + windowMs).coerceAtMost(durationMs)
 
     Column(
         modifier = Modifier
@@ -298,30 +327,28 @@ internal fun RestTrackEditorContent(
                 durationMs = durationMs,
                 windowStartMs = windowStart,
                 windowEndMs = windowEnd,
-                drops = drops,
-                selected = selected,
-                primary = primary,
+                drops = if (editing) drops.filter { it != editOriginal } else drops,
+                selected = if (editing) null else selected,
+                primary = if (editing) null else primary,
                 playheadMs = playbackPositionMs,
-                onSelect = {
-                    selected = it
-                    onSeekPreview(it)
+                onSelect = { tapped ->
+                    if (!editing) {
+                        selected = tapped
+                        playFrom(tapped)
+                    }
                 },
-                onDragStart = {
-                    dragging = true
-                    frozenWindowStart = windowStart
-                    dragPositionMs = selected.toFloat()
-                },
+                fadedDropMs = if (editing) editOriginal else null,
+                editMarkerMs = if (editing) candidate else null,
+                dragEnabled = editing,
+                onDragStart = { swipePositionMs = candidate.toFloat() },
+                // Wischen nach rechts schiebt die Wellenform nach rechts: die
+                // Linie in der Mitte landet frueher im Song.
                 onDragBy = { deltaMs ->
-                    val frozen = frozenWindowStart ?: windowStart
-                    dragPositionMs = (dragPositionMs + deltaMs)
-                        .coerceIn(frozen.toFloat(), (frozen + WAVEFORM_WINDOW_MS).toFloat())
-                    moveTo(dragPositionMs.roundToLong())
+                    swipePositionMs = (swipePositionMs - deltaMs)
+                        .coerceIn(editRange.first.toFloat(), editRange.last.toFloat())
+                    moveCandidate(swipePositionMs.roundToLong())
                 },
-                onDragEnd = {
-                    dragging = false
-                    frozenWindowStart = null
-                    onSeekPreview(selected)
-                },
+                onDragEnd = { playFrom(candidate) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(160.dp)
@@ -332,36 +359,8 @@ internal fun RestTrackEditorContent(
                     .testTag("waveform"),
             )
         }
-        if (drops.isNotEmpty()) {
-            Text(
-                text = stringResource(R.string.rest_music_drag_hint),
-                style = FlowtimerTypography.bodySm,
-                color = FlowtimerColors.TextSecondary,
-                modifier = Modifier.padding(top = FlowtimerSpacing.xs),
-            )
-        }
-        Spacer(modifier = Modifier.height(FlowtimerSpacing.md))
 
-        if (drops.isEmpty()) {
-            Text(
-                text = stringResource(R.string.rest_music_no_drops),
-                style = FlowtimerTypography.body,
-                color = FlowtimerColors.TextSecondary,
-            )
-        } else {
-            Text(
-                text = formatDropTime(selected),
-                style = FlowtimerTypography.body,
-                color = FlowtimerColors.TextPrimary,
-            )
-            if (selected == primary) {
-                Text(
-                    text = stringResource(R.string.rest_music_primary),
-                    style = FlowtimerTypography.bodySm,
-                    color = FlowtimerColors.InterruptRed,
-                )
-            }
-
+        if (drops.isNotEmpty() || editing) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth(),
@@ -380,106 +379,176 @@ internal fun RestTrackEditorContent(
                         tint = FlowtimerColors.TextPrimary,
                     )
                 }
-                Column(modifier = Modifier.weight(1f)) {
-                    Slider(
-                        value = selected.toFloat(),
-                        onValueChange = { value ->
-                            dragging = true
-                            moveTo(value.roundToLong())
-                            val now = SystemClock.elapsedRealtime()
-                            if (now - lastSeekAt >= 100L) {
-                                lastSeekAt = now
-                                onSeekPreview(selected)
-                            }
-                        },
-                        onValueChangeFinished = {
-                            dragging = false
-                            lastSeekAt = 0L
-                            onSeekPreview(selected)
-                        },
-                        valueRange = 0f..durationMs.coerceAtLeast(1L).toFloat(),
-                        colors = SliderDefaults.colors(
-                            thumbColor = FlowtimerColors.TextPrimary,
-                            activeTrackColor = FlowtimerColors.TextPrimary,
-                            inactiveTrackColor = FlowtimerColors.TextSecondary.copy(alpha = 0.3f),
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("drop_slider"),
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.rest_music_drop_position) + " " +
-                                fmtClock((selected / 1000).toInt()),
-                            style = FlowtimerTypography.bodySm,
-                            color = FlowtimerColors.TextSecondary,
-                        )
-                        Text(
-                            text = fmtClock((durationMs / 1000).toInt()),
-                            style = FlowtimerTypography.bodySm,
-                            color = FlowtimerColors.TextSecondary,
-                        )
-                    }
-                }
+                Text(
+                    text = formatDropTime(playbackPositionMs),
+                    style = FlowtimerTypography.bodySm,
+                    color = FlowtimerColors.TextSecondary,
+                )
             }
         }
 
-        if (drops.isNotEmpty()) {
+        if (editing) {
+            Text(
+                text = stringResource(R.string.rest_music_new_drop),
+                style = FlowtimerTypography.bodySm,
+                color = FlowtimerColors.TextSecondary,
+                modifier = Modifier.padding(top = FlowtimerSpacing.sm),
+            )
+            Text(
+                text = formatDropTime(candidate),
+                style = FlowtimerTypography.heading,
+                color = FlowtimerColors.TextPrimary,
+                modifier = Modifier.testTag("candidate_time"),
+            )
+            Slider(
+                value = candidate.toFloat(),
+                onValueChange = { value ->
+                    moveCandidate(value.roundToLong())
+                    val now = SystemClock.elapsedRealtime()
+                    if (now - lastSeekAt >= 100L) {
+                        lastSeekAt = now
+                        playFrom(candidate)
+                    }
+                },
+                onValueChangeFinished = {
+                    lastSeekAt = 0L
+                    playFrom(candidate)
+                },
+                valueRange = 0f..durationMs.coerceAtLeast(1L).toFloat(),
+                colors = SliderDefaults.colors(
+                    thumbColor = FlowtimerColors.TextPrimary,
+                    activeTrackColor = FlowtimerColors.TextPrimary,
+                    inactiveTrackColor = FlowtimerColors.TextSecondary.copy(alpha = 0.3f),
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("drop_slider"),
+            )
             Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                NUDGE_STEPS_MS.forEach { step ->
-                    val label = stringResource(
-                        if (step < 0) R.string.rest_music_nudge_earlier else R.string.rest_music_nudge_later,
-                        abs(step),
-                    )
-                    TextButton(
-                        onClick = { nudge(step) },
-                        enabled = selected in drops,
-                        modifier = Modifier
-                            .heightIn(min = FlowtimerSize.touchTarget)
-                            .semantics { contentDescription = label }
-                            .testTag("nudge_$step"),
-                    ) {
-                        Text(if (step < 0) "−${abs(step)} ms" else "+$step ms")
-                    }
+                Text(
+                    text = fmtClock(0),
+                    style = FlowtimerTypography.bodySm,
+                    color = FlowtimerColors.TextSecondary,
+                )
+                Text(
+                    text = fmtClock((durationMs / 1000).toInt()),
+                    style = FlowtimerTypography.bodySm,
+                    color = FlowtimerColors.TextSecondary,
+                )
+            }
+            Text(
+                text = stringResource(R.string.rest_music_edit_hint),
+                style = FlowtimerTypography.bodySm,
+                color = FlowtimerColors.TextSecondary,
+                modifier = Modifier.padding(top = FlowtimerSpacing.sm),
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(FlowtimerSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = FlowtimerSpacing.md),
+            ) {
+                TextButton(
+                    onClick = { cancelEdit() },
+                    modifier = Modifier
+                        .heightIn(min = FlowtimerSize.touchTarget)
+                        .testTag("cancel_edit"),
+                ) {
+                    Text(stringResource(R.string.rest_music_cancel))
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                Button(
+                    onClick = { applyEdit() },
+                    shape = FlowtimerRadius.pill,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = FlowtimerColors.TextDisplay,
+                        contentColor = if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary,
+                    ),
+                    modifier = Modifier
+                        .heightIn(min = FlowtimerSize.touchTarget)
+                        .testTag("apply_edit"),
+                ) {
+                    Text(stringResource(R.string.rest_music_apply))
                 }
             }
-        }
+        } else {
+            Spacer(modifier = Modifier.height(FlowtimerSpacing.sm))
+            if (drops.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.rest_music_no_drops),
+                    style = FlowtimerTypography.body,
+                    color = FlowtimerColors.TextSecondary,
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.rest_music_list_hint),
+                    style = FlowtimerTypography.bodySm,
+                    color = FlowtimerColors.TextSecondary,
+                    modifier = Modifier.padding(bottom = FlowtimerSpacing.xs),
+                )
+                drops.forEachIndexed { index, drop ->
+                    DropRow(
+                        number = index + 1,
+                        timeMs = drop,
+                        isSelected = drop == selected,
+                        isPrimary = drop == primary,
+                        onClick = {
+                            selected = drop
+                            playFrom(drop)
+                        },
+                        modifier = Modifier.testTag("drop_row_$index"),
+                    )
+                }
+            }
 
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(FlowtimerSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(FlowtimerSpacing.xs),
-        ) {
-            TextButton(
-                onClick = { addDrop() },
-                modifier = Modifier
-                    .heightIn(min = FlowtimerSize.touchTarget)
-                    .testTag("add_drop"),
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(FlowtimerSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(FlowtimerSpacing.xs),
+                modifier = Modifier.padding(top = FlowtimerSpacing.sm),
             ) {
-                Text(stringResource(R.string.rest_music_add_drop))
-            }
-            TextButton(
-                onClick = { removeDrop() },
-                enabled = selected in drops,
-                modifier = Modifier
-                    .heightIn(min = FlowtimerSize.touchTarget)
-                    .testTag("remove_drop"),
-            ) {
-                Text(stringResource(R.string.rest_music_remove_drop))
-            }
-            TextButton(
-                onClick = { primary = selected },
-                enabled = selected in drops && selected != primary,
-                modifier = Modifier
-                    .heightIn(min = FlowtimerSize.touchTarget)
-                    .testTag("make_primary"),
-            ) {
-                Text(stringResource(R.string.rest_music_make_primary))
+                TextButton(
+                    onClick = { startEdit(selected, selected) },
+                    enabled = selected in drops,
+                    modifier = Modifier
+                        .heightIn(min = FlowtimerSize.touchTarget)
+                        .testTag("edit_drop"),
+                ) {
+                    Text(stringResource(R.string.rest_music_edit_drop))
+                }
+                TextButton(
+                    onClick = { removeDrop() },
+                    enabled = selected in drops,
+                    modifier = Modifier
+                        .heightIn(min = FlowtimerSize.touchTarget)
+                        .testTag("remove_drop"),
+                ) {
+                    Text(stringResource(R.string.rest_music_remove_drop))
+                }
+                TextButton(
+                    onClick = { primary = selected },
+                    enabled = selected in drops && selected != primary,
+                    modifier = Modifier
+                        .heightIn(min = FlowtimerSize.touchTarget)
+                        .testTag("make_primary"),
+                ) {
+                    Text(stringResource(R.string.rest_music_make_primary))
+                }
+                TextButton(
+                    // Ein neuer Drop startet dort, wo gerade gespielt wird.
+                    onClick = {
+                        val start = if (previewStarted) playbackPositionMs else selected
+                        startEdit(null, start)
+                    },
+                    modifier = Modifier
+                        .heightIn(min = FlowtimerSize.touchTarget)
+                        .testTag("add_drop"),
+                ) {
+                    Text(stringResource(R.string.rest_music_add_drop))
+                }
             }
         }
 
@@ -488,7 +557,7 @@ internal fun RestTrackEditorContent(
         Spacer(modifier = Modifier.height(FlowtimerSpacing.lg))
         Button(
             onClick = { save() },
-            enabled = changed,
+            enabled = changed && !editing,
             shape = FlowtimerRadius.pill,
             colors = ButtonDefaults.buttonColors(
                 containerColor = FlowtimerColors.TextDisplay,
@@ -505,5 +574,47 @@ internal fun RestTrackEditorContent(
             )
         }
         Spacer(modifier = Modifier.height(FlowtimerSpacing.md))
+    }
+}
+
+/** Eine Zeile der Drop-Liste: Nummer, Haupt-Drop-Kennung und Zeit. */
+@Composable
+private fun DropRow(
+    number: Int,
+    timeMs: Long,
+    isSelected: Boolean,
+    isPrimary: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = FlowtimerSize.touchTarget)
+            .clip(FlowtimerRadius.compact)
+            .background(if (isSelected) FlowtimerColors.Surface else Color.Transparent)
+            .selectable(selected = isSelected, onClick = onClick)
+            .padding(horizontal = FlowtimerSpacing.md),
+    ) {
+        Text(
+            text = stringResource(R.string.rest_music_drop_label, number),
+            style = FlowtimerTypography.body,
+            color = FlowtimerColors.TextPrimary,
+            modifier = Modifier.weight(1f),
+        )
+        if (isPrimary) {
+            Text(
+                text = stringResource(R.string.rest_music_primary),
+                style = FlowtimerTypography.bodySm,
+                color = FlowtimerColors.InterruptRed,
+                modifier = Modifier.padding(end = FlowtimerSpacing.sm),
+            )
+        }
+        Text(
+            text = formatDropTime(timeMs),
+            style = FlowtimerTypography.body,
+            color = FlowtimerColors.TextPrimary,
+        )
     }
 }

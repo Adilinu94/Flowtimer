@@ -388,35 +388,22 @@ class RestMusicOrchestratorTest {
     }
 
     @Test
-    fun editorPreviewStartsWithPreRollBeforeTheDropAndBlocksTimerTicks() = runTest {
+    fun editorPreviewStartsDirectlyAtTheDropAndBlocksTimerTicks() = runTest {
         val f = fixture(seekLatencyMs = 0)
         try {
             f.orchestrator.startEditorPreview(1, 45_000)
 
-            // Four seconds of build-up before the marker.
             assertTrue(f.player.isPlaying)
             assertTrue(f.orchestrator.editorPlaying.value)
-            assertEquals(41_000L, f.orchestrator.editorPosition.value)
-            assertEquals(41_000L, f.player.seeks.last())
+            assertEquals(45_000L, f.orchestrator.editorPosition.value)
+            assertEquals(45_000L, f.player.seeks.last())
 
             f.orchestrator.onTimerState(rest(f.clock.nowMs + 30_000))
-            assertEquals(41_000L, f.orchestrator.editorPosition.value)
+            assertEquals(45_000L, f.orchestrator.editorPosition.value)
 
             f.orchestrator.stopEditorPreview()
             assertFalse(f.player.isPlaying)
             assertFalse(f.orchestrator.editorPlaying.value)
-        } finally {
-            f.orchestrator.stopEditorPreview()
-        }
-    }
-
-    @Test
-    fun editorPreviewPreRollIsClampedAtTheSongStart() = runTest {
-        val f = fixture(seekLatencyMs = 0)
-        try {
-            f.orchestrator.startEditorPreview(1, 2_500)
-
-            assertEquals(0L, f.player.seeks.last())
         } finally {
             f.orchestrator.stopEditorPreview()
         }
@@ -428,15 +415,15 @@ class RestMusicOrchestratorTest {
         try {
             f.orchestrator.startEditorPreview(1, 45_000)
 
-            assertEquals(41_000L, f.player.seeks.last())
-            assertEquals(40_880L, f.orchestrator.editorPosition.value)
+            assertEquals(45_000L, f.player.seeks.last())
+            assertEquals(44_880L, f.orchestrator.editorPosition.value)
         } finally {
             f.orchestrator.stopEditorPreview()
         }
     }
 
     @Test
-    fun editorPreviewSeekRestartsWithPreRollAndKeepsPlaying() = runTest {
+    fun editorPreviewSeekJumpsToTheNewDropAndKeepsPlaying() = runTest {
         val f = fixture(seekLatencyMs = 0)
         try {
             f.orchestrator.startEditorPreview(1, 45_000)
@@ -444,15 +431,15 @@ class RestMusicOrchestratorTest {
             f.orchestrator.seekEditorPreview(60_000)
 
             assertTrue(f.player.isPlaying)
-            assertEquals(56_000L, f.orchestrator.editorPosition.value)
-            assertEquals(56_000L, f.player.seeks.last())
+            assertEquals(60_000L, f.orchestrator.editorPosition.value)
+            assertEquals(60_000L, f.player.seeks.last())
         } finally {
             f.orchestrator.stopEditorPreview()
         }
     }
 
     @Test
-    fun editorPreviewTogglePausesAndRestartsBeforeTheDrop() = runTest {
+    fun editorPreviewTogglePausesAndRestartsAtTheDrop() = runTest {
         val f = fixture(seekLatencyMs = 0)
         try {
             f.orchestrator.startEditorPreview(1, 45_000)
@@ -464,7 +451,7 @@ class RestMusicOrchestratorTest {
             f.orchestrator.toggleEditorPreview()
             assertTrue(f.player.isPlaying)
             assertTrue(f.orchestrator.editorPlaying.value)
-            assertEquals(41_000L, f.player.seeks.last())
+            assertEquals(45_000L, f.player.seeks.last())
         } finally {
             f.orchestrator.stopEditorPreview()
         }
@@ -476,11 +463,11 @@ class RestMusicOrchestratorTest {
         try {
             f.orchestrator.startEditorPreview(1, 45_000)
 
-            // 139 s nach dem abgeschlossenen Seek auf 41 s steht der Player am Songende.
-            f.clock.nowMs = 1_139_120
+            // 135 s nach dem abgeschlossenen Seek auf 45 s steht der Player am Songende.
+            f.clock.nowMs = 1_135_120
             advanceTimeBy(120)
 
-            assertEquals(2, f.player.seeks.count { it == 41_000L })
+            assertEquals(2, f.player.seeks.count { it == 45_000L })
         } finally {
             f.orchestrator.stopEditorPreview()
         }
