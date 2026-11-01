@@ -266,8 +266,8 @@ private fun TrackRow(
                                 if (track.analysisVersion == RestTrackEntity.ANALYSIS_UNANALYSED) {
                                     R.string.rest_music_analyse
                                 } else {
-                                    // Version 1 hatte die Vollspalten-Wellenform;
-                                    // der neue Builder braucht einen neuen Lauf.
+                                    // Aeltere Analyse-Staende brauchen einen neuen
+                                    // Lauf; die App startet ihn auch selbst.
                                     R.string.rest_music_reanalyse
                                 },
                             ),

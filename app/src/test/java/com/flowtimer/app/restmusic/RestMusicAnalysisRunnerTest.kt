@@ -7,7 +7,9 @@ import com.flowtimer.app.data.db.FlowtimerDatabase
 import com.flowtimer.app.data.db.RestTrackDao
 import com.flowtimer.app.entity.RestTrackEntity
 import com.flowtimer.audio.AnalysisLimits
+import com.flowtimer.audio.BandEnvelope
 import com.flowtimer.audio.DropCandidate
+import com.flowtimer.audio.FrameEnergy
 import com.flowtimer.audio.TrackAnalysis
 import com.flowtimer.audio.Waveform
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -80,6 +82,38 @@ class RestMusicAnalysisRunnerTest {
         assertEquals(0.8, row.gain, 1e-9)
         assertEquals(listOf<AnalysisState?>(AnalysisState.Running(0.5f)), seenDuringRun)
         assertTrue(runner.states.value.isEmpty())
+        assertArrayEquals(byteArrayOf(10, 4, 20, 8), row.envelope)
+    }
+
+    @Test
+    fun `an upgrade from an older analysis keeps the markers and adds the envelope`() = runTest {
+        val id = insert(dropsMsCsv = "30000,61250", primaryDropMs = 61_250, analysisVersion = 2)
+        val runner = runner(FakeAnalyzer { analysis() })
+
+        runner.enqueue(id)
+        runner.states.first { it[id] == null }
+
+        val row = dao.byId(id)!!
+        assertEquals(RestTrackEntity.ANALYSIS_CURRENT, row.analysisVersion)
+        assertEquals("30000,61250", row.dropsMsCsv)
+        assertEquals(61_250L, row.primaryDropMs)
+        assertArrayEquals(byteArrayOf(10, 4, 20, 8), row.envelope)
+    }
+
+    @Test
+    fun `outdated rows are queued, unanalysed failed and current rows are not`() = runTest {
+        val outdated = insert(fileName = "old.mp3", dropsMsCsv = "30000", primaryDropMs = 30_000, analysisVersion = 2)
+        insert(fileName = "new.mp3", analysisVersion = RestTrackEntity.ANALYSIS_UNANALYSED)
+        insert(fileName = "failed.mp3", analysisVersion = RestTrackEntity.ANALYSIS_FAILED)
+        insert(fileName = "current.mp3", analysisVersion = RestTrackEntity.ANALYSIS_CURRENT)
+        val analyzer = FakeAnalyzer { analysis() }
+        val runner = runner(analyzer)
+
+        runner.enqueueOutdated()
+        runner.states.first { it[outdated] == null }
+
+        assertEquals(listOf("old.mp3"), analyzer.calls)
+        assertEquals(RestTrackEntity.ANALYSIS_CURRENT, dao.byId(outdated)!!.analysisVersion)
     }
 
     @Test
@@ -164,14 +198,18 @@ class RestMusicAnalysisRunnerTest {
     private suspend fun insert(
         fileName: String = "song.mp3",
         durationMs: Long = 60_000,
+        dropsMsCsv: String = "",
+        primaryDropMs: Long = 0,
+        analysisVersion: Int = RestTrackEntity.ANALYSIS_UNANALYSED,
     ): Long = dao.insert(
         RestTrackEntity(
             title = "Song",
             fileName = fileName,
             durationMs = durationMs,
             waveform = ByteArray(0),
-            dropsMsCsv = "",
-            primaryDropMs = 0,
+            dropsMsCsv = dropsMsCsv,
+            primaryDropMs = primaryDropMs,
+            analysisVersion = analysisVersion,
             createdAt = 1,
         ),
     )
@@ -181,6 +219,11 @@ class RestMusicAnalysisRunnerTest {
         waveform = Waveform(List(Waveform.COLUMN_COUNT) { 1_000 }),
         drops = listOf(DropCandidate(16_000, 7.5)),
         gain = 0.8,
+        envelope = BandEnvelope(
+            frameMs = FrameEnergy.FRAME_MS,
+            total = byteArrayOf(10, 20),
+            bass = byteArrayOf(4, 8),
+        ),
     )
 
     private class FakeAnalyzer(

@@ -1,17 +1,18 @@
 package com.flowtimer.app.entity
 
+import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
 
 /**
- * Ein Song der Rest-Musik-Bibliothek (Bauplan §6, Schema v10).
+ * Ein Song der Rest-Musik-Bibliothek (Bauplan §6, Schema v10, [envelope] seit v11).
  *
  * [analysisVersion] ist die ehrliche Auskunft darueber, ob eine Analyse
  * existiert: 0 = importiert, aber noch nicht analysiert, [ANALYSIS_FAILED] = der
  * letzte Lauf wurde abgelehnt oder ist gescheitert (sichtbar und wiederholbar),
- * 2 = aktuelle Wellenform-Probe (Referenz Audioplayer); 1 = alte
- * Vollspalten-Analyse und wird neu analysiert. Ein Wert unter [ANALYSIS_CURRENT] zeigt
+ * 3 = aktuell (Band-Huellkurve fuer den Editor, Haupt-Drop nach Score);
+ * 1 und 2 sind aeltere Staende und werden beim App-Start neu analysiert. Ein Wert unter [ANALYSIS_CURRENT] zeigt
  * die Bibliothek mit Hinweis an und macht den Song fuer die Pause unnutzbar (E7) —
  * deshalb braucht es kein Nullable und keinen magischen Drop-Wert.
  */
@@ -35,6 +36,9 @@ data class RestTrackEntity(
     val analysisVersion: Int = ANALYSIS_UNANALYSED,
     val createdAt: Long,
     val lastPlayedAt: Long = 0,
+    /** Gesamt- und Basspegel je 20-ms-Frame (siehe EnvelopeCodec); leer vor v11 oder vor der Analyse. */
+    @ColumnInfo(defaultValue = "x''")
+    val envelope: ByteArray = ByteArray(0),
 ) {
     companion object {
         /** Importiert, aber noch nicht analysiert. */
@@ -43,7 +47,7 @@ data class RestTrackEntity(
         /** Der letzte Lauf wurde abgelehnt oder ist gescheitert. */
         const val ANALYSIS_FAILED = -1
 
-        /** Aktueller Analyse-Stand (Wellenform-Probe wie in der Audioplayer-Referenz). */
-        const val ANALYSIS_CURRENT = 2
+        /** Aktueller Analyse-Stand, gleich [com.flowtimer.audio.TrackAnalysis.CURRENT_VERSION]. */
+        const val ANALYSIS_CURRENT = 3
     }
 }

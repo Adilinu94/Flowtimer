@@ -290,6 +290,16 @@ class FlowtimerApp : Application() {
             timerEngine.state.collect { restMusicOrchestrator.onTimerState(it) }
         }
 
+        // Rows from an older analysis are unplayable until re-analysed; do it
+        // in the background instead of leaving the user to find the button.
+        appScope.launch {
+            try {
+                restMusicAnalysisRunner.enqueueOutdated()
+            } catch (_: Throwable) {
+                // Best-effort; the library still offers "Erneut analysieren".
+            }
+        }
+
         // POL-02: every start removes orphaned custom chimes — only the
         // file the active preference points at survives.
         appScope.launch {

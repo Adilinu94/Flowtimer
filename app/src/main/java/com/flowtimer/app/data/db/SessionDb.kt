@@ -13,7 +13,7 @@ import com.flowtimer.app.entity.WorkoutSessionEntity
 import com.flowtimer.app.sensor.data.CalibrationProfileEntity
 
 /**
- * Flowtimer database — schema v10: the training-tracking model
+ * Flowtimer database — schema v11: the training-tracking model
  * (exercises/set_logs/sessions/session_sets/targets/calibration_profiles)
  * plus rest_tracks for the rest-music library.
  *
@@ -28,6 +28,9 @@ import com.flowtimer.app.sensor.data.CalibrationProfileEntity
  * v10 adds rest_tracks (Rest-Musik-Bibliothek, Bauplan §6). The table is
  * purely additive: the migration is a plain CREATE TABLE plus the
  * lastPlayedAt index, nothing existing moves.
+ *
+ * v11 adds the `envelope` blob to rest_tracks (editor zoom waveform). Plain
+ * ADD COLUMN with an empty default.
  */
 @Database(
     entities = [
@@ -39,7 +42,7 @@ import com.flowtimer.app.sensor.data.CalibrationProfileEntity
         CalibrationProfileEntity::class,
         RestTrackEntity::class,
     ],
-    version = 10,
+    version = 11,
     exportSchema = true,
 )
 abstract class FlowtimerDatabase : RoomDatabase() {

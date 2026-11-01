@@ -67,6 +67,12 @@ class RestMusicOrchestrator(
     private var editorTrack: RestTrackEntity? = null
     private var editorDropMs = 0L
     private val _editorPosition = MutableStateFlow(0L)
+
+    /**
+     * Die Stelle, die gerade zu hoeren ist: Dateiposition minus Latenz-Offset,
+     * dasselbe Modell wie bei der Rest-Ausrichtung. So deckt sich der Playhead
+     * im Editor mit dem Drop, den der Nutzer hoert, auch ueber Bluetooth.
+     */
     val editorPosition: StateFlow<Long> = _editorPosition.asStateFlow()
     private val _editorPlaying = MutableStateFlow(false)
     val editorPlaying: StateFlow<Boolean> = _editorPlaying.asStateFlow()
@@ -154,9 +160,12 @@ class RestMusicOrchestrator(
     }
 
     /**
-     * Editor-Wiedergabe: laeuft ab dem Drop weiter, springt am Songende zum
-     * Drop zurueck und blockiert die Rest-Ausrichtung, solange der Editor offen
-     * ist. Der Slider ruft [seekEditorPreview] auf.
+     * Editor-Wiedergabe: setzt [EDITOR_PREROLL_MS] vor dem Drop ein, damit der
+     * Aufbau zu hoeren ist — nur so laesst sich beurteilen, ob der Marker zu
+     * frueh oder zu spaet sitzt. Laeuft dann weiter, springt am Songende an
+     * denselben Einsatz zurueck und blockiert die Rest-Ausrichtung, solange
+     * der Editor offen ist. Slider, Ziehen und Feinschritte rufen
+     * [seekEditorPreview] auf.
      */
     @Synchronized
     fun startEditorPreview(trackId: Long, dropMs: Long) {
@@ -173,18 +182,18 @@ class RestMusicOrchestrator(
         if (player.currentTrackId != track.id) {
             player.load(track.id, library.fileFor(track), track.gain.toFloat())
         }
-        player.seekTo(editorDropMs)
+        player.seekTo(editorStartMs())
         player.play()
-        _editorPosition.value = editorDropMs
+        _editorPosition.value = heard(editorStartMs())
         _editorPlaying.value = true
         editorJob?.cancel()
         editorJob = scope.launch {
             while (isActive) {
                 val position = player.positionMs.coerceIn(0L, track.durationMs)
-                _editorPosition.value = position
+                _editorPosition.value = heard(position)
                 if (position >= track.durationMs - EDITOR_LOOP_MARGIN_MS) {
-                    player.seekTo(editorDropMs)
-                    _editorPosition.value = editorDropMs
+                    player.seekTo(editorStartMs())
+                    _editorPosition.value = heard(editorStartMs())
                     if (_editorPlaying.value) player.play()
                 }
                 delay(EDITOR_TICK_MS)
@@ -192,17 +201,21 @@ class RestMusicOrchestrator(
         }
     }
 
-    /** Der Slider verschiebt den Drop; die Wiedergabe springt sofort dorthin. */
+    private fun editorStartMs(): Long = (editorDropMs - EDITOR_PREROLL_MS).coerceAtLeast(0L)
+
+    private fun heard(positionMs: Long): Long = (positionMs - config.latencyOffsetMs).coerceAtLeast(0L)
+
+    /** Der Drop wurde verschoben; die Wiedergabe setzt mit Vorlauf davor neu ein. */
     @Synchronized
     fun seekEditorPreview(dropMs: Long) {
         val track = editorTrack ?: return
         editorDropMs = dropMs.coerceIn(0L, track.durationMs)
-        player.seekTo(editorDropMs)
-        _editorPosition.value = editorDropMs
+        player.seekTo(editorStartMs())
+        _editorPosition.value = heard(editorStartMs())
         if (_editorPlaying.value) player.play()
     }
 
-    /** Kleiner Start/Pause-Knopf: Start setzt immer am Drop auf. */
+    /** Kleiner Start/Pause-Knopf: Start setzt immer mit Vorlauf vor dem Drop auf. */
     @Synchronized
     fun toggleEditorPreview() {
         val track = editorTrack ?: return
@@ -211,9 +224,9 @@ class RestMusicOrchestrator(
             _editorPlaying.value = false
         } else {
             editorDropMs = editorDropMs.coerceIn(0L, track.durationMs)
-            player.seekTo(editorDropMs)
+            player.seekTo(editorStartMs())
             player.play()
-            _editorPosition.value = editorDropMs
+            _editorPosition.value = heard(editorStartMs())
             _editorPlaying.value = true
         }
     }
@@ -439,6 +452,9 @@ class RestMusicOrchestrator(
 
         /** … und laeuft so weit darueber hinaus. */
         const val PREVIEW_TAIL_MS = 1_500L
+
+        /** Vorlauf im Editor: rund zwei Takte bei 128 BPM. */
+        const val EDITOR_PREROLL_MS = 4_000L
 
         /** Editor-Ticker: 20 Positionsupdates pro Sekunde. */
         const val EDITOR_TICK_MS = 50L

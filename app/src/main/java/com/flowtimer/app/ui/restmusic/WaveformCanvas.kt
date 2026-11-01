@@ -1,28 +1,43 @@
 package com.flowtimer.app.ui.restmusic
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
-import com.flowtimer.audio.Waveform
 import com.flowtimer.app.ui.theme.FlowtimerColors
+import com.flowtimer.audio.BandEnvelope
+import com.flowtimer.audio.Waveform
 import kotlin.math.abs
+import kotlin.math.floor
 
 /**
- * Ausschnitt der Wellenform um die Abspielposition (Phase 23, Referenz
- * Audioplayer): nur das sichtbare Zeitfenster wird gezeichnet, damit die
- * einzelnen Balken nicht zu einer Flaeche verschmelzen. Die Balken links vom
- * Playhead sind gedaempft, der Drop-Marker bleibt rot und der Playhead ist eine
- * helle Linie.
+ * Ausschnitt der Wellenform um die Abspielposition: nur das sichtbare
+ * Zeitfenster wird gezeichnet.
+ *
+ * Mit [envelope] (Analyse v3) zeigt jeder Balken den Gesamtpegel und darin den
+ * Bassanteil in Blau, je 20-ms-Frame — der Drop ist der Punkt, an dem der Bass
+ * einsetzt. Ohne Huellkurve faellt die Ansicht auf die Uebersichts-[peaks]
+ * zurueck, die fuer ein Acht-Sekunden-Fenster aber nur grob sind.
+ *
+ * Die Balken liegen auf einem festen Zeitraster, damit sie beim Mitlaufen
+ * nicht flimmern. Gespielte Balken sind gedaempft, der Haupt-Drop ist rot,
+ * der Playhead eine helle Linie. Ein horizontales Ziehen meldet die
+ * Verschiebung in Millisekunden ueber [onDragBy].
  */
 @Composable
 fun WaveformCanvas(
     peaks: List<Short>,
+    envelope: BandEnvelope,
     durationMs: Long,
     windowStartMs: Long,
     windowEndMs: Long,
@@ -32,27 +47,60 @@ fun WaveformCanvas(
     playheadMs: Long,
     onSelect: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    onDragStart: () -> Unit = {},
+    onDragBy: (Float) -> Unit = {},
+    onDragEnd: () -> Unit = {},
 ) {
     val barColor = FlowtimerColors.TextSecondary
+    val bassColor = FlowtimerColors.Interactive
     val plainMarkerColor = FlowtimerColors.TextSecondary
     val selectedColor = FlowtimerColors.TextPrimary
     val primaryColor = FlowtimerColors.InterruptRed
     val playheadColor = FlowtimerColors.TextDisplay
+    val currentOnDragStart by rememberUpdatedState(onDragStart)
+    val currentOnDragBy by rememberUpdatedState(onDragBy)
+    val currentOnDragEnd by rememberUpdatedState(onDragEnd)
+    val currentOnSelect by rememberUpdatedState(onSelect)
+    // The window moves with every playback tick. Keyed on it, the gesture
+    // detectors would restart 20 times a second and lose taps and drags, so
+    // they read the latest window through updated state instead.
+    val currentDrops by rememberUpdatedState(drops)
+    val currentWindowStart by rememberUpdatedState(windowStartMs)
+    val currentWindowEnd by rememberUpdatedState(windowEndMs)
+    val canDrag = selected != null && selected in drops
     Canvas(
-        modifier = modifier.pointerInput(drops, windowStartMs, windowEndMs) {
-            detectTapGestures { position ->
-                if (drops.isEmpty() || windowEndMs <= windowStartMs) return@detectTapGestures
-                val width = size.width.toFloat()
-                if (width <= 0f) return@detectTapGestures
-                val span = (windowEndMs - windowStartMs).toFloat()
-                val tappedMs = windowStartMs + position.x / width * span
-                val nearest = drops.minByOrNull { abs(it - tappedMs) }
-                val radiusMs = 24.dp.toPx() / width * span
-                if (nearest != null && abs(nearest - tappedMs) <= radiusMs) onSelect(nearest)
+        modifier = modifier
+            .clipToBounds()
+            .pointerInput(Unit) {
+                detectTapGestures { position ->
+                    val start = currentWindowStart
+                    val end = currentWindowEnd
+                    if (currentDrops.isEmpty() || end <= start) return@detectTapGestures
+                    val width = size.width.toFloat()
+                    if (width <= 0f) return@detectTapGestures
+                    val span = (end - start).toFloat()
+                    val tappedMs = start + position.x / width * span
+                    val nearest = currentDrops.minByOrNull { abs(it - tappedMs) }
+                    val radiusMs = 24.dp.toPx() / width * span
+                    if (nearest != null && abs(nearest - tappedMs) <= radiusMs) currentOnSelect(nearest)
+                }
             }
-        },
+            .pointerInput(canDrag) {
+                if (!canDrag) return@pointerInput
+                detectHorizontalDragGestures(
+                    onDragStart = { currentOnDragStart() },
+                    onDragEnd = { currentOnDragEnd() },
+                    onDragCancel = { currentOnDragEnd() },
+                ) { change, dragAmount ->
+                    change.consume()
+                    val width = size.width.toFloat()
+                    val span = (currentWindowEnd - currentWindowStart).toFloat()
+                    if (width > 0f && span > 0f) currentOnDragBy(dragAmount / width * span)
+                }
+            },
     ) {
-        if (peaks.isEmpty() || durationMs <= 0L || windowEndMs <= windowStartMs) return@Canvas
+        if (durationMs <= 0L || windowEndMs <= windowStartMs) return@Canvas
+        if (envelope.isEmpty() && peaks.isEmpty()) return@Canvas
         val span = (windowEndMs - windowStartMs).toFloat()
         val middle = size.height / 2f
         // 14 % Luft nach oben: die Referenz zeichnet ebenfalls nicht bis zum Rand.
@@ -60,29 +108,22 @@ fun WaveformCanvas(
         val playheadX = ((playheadMs - windowStartMs) / span * size.width)
             .coerceIn(0f, size.width)
 
-        // Alle 3 px ein Balken, dazwischen eine 1-px-Luecke. So bleibt die
-        // Wellenform auch bei lauten, komprimierten Titeln struktuierbar.
+        // Alle 3 px ein Balken, dazwischen eine 1-px-Luecke.
         val step = 3f
-        var x = 0f
-        while (x < size.width) {
-            val t0 = windowStartMs + (x / size.width) * span
-            val t1 = windowStartMs + ((x + step) / size.width) * span
-            val c0 = ((t0 / durationMs) * peaks.size).toInt().coerceIn(0, peaks.lastIndex)
-            val c1 = ((t1 / durationMs) * peaks.size).toInt().coerceIn(c0, peaks.lastIndex)
-            var peak = 0
-            for (index in c0..c1) {
-                val value = peaks[index].toInt()
-                if (value > peak) peak = value
+        val barMs = span * step / size.width
+        var barStart = floor(windowStartMs / barMs) * barMs
+        while (barStart < windowEndMs) {
+            val barEnd = barStart + barMs
+            val x = (barStart - windowStartMs) / span * size.width
+            val (total, bass) = if (envelope.isEmpty()) {
+                overviewLevel(peaks, durationMs, barStart, barEnd) to 0f
+            } else {
+                envelopeLevels(envelope, barStart, barEnd)
             }
-            val half = (peak.toFloat() / Waveform.PEAK_MAX).coerceIn(0f, 1f) * maxHalf
-            val barHeight = (half * 2f).coerceAtLeast(1f)
-            val color = if (x < playheadX) barColor.copy(alpha = 0.45f) else barColor
-            drawRect(
-                color = color,
-                topLeft = Offset(x, middle - barHeight / 2f),
-                size = Size((step - 1f).coerceAtLeast(1f), barHeight),
-            )
-            x += step
+            val dim = if (x < playheadX) 0.45f else 1f
+            drawBar(x, step, middle, total * maxHalf, barColor.copy(alpha = dim))
+            if (bass > 0f) drawBar(x, step, middle, bass * maxHalf, bassColor.copy(alpha = dim))
+            barStart = barEnd
         }
 
         drawLine(
@@ -107,6 +148,15 @@ fun WaveformCanvas(
                 end = Offset(dropX, size.height),
                 strokeWidth = if (highlighted) 3.dp.toPx() else 1.dp.toPx(),
             )
+            if (drop == selected) {
+                // Griff oben am gewaehlten Marker: zeigt, dass er sich ziehen laesst.
+                val grip = 6.dp.toPx()
+                drawRect(
+                    color = color,
+                    topLeft = Offset(dropX - grip, 0f),
+                    size = Size(grip * 2f, grip * 1.5f),
+                )
+            }
         }
 
         if (playheadMs in windowStartMs..windowEndMs) {
@@ -118,4 +168,38 @@ fun WaveformCanvas(
             )
         }
     }
+}
+
+private fun DrawScope.drawBar(x: Float, step: Float, middle: Float, half: Float, color: Color) {
+    val barHeight = (half * 2f).coerceAtLeast(1f)
+    drawRect(
+        color = color,
+        topLeft = Offset(x, middle - barHeight / 2f),
+        size = Size((step - 1f).coerceAtLeast(1f), barHeight),
+    )
+}
+
+/** Gesamt- und Basspegel 0..1, jeweils das Maximum der Frames im Balken. */
+private fun envelopeLevels(envelope: BandEnvelope, fromMs: Float, toMs: Float): Pair<Float, Float> {
+    val first = (fromMs / envelope.frameMs).toInt()
+    val last = (toMs / envelope.frameMs).toInt().coerceAtMost(envelope.frameCount - 1)
+    if (first > last || first < 0) return 0f to 0f
+    var total = 0
+    var bass = 0
+    for (frame in first..last) {
+        total = maxOf(total, envelope.totalAt(frame))
+        bass = maxOf(bass, envelope.bassAt(frame))
+    }
+    val max = BandEnvelope.LEVEL_MAX.toFloat()
+    return total / max to (bass / max).coerceAtMost(total / max)
+}
+
+/** Fallback fuer Zeilen ohne Huellkurve: die Uebersichtsspalten, 0..1. */
+private fun overviewLevel(peaks: List<Short>, durationMs: Long, fromMs: Float, toMs: Float): Float {
+    if (peaks.isEmpty() || fromMs < 0f) return 0f
+    val c0 = ((fromMs / durationMs) * peaks.size).toInt().coerceIn(0, peaks.lastIndex)
+    val c1 = ((toMs / durationMs) * peaks.size).toInt().coerceIn(c0, peaks.lastIndex)
+    var peak = 0
+    for (index in c0..c1) peak = maxOf(peak, peaks[index].toInt())
+    return (peak.toFloat() / Waveform.PEAK_MAX).coerceIn(0f, 1f)
 }

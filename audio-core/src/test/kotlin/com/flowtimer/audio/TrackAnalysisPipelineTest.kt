@@ -75,6 +75,45 @@ class TrackAnalysisPipelineTest {
     }
 
     @Test
+    fun `the primary drop is the strongest jump, not the earliest`() {
+        // A quieter first entry (-2.5 dB) and the real drop after a break.
+        val weak = SyntheticTrack.full(24.0).map { it * 0.75f }.toFloatArray()
+        val track = SyntheticTrack.concat(
+            SyntheticTrack.silence(8.0),
+            weak,
+            SyntheticTrack.silence(8.0),
+            SyntheticTrack.full(24.0),
+        )
+
+        val analysis = analyse(track, durationMs = 64_000)
+
+        assertThat(analysis.drops).hasSize(2)
+        assertThat(abs(analysis.drops[0].timeMs - 8_000)).isAtMost(100)
+        assertThat(abs(analysis.drops[1].timeMs - 40_000)).isAtMost(100)
+        assertThat(analysis.primaryDropIndex).isEqualTo(1)
+        assertThat(analysis.primaryDrop).isEqualTo(analysis.drops[1])
+    }
+
+    @Test
+    fun `the band envelope has one level per frame and shows the bass entry`() {
+        val analysis = analyse(fixture, durationMs = 60_000)
+        val envelope = analysis.envelope
+
+        assertThat(envelope.frameMs).isEqualTo(FrameEnergy.FRAME_MS)
+        assertThat(abs(envelope.frameCount - 60_000 / FrameEnergy.FRAME_MS)).isAtMost(2)
+
+        // 0..8 s silence, 8..16 s build without bass, from 16 s full beat.
+        val silence = (0 until 350).maxOf { envelope.totalAt(it) }
+        val buildBass = (450 until 750).maxOf { envelope.bassAt(it) }
+        val fullBass = (850 until 1_500).maxOf { envelope.bassAt(it) }
+        val fullTotal = (850 until 1_500).maxOf { envelope.totalAt(it) }
+        assertThat(silence).isEqualTo(0)
+        assertThat(fullBass).isGreaterThan(buildBass * 4)
+        assertThat(fullTotal).isAtLeast(fullBass)
+        assertThat(fullTotal).isAtMost(BandEnvelope.LEVEL_MAX)
+    }
+
+    @Test
     fun `too short tracks are rejected with a reason code`() {
         assertThat(AnalysisLimits.rejectReason(24_999)).isEqualTo(AnalysisLimits.TOO_SHORT)
         assertThat(AnalysisLimits.rejectReason(AnalysisLimits.MIN_DURATION_MS)).isNull()

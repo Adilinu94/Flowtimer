@@ -332,12 +332,43 @@ class MigrationTest {
     }
 
     /**
-     * The full chain v3 -> v10 in one run. This is the case that breaks when a
+     * v10 -> v11: an analysed row keeps every value and gains an empty
+     * envelope; the app re-analyses it because its version is outdated.
+     */
+    @Test
+    fun migrate10To11_addsEmptyEnvelope() = runTest {
+        helper.createDatabase(10).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO rest_tracks (
+                    id, title, fileName, durationMs, waveform, dropsMsCsv, primaryDropMs,
+                    gain, analysisVersion, createdAt, lastPlayedAt
+                ) VALUES (1, 'Song', '1.mp3', 200000, x'0100', '45200,118300', 118300, 1.2, 2, 5, 0)
+                """.trimIndent(),
+            )
+        }
+
+        helper.runMigrationsAndValidate(11, listOf(MIGRATION_10_11)).use { db ->
+            val row = db.prepare(
+                "SELECT dropsMsCsv, primaryDropMs, analysisVersion, length(envelope) FROM rest_tracks",
+            )
+            assertThat(row.step()).isTrue()
+            assertThat(row.getText(0)).isEqualTo("45200,118300")
+            assertThat(row.getLong(1)).isEqualTo(118300)
+            assertThat(row.getInt(2)).isEqualTo(2)
+            assertThat(row.getInt(3)).isEqualTo(0)
+            assertThat(row.step()).isFalse()
+            row.close()
+        }
+    }
+
+    /**
+     * The full chain v3 -> v11 in one run. This is the case that breaks when a
      * migration is missing from FLOWTIMER_MIGRATIONS, which is exactly how the
      * destructive fallback used to get re-triggered.
      */
     @Test
-    fun migrate3To10_wholeChain() = runTest {
+    fun migrate3To11_wholeChain() = runTest {
         helper.createDatabase(3).use { db ->
             db.execSQL(
                 """
@@ -361,7 +392,7 @@ class MigrationTest {
             )
         }
 
-        helper.runMigrationsAndValidate(10, FLOWTIMER_MIGRATIONS.toList()).use { db ->
+        helper.runMigrationsAndValidate(11, FLOWTIMER_MIGRATIONS.toList()).use { db ->
             val target = db.prepare("SELECT targetKg, targetReps FROM targets WHERE id = 't1'")
             assertThat(target.step()).isTrue()
             assertThat(target.getDouble(0)).isEqualTo(100.0)

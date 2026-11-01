@@ -260,9 +260,18 @@ val MIGRATION_9_10 = Migration(9, 10) { connection ->
     connection.execSQL("CREATE INDEX IF NOT EXISTS `index_rest_tracks_lastPlayedAt` ON `rest_tracks` (`lastPlayedAt`)")
 }
 
+/**
+ * v10 -> v11: rest_tracks gains the band envelope for the editor's zoomed
+ * waveform. Existing rows get an empty blob; their analysisVersion is below
+ * the current one, so the app re-analyses them on the next start.
+ */
+val MIGRATION_10_11 = Migration(10, 11) { connection ->
+    connection.execSQL("ALTER TABLE `rest_tracks` ADD COLUMN `envelope` BLOB NOT NULL DEFAULT x''")
+}
+
 /** SQL string literal escaping for the fixed, developer-authored labels above. */
 private fun escape(value: String): String = value.replace("'", "''")
 
 /** Every migration the database ships with, in ascending order. */
 val FLOWTIMER_MIGRATIONS =
-    arrayOf(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+    arrayOf(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)

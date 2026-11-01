@@ -1,5 +1,8 @@
 package com.flowtimer.audio
 
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
+
 /**
  * Turns one decode pass into a [TrackAnalysis] (Bauplan §7): waveform, loudness,
  * band energies and drops all come out of the same samples, so a 12-minute track
@@ -72,9 +75,44 @@ class TrackAnalysisPipeline(
             durationMs = durationMs,
             waveform = waveformBuilder.build(),
             drops = drops,
-            primaryDropIndex = 0,
+            primaryDropIndex = strongest(drops),
             gain = Loudness.targetGain(loudness.integrated(), samplePeak),
+            envelope = envelope(total, bassBand),
         ).also { analysis = it }
+    }
+
+    /**
+     * The drops are in time order, so index 0 is the earliest candidate — often
+     * the first beat entry of the intro. The main drop is the biggest jump.
+     * Ties keep the earlier drop.
+     */
+    private fun strongest(drops: List<DropCandidate>): Int {
+        var best = 0
+        for (index in drops.indices) if (drops[index].score > drops[best].score) best = index
+        return best
+    }
+
+    /**
+     * RMS per frame on one shared scale: the 99.5th percentile of the total
+     * level, like the overview waveform, so a single click cannot flatten the
+     * rest of the song.
+     */
+    private fun envelope(total: DoubleArray, bassBand: DoubleArray): BandEnvelope {
+        if (total.isEmpty()) return BandEnvelope.EMPTY
+        val totalRms = DoubleArray(total.size) { sqrt(total[it]) }
+        val percentile = Percentiles.of(totalRms, 99.5)
+        val scale = if (percentile > 0.0) percentile else (totalRms.maxOrNull() ?: 0.0)
+        fun level(rms: Double): Byte =
+            if (scale <= 0.0) {
+                0
+            } else {
+                ((rms / scale).coerceIn(0.0, 1.0) * BandEnvelope.LEVEL_MAX).roundToInt().toByte()
+            }
+        return BandEnvelope(
+            frameMs = FrameEnergy.FRAME_MS,
+            total = ByteArray(total.size) { level(totalRms[it]) },
+            bass = ByteArray(bassBand.size) { level(sqrt(bassBand[it])) },
+        )
     }
 
     private fun append(samples: FloatArray) {

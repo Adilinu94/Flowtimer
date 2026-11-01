@@ -29,7 +29,8 @@ interface RestTrackDao {
      */
     @Query(
         "UPDATE rest_tracks SET waveform = :waveform, dropsMsCsv = :dropsMsCsv, " +
-            "primaryDropMs = :primaryDropMs, gain = :gain, analysisVersion = :analysisVersion " +
+            "primaryDropMs = :primaryDropMs, gain = :gain, analysisVersion = :analysisVersion, " +
+            "envelope = :envelope " +
             "WHERE id = :id",
     )
     suspend fun updateAnalysis(
@@ -39,6 +40,7 @@ interface RestTrackDao {
         primaryDropMs: Long,
         gain: Double,
         analysisVersion: Int,
+        envelope: ByteArray,
     )
 
     /** Editor-Speichern: nur die Marker, der Rest der Analyse bleibt unangetastet. */

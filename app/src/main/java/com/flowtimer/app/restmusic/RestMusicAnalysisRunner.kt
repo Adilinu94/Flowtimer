@@ -19,7 +19,7 @@ import java.io.File
 /**
  * Was der Nutzer ueber einen laufenden Analyse-Auftrag sieht. Ein erfolgreicher
  * Lauf verschwindet aus der Map — danach traegt die Zeile das Ergebnis
- * (`analysisVersion = 1`), und ein Zustand waere nur ein zweiter Wahrheitsstand.
+ * (`analysisVersion` = [RestTrackEntity.ANALYSIS_CURRENT]), und ein Zustand waere nur ein zweiter Wahrheitsstand.
  */
 sealed interface AnalysisState {
     data object Queued : AnalysisState
@@ -77,6 +77,17 @@ class RestMusicAnalysisRunner(
         }
     }
 
+    /**
+     * Reiht jede Zeile ein, deren Analyse aelter als der aktuelle Stand ist.
+     * Unanalysierte und gescheiterte Zeilen bleiben beim Nutzer: die einen
+     * laufen schon nach dem Import, die anderen startet er bewusst neu.
+     */
+    suspend fun enqueueOutdated() {
+        dao.all()
+            .filter { it.analysisVersion in 1 until RestTrackEntity.ANALYSIS_CURRENT }
+            .forEach { enqueue(it.id) }
+    }
+
     /** Nach einem Fehler oder einer Ablehnung derselbe Weg wie beim ersten Mal. */
     fun retry(id: Long) = enqueue(id)
 
@@ -108,13 +119,25 @@ class RestMusicAnalysisRunner(
             return
         }
 
+        // Eine Zeile aus einem aelteren Analyse-Stand traegt Marker, die der
+        // Nutzer im Editor geprueft oder verschoben haben kann. Das Upgrade
+        // erneuert nur Wellenform, Huellkurve und Gain; die Marker bleiben.
+        val keptDrops = DropTimes.parse(track.dropsMsCsv)
+            .takeIf { track.analysisVersion in 1 until RestTrackEntity.ANALYSIS_CURRENT }
+            ?.takeIf { it.isNotEmpty() }
         dao.updateAnalysis(
             id = id,
             waveform = WaveformCodec.encode(analysis.waveform.peaks),
-            dropsMsCsv = DropTimes.toCsv(analysis.drops.map { it.timeMs }),
-            primaryDropMs = analysis.primaryDrop?.timeMs ?: 0,
+            dropsMsCsv = keptDrops?.let(DropTimes::toCsv)
+                ?: DropTimes.toCsv(analysis.drops.map { it.timeMs }),
+            primaryDropMs = if (keptDrops != null) {
+                track.primaryDropMs.takeIf { it in keptDrops } ?: keptDrops.first()
+            } else {
+                analysis.primaryDrop?.timeMs ?: 0
+            },
             gain = analysis.gain,
             analysisVersion = RestTrackEntity.ANALYSIS_CURRENT,
+            envelope = EnvelopeCodec.encode(analysis.envelope),
         )
         _states.update { it - id }
     }
@@ -130,6 +153,7 @@ class RestMusicAnalysisRunner(
             primaryDropMs = 0,
             gain = 1.0,
             analysisVersion = RestTrackEntity.ANALYSIS_FAILED,
+            envelope = ByteArray(0),
         )
         update(id, AnalysisState.Failed(reason))
     }

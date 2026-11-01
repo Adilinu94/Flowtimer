@@ -46,7 +46,7 @@ class RestTrackEditorUiTest {
 
         compose.onNodeWithTag("waveform").assertIsDisplayed()
         compose.onNodeWithText("3:05 · 3 drops").assertIsDisplayed()
-        compose.onNodeWithText("65000 ms · 1:05").assertIsDisplayed()
+        compose.onNodeWithText("1:05.000").assertIsDisplayed()
     }
 
     @Test
@@ -55,7 +55,7 @@ class RestTrackEditorUiTest {
 
         compose.onNodeWithTag("remove_drop").performScrollTo().performClick()
 
-        compose.onNodeWithText("3:05 · 2 drops").assertIsDisplayed()
+        compose.onNodeWithText("3:05 · 2 drops").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -63,7 +63,7 @@ class RestTrackEditorUiTest {
         render(track())
 
         compose.onNodeWithTag("add_drop").performScrollTo().performClick()
-        compose.onNodeWithText("66000 ms · 1:06").assertIsDisplayed()
+        compose.onNodeWithText("1:06.000").assertIsDisplayed()
         assertTrue(compose.onAllNodesWithText("Primary").fetchSemanticsNodes().isEmpty())
 
         compose.onNodeWithTag("make_primary").performScrollTo().performClick()
@@ -76,11 +76,41 @@ class RestTrackEditorUiTest {
         render(track = track(), onSeekPreview = { seeked = it })
 
         compose.onNodeWithTag("drop_slider").performSemanticsAction(SemanticsActions.SetProgress) {
-            it(120_000f)
+            it(100_000f)
         }
 
-        compose.onNodeWithText("120000 ms · 2:00").assertIsDisplayed()
-        assertEquals(120_000L, seeked)
+        compose.onNodeWithText("1:40.000").assertIsDisplayed()
+        assertEquals(100_000L, seeked)
+    }
+
+    @Test
+    fun aMarkerStopsOneSecondBeforeItsNeighbourInsteadOfMerging() {
+        var saved: List<Long>? = null
+        render(track = track(), onSave = { _, drops, _ -> saved = drops })
+
+        compose.onNodeWithTag("drop_slider").performSemanticsAction(SemanticsActions.SetProgress) {
+            it(120_000f)
+        }
+        compose.onNodeWithText("1:59.000").assertIsDisplayed()
+        compose.onNodeWithText("3:05 · 3 drops").assertIsDisplayed()
+
+        compose.onNodeWithTag("save").performScrollTo().performClick()
+        compose.waitUntil(5_000) { saved != null }
+        assertEquals(listOf(12_000L, 119_000L, 120_000L), saved)
+    }
+
+    @Test
+    fun theFineStepsMoveTheDropAndRestartThePreview() {
+        val seeks = mutableListOf<Long>()
+        render(track = track(), onSeekPreview = { seeks += it })
+
+        compose.onNodeWithTag("nudge_-20").performScrollTo().performClick()
+        compose.onNodeWithText("1:04.980").assertIsDisplayed()
+
+        compose.onNodeWithTag("nudge_100").performScrollTo().performClick()
+        compose.onNodeWithText("1:05.080").assertIsDisplayed()
+
+        assertEquals(listOf(64_980L, 65_080L), seeks)
     }
 
     @Test

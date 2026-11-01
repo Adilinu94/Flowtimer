@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -48,12 +49,14 @@ import com.flowtimer.app.R
 import com.flowtimer.app.domain.fmtClock
 import com.flowtimer.app.entity.RestTrackEntity
 import com.flowtimer.app.restmusic.DropTimes
+import com.flowtimer.app.restmusic.EnvelopeCodec
 import com.flowtimer.app.restmusic.WaveformCodec
 import com.flowtimer.app.ui.theme.FlowtimerColors
 import com.flowtimer.app.ui.theme.FlowtimerRadius
 import com.flowtimer.app.ui.theme.FlowtimerSize
 import com.flowtimer.app.ui.theme.FlowtimerSpacing
 import com.flowtimer.app.ui.theme.FlowtimerTypography
+import com.flowtimer.audio.BandEnvelope
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -64,12 +67,23 @@ private const val MIN_DROP_SPACING_MS = 1_000L
 /** Sichtbares Zeitfenster der mitscrollenden Wellenform. */
 private const val WAVEFORM_WINDOW_MS = 8_000L
 
+/** Feinschritte fuer den gewaehlten Drop: ein Frame der Analyse und ein grober Schritt. */
+private val NUDGE_STEPS_MS = longArrayOf(-100L, -20L, 20L, 100L)
+
+/** "1:05.320" — der Drop braucht Millisekunden, nicht nur Sekunden. */
+internal fun formatDropTime(ms: Long): String {
+    val clamped = ms.coerceAtLeast(0L)
+    return "${fmtClock((clamped / 1000).toInt())}.${(clamped % 1000).toString().padStart(3, '0')}"
+}
+
 /**
  * Editor fuer die Drops eines Songs (Phase 23, RM-EDIT-01/02).
  *
- * Die Wiedergabe laeuft ab dem gewaehlten Drop weiter und springt am Songende
- * dorthin zurueck. Die Wellenform zeigt nur ein Acht-Sekunden-Fenster um die
- * Abspielposition; der Slider verschiebt den Drop und zieht das Fenster mit.
+ * Die Wiedergabe setzt vier Sekunden vor dem gewaehlten Drop ein, damit der
+ * Aufbau zu hoeren ist, laeuft weiter und springt am Songende dorthin zurueck.
+ * Die Wellenform zeigt ein Acht-Sekunden-Fenster um die Abspielposition mit
+ * dem Bass in Blau. Verschoben wird der Drop grob ueber den Slider, genau durch
+ * Ziehen in der Wellenform und in Feinschritten von 20 und 100 ms.
  */
 @Composable
 fun RestTrackEditorScreen(trackId: Long, onBack: () -> Unit) {
@@ -118,6 +132,10 @@ internal fun RestTrackEditorContent(
     var savedPrimary by remember(trackId) { mutableStateOf(0L) }
     var dragging by remember(trackId) { mutableStateOf(false) }
     var lastSeekAt by remember(trackId) { mutableLongStateOf(0L) }
+    // Waehrend des Ziehens in der Wellenform steht das Fenster still, damit der
+    // Marker unter dem Finger bleibt; die Position sammelt Bruchteile von ms.
+    var frozenWindowStart by remember(trackId) { mutableStateOf<Long?>(null) }
+    var dragPositionMs by remember(trackId) { mutableStateOf(0f) }
 
     // Verlaesst der Nutzer den Editor, darf das Vorhoeren nicht weiterlaufen.
     DisposableEffect(trackId) {
@@ -149,17 +167,32 @@ internal fun RestTrackEditorContent(
     val peaks = remember(entity) {
         entity?.waveform?.takeIf { it.isNotEmpty() }?.let(WaveformCodec::decode) ?: emptyList()
     }
+    val envelope = remember(entity) {
+        entity?.envelope?.let(EnvelopeCodec::decode) ?: BandEnvelope.EMPTY
+    }
 
     fun moveTo(newTimeMs: Long) {
-        if (selected !in drops || durationMs <= 0L) return
-        val moved = newTimeMs.coerceIn(0L, durationMs)
+        val index = drops.indexOf(selected)
+        if (index < 0 || durationMs <= 0L) return
+        // Ein Marker bleibt zwischen seinen Nachbarn. Frueher verschmolz ein
+        // Marker, der genau auf einem anderen landete, per distinct() mit ihm.
+        val lower = drops.getOrNull(index - 1)?.plus(MIN_DROP_SPACING_MS) ?: 0L
+        val upper = drops.getOrNull(index + 1)?.minus(MIN_DROP_SPACING_MS) ?: durationMs
+        if (upper < lower) return
+        val moved = newTimeMs.coerceIn(lower, upper).coerceIn(0L, durationMs)
         if (moved == selected) return
         val wasPrimary = primary == selected
-        drops = drops.map { if (it == selected) moved else it }.distinct().sorted()
+        drops = drops.toMutableList().also { it[index] = moved }
         // Wandert der Haupt-Drop, wandert er mit — sonst zeigte das Feld nach
         // dem Speichern auf einen Zeitpunkt, den es nicht mehr gibt.
         if (wasPrimary) primary = moved
         selected = moved
+    }
+
+    fun nudge(deltaMs: Long) {
+        if (selected !in drops) return
+        moveTo(selected + deltaMs)
+        onSeekPreview(selected)
     }
 
     fun addDrop() {
@@ -198,7 +231,8 @@ internal fun RestTrackEditorContent(
     // gezogen wird, folgt es dem Slider, damit der Daumen nicht davonlaeuft.
     val maxWindowStart = (durationMs - WAVEFORM_WINDOW_MS).coerceAtLeast(0L)
     val followMs = if (isPlaying && !dragging) playbackPositionMs else selected
-    val windowStart = (followMs - WAVEFORM_WINDOW_MS / 2).coerceIn(0L, maxWindowStart)
+    val windowStart = frozenWindowStart
+        ?: (followMs - WAVEFORM_WINDOW_MS / 2).coerceIn(0L, maxWindowStart)
     val windowEnd = (windowStart + WAVEFORM_WINDOW_MS).coerceAtMost(durationMs)
 
     Column(
@@ -260,6 +294,7 @@ internal fun RestTrackEditorContent(
         ) {
             WaveformCanvas(
                 peaks = peaks,
+                envelope = envelope,
                 durationMs = durationMs,
                 windowStartMs = windowStart,
                 windowEndMs = windowEnd,
@@ -271,6 +306,22 @@ internal fun RestTrackEditorContent(
                     selected = it
                     onSeekPreview(it)
                 },
+                onDragStart = {
+                    dragging = true
+                    frozenWindowStart = windowStart
+                    dragPositionMs = selected.toFloat()
+                },
+                onDragBy = { deltaMs ->
+                    val frozen = frozenWindowStart ?: windowStart
+                    dragPositionMs = (dragPositionMs + deltaMs)
+                        .coerceIn(frozen.toFloat(), (frozen + WAVEFORM_WINDOW_MS).toFloat())
+                    moveTo(dragPositionMs.roundToLong())
+                },
+                onDragEnd = {
+                    dragging = false
+                    frozenWindowStart = null
+                    onSeekPreview(selected)
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(160.dp)
@@ -279,6 +330,14 @@ internal fun RestTrackEditorContent(
                         vertical = FlowtimerSpacing.md,
                     )
                     .testTag("waveform"),
+            )
+        }
+        if (drops.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.rest_music_drag_hint),
+                style = FlowtimerTypography.bodySm,
+                color = FlowtimerColors.TextSecondary,
+                modifier = Modifier.padding(top = FlowtimerSpacing.xs),
             )
         }
         Spacer(modifier = Modifier.height(FlowtimerSpacing.md))
@@ -291,7 +350,7 @@ internal fun RestTrackEditorContent(
             )
         } else {
             Text(
-                text = "$selected ms · ${fmtClock((selected / 1000).toInt())}",
+                text = formatDropTime(selected),
                 style = FlowtimerTypography.body,
                 color = FlowtimerColors.TextPrimary,
             )
@@ -363,6 +422,30 @@ internal fun RestTrackEditorContent(
                             style = FlowtimerTypography.bodySm,
                             color = FlowtimerColors.TextSecondary,
                         )
+                    }
+                }
+            }
+        }
+
+        if (drops.isNotEmpty()) {
+            Row(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                NUDGE_STEPS_MS.forEach { step ->
+                    val label = stringResource(
+                        if (step < 0) R.string.rest_music_nudge_earlier else R.string.rest_music_nudge_later,
+                        abs(step),
+                    )
+                    TextButton(
+                        onClick = { nudge(step) },
+                        enabled = selected in drops,
+                        modifier = Modifier
+                            .heightIn(min = FlowtimerSize.touchTarget)
+                            .semantics { contentDescription = label }
+                            .testTag("nudge_$step"),
+                    ) {
+                        Text(if (step < 0) "−${abs(step)} ms" else "+$step ms")
                     }
                 }
             }
