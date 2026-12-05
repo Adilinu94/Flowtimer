@@ -357,16 +357,16 @@ private fun ReviewStageBody(ui: CalibrationUiState, viewModel: CalibrationViewMo
     facts.intervalCv?.let { cv ->
         WizardFactRow(
             label = stringResource(R.string.calib_interval_cv),
-            value = String.format(Locale.US, "%.0f", cv * 100.0),
+            value = String.format(Locale.US, "%.0f %%", cv * 100.0),
         )
     }
     WizardFactRow(
         label = stringResource(R.string.calib_threshold_noise),
-        value = String.format(Locale.US, "%.1f", facts.thresholdOverNoise),
+        value = String.format(Locale.US, "%.1f×", facts.thresholdOverNoise),
     )
     WizardFactRow(
         label = stringResource(R.string.calib_axis_quality),
-        value = String.format(Locale.US, "%.0f", facts.axisVarianceShare * 100.0),
+        value = String.format(Locale.US, "%.0f %%", facts.axisVarianceShare * 100.0),
     )
     if (facts.axisVarianceShare < MIN_AXIS_VARIANCE_SHARE) {
         Text(
@@ -377,7 +377,7 @@ private fun ReviewStageBody(ui: CalibrationUiState, viewModel: CalibrationViewMo
     }
     WizardFactRow(
         label = stringResource(R.string.calib_expected_duration),
-        value = String.format(Locale.US, "%.2f", facts.expectedRepSeconds),
+        value = String.format(Locale.US, "%.2f s", facts.expectedRepSeconds),
     )
     if (result.accelThreshold > 0.0) {
         WizardFactRow(
@@ -467,7 +467,10 @@ private fun CountCorrectionRow(
 }
 
 @Composable
-private fun WizardFactRow(label: String, value: String) {
+internal fun WizardFactRow(label: String, value: String) {
+    // Both sides weighted: an unweighted long value (e.g. "Erkannt: 5 von 5
+    // Wiederholungen") otherwise eats the whole row and squeezes the label
+    // into a vertical letter column (device finding 2026-12-05).
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -480,10 +483,12 @@ private fun WizardFactRow(label: String, value: String) {
             color = FlowtimerColors.TextSecondary,
             modifier = Modifier.weight(1f),
         )
+        Spacer(Modifier.width(FlowtimerSpacing.md))
         Text(
             text = value,
             style = FlowtimerTypography.bodyStrong,
             color = FlowtimerColors.TextPrimary,
+            modifier = Modifier.weight(1.2f),
         )
     }
 }

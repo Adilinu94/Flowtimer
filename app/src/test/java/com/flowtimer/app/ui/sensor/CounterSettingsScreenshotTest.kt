@@ -10,13 +10,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ApplicationProvider
 import com.flowtimer.app.FlowtimerApp
+import com.flowtimer.app.R
 import com.flowtimer.app.entity.ExerciseEntity
 import com.flowtimer.app.ui.theme.FlowtimerSpacing
 import com.flowtimer.app.ui.theme.FlowtimerTheme
@@ -100,6 +104,50 @@ class CounterSettingsScreenshotTest {
         shot("settings-section-light-100", isDark = false, fontScale = 1f)
         shot("settings-section-dark-200", isDark = true, fontScale = 2f)
         shot("settings-section-light-200", isDark = false, fontScale = 2f)
+    }
+
+    /**
+     * Device finding 2026-12-05: the review fact rows showed raw "%1$s"
+     * placeholders in the labels (strings were full sentences, code used
+     * them as plain labels) and long values squeezed the label into a
+     * vertical letter column. Guards both: labels render plain, values
+     * carry the units, and no placeholder text reaches the screen.
+     */
+    @Test
+    fun reviewFactRowsShowPlainLabelsAndValues() {
+        themed {
+            Column {
+                WizardFactRow(
+                    label = stringResource(R.string.calib_known_title),
+                    value = "Detected: 5 of 5 repetitions",
+                )
+                WizardFactRow(
+                    label = stringResource(R.string.calib_interval_cv),
+                    value = "3 %",
+                )
+                WizardFactRow(
+                    label = stringResource(R.string.calib_threshold_noise),
+                    value = "107.0×",
+                )
+                WizardFactRow(
+                    label = stringResource(R.string.calib_axis_quality),
+                    value = "90 %",
+                )
+                WizardFactRow(
+                    label = stringResource(R.string.calib_expected_duration),
+                    value = "4.07 s",
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Pacing variation").assertIsDisplayed()
+        compose.onNodeWithText("90 %").assertIsDisplayed()
+        check(
+            compose.onAllNodesWithText("%1\$s", substring = true)
+                .fetchSemanticsNodes().isEmpty(),
+        ) { "raw format placeholder leaked into the review labels" }
+        shot("wizard-review-facts-dark-100", isDark = true, fontScale = 1f)
+        shot("wizard-review-facts-dark-200", isDark = true, fontScale = 2f)
     }
 
     @Test

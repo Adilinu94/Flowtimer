@@ -588,12 +588,12 @@
     <string name="calib_back_slow">Zum Langsam-Satz zurück</string>
     <string name="calib_restart">Von vorn</string>
     <string name="calib_detected">Erkannt: %1$d von %2$d Wiederholungen</string>
-    <string name="calib_interval_cv">Tempo-Streuung: %1$s%%</string>
-    <string name="calib_threshold_noise">Schwelle %1$sfach über dem Rauschen</string>
-    <string name="calib_axis_quality">Achsqualität: %1$s%%</string>
+    <string name="calib_interval_cv">Tempo-Streuung</string>
+    <string name="calib_threshold_noise">Schwelle über dem Rauschen</string>
+    <string name="calib_axis_quality">Achsqualität</string>
     <string name="calib_axis_quality_low">Achse undeutlich — bekannten Satz wiederholen.</string>
-    <string name="calib_expected_duration">Erwartete Rep-Dauer: %1$s s</string>
-    <string name="calib_accel_threshold">Accel-Schwelle: %1$s (Voting bis zur Hardware-Freigabe inaktiv)</string>
+    <string name="calib_expected_duration">Erwartete Rep-Dauer</string>
+    <string name="calib_accel_threshold">Accel-Schwelle (Voting bis zur Hardware-Freigabe inaktiv)</string>
     <string name="calib_streaming_needed">Zum Kalibrieren muss der Zähler streamen.</string>
     <string name="calib_disconnected_mid">Verbindung verloren. Erneut verbinden; gesammelte Samples bleiben für eine Wiederholung erhalten.</string>
     <string name="calib_reconnect">Erneut verbinden</string>

@@ -593,12 +593,12 @@
     <string name="calib_back_slow">Back to the slow set</string>
     <string name="calib_restart">Start over</string>
     <string name="calib_detected">Detected: %1$d of %2$d reps</string>
-    <string name="calib_interval_cv">Pacing variation: %1$s%%</string>
-    <string name="calib_threshold_noise">Threshold %1$sx the noise floor</string>
-    <string name="calib_axis_quality">Axis quality: %1$s%%</string>
+    <string name="calib_interval_cv">Pacing variation</string>
+    <string name="calib_threshold_noise">Threshold vs. noise floor</string>
+    <string name="calib_axis_quality">Axis quality</string>
     <string name="calib_axis_quality_low">Axis unclear — repeat the known set.</string>
-    <string name="calib_expected_duration">Expected rep duration: %1$s s</string>
-    <string name="calib_accel_threshold">Accel threshold: %1$s (voting inactive until hardware release)</string>
+    <string name="calib_expected_duration">Expected rep duration</string>
+    <string name="calib_accel_threshold">Accel threshold (voting inactive until hardware release)</string>
     <string name="calib_streaming_needed">The counter must stream to calibrate.</string>
     <string name="calib_disconnected_mid">Connection lost. Reconnect to continue; collected samples stay for a repeat.</string>
     <string name="calib_reconnect">Reconnect</string>
