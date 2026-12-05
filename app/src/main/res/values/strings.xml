@@ -515,7 +515,7 @@
     <string name="rep_counter_state_disconnected">Disconnected</string>
     <string name="rep_counter_searching">Searching…</string>
     <string name="rep_counter_connecting">Connecting…</string>
-    <string name="rep_counter_manage_profiles">Manage calibrations</string>
+    <string name="rep_counter_manage_profiles">Calibrations</string>
     <string name="rep_counter_calibrated_none">No exercise calibrated</string>
     <plurals name="rep_counter_calibrated_exercises">
         <item quantity="one">%1$d exercise calibrated</item>
@@ -558,7 +558,7 @@
     <string name="rep_pending_recount">Recount</string>
     <string name="rep_pending_planned">Planned reps</string>
     <string name="rep_pending_save">Save set</string>
-    <string name="rep_pending_save_planned">Save with planned reps</string>
+    <string name="rep_pending_save_planned">Use planned reps</string>
     <string name="rep_pending_last_hint">Last set not counted yet</string>
     <string name="rep_pending_unusable">Counter unusable</string>
     <string name="rep_dock_pending_status">Check set</string>

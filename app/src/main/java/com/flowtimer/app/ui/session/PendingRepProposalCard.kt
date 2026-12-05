@@ -175,7 +175,16 @@ fun PendingRepProposalCard(
                     Text(
                         text = "${option.label}: ${option.reps}",
                         style = FlowtimerTypography.action,
-                        color = if (selected) FlowtimerColors.Black else FlowtimerColors.TextDisplay,
+                        // Token pairing (screenshot review): the selected pill
+                        // surface is TextDisplay, so its text must be the
+                        // theme's on-color for that surface — hard-coded
+                        // Black disappears on the light TextDisplay.
+                        color =
+                            if (selected) {
+                                if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary
+                            } else {
+                                FlowtimerColors.TextDisplay
+                            },
                     )
                 }
             }

@@ -510,7 +510,7 @@
     <string name="rep_counter_state_disconnected">Getrennt</string>
     <string name="rep_counter_searching">Suche…</string>
     <string name="rep_counter_connecting">Verbinde…</string>
-    <string name="rep_counter_manage_profiles">Kalibrierungen verwalten</string>
+    <string name="rep_counter_manage_profiles">Kalibrierungen</string>
     <string name="rep_counter_calibrated_none">Keine Übung kalibriert</string>
     <plurals name="rep_counter_calibrated_exercises">
         <item quantity="one">%1$d Übung kalibriert</item>
@@ -553,7 +553,7 @@
     <string name="rep_pending_recount">Nachzählung</string>
     <string name="rep_pending_planned">Geplante Reps</string>
     <string name="rep_pending_save">Satz speichern</string>
-    <string name="rep_pending_save_planned">Mit geplanten Reps speichern</string>
+    <string name="rep_pending_save_planned">Geplante Reps nutzen</string>
     <string name="rep_pending_last_hint">Letzter Satz zählt noch nicht</string>
     <string name="rep_pending_unusable">Zähler unbrauchbar</string>
     <string name="rep_dock_pending_status">Satz prüfen</string>

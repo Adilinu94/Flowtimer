@@ -104,8 +104,11 @@ fun RepCounterPanel(
                     text = stringResource(R.string.rep_counter_title).uppercase(),
                     style = FlowtimerTypography.label,
                     color = FlowtimerColors.TextDisplay.copy(alpha = 0.64f),
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
+                Spacer(Modifier.width(FlowtimerSpacing.sm))
                 if (phase == RepCounterPhase.COUNTING) {
                     Text(
                         text = signalQualityText(quality),
