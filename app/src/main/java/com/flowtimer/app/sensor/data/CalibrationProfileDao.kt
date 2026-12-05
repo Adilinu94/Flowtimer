@@ -50,4 +50,12 @@ interface CalibrationProfileDao {
 
     @Query("SELECT COUNT(*) FROM calibration_profiles")
     suspend fun count(): Int
+
+    /** Whole history for management screens (grouped by the repository). */
+    @Query("SELECT * FROM calibration_profiles ORDER BY exerciseId, deviceId, revision DESC")
+    fun observeAll(): Flow<List<CalibrationProfileEntity>>
+
+    /** Most recently updated device — direct-connect fallback for known chips. */
+    @Query("SELECT deviceId FROM calibration_profiles ORDER BY updatedAtMs DESC LIMIT 1")
+    suspend fun lastDeviceId(): String?
 }

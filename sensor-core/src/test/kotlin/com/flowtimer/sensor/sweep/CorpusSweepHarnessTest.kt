@@ -154,7 +154,7 @@ class CorpusSweepHarnessTest {
         val window =
             CorpusWindow(
                 setIndex = 0,
-                exerciseId = 7L,
+                exerciseId = "7",
                 rateHz = 50.0,
                 axis = listOf(1.0, 0.0, 0.0),
                 bias = listOf(0.0, 0.0, 0.0),

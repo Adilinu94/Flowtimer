@@ -72,6 +72,7 @@ fun ExerciseDetailScreen(
     exerciseId: String,
     onBack: () -> Unit,
     onStartSession: (SessionItem) -> Unit,
+    onOpenCalibration: (String) -> Unit = {},
 ) {
     val app = LocalContext.current.applicationContext as FlowtimerApp
     val viewModel: ExercisesViewModel = viewModel {
@@ -145,6 +146,13 @@ fun ExerciseDetailScreen(
         }
         Spacer(Modifier.height(FlowtimerSpacing.md))
         BestCard(best = best, last = last)
+        Spacer(Modifier.height(FlowtimerSpacing.md))
+        // Rep counter (plan §4.2): quiet ghost action below the best card;
+        // the training start stays the only primary button on this screen.
+        com.flowtimer.app.ui.sensor.ExerciseCounterCard(
+            exerciseId = ex.id,
+            onOpenCalibration = onOpenCalibration,
+        )
         Spacer(Modifier.height(FlowtimerSpacing.md))
         // Phase 13: quick-logging — start a session for exactly this exercise.
         PrimaryButton(

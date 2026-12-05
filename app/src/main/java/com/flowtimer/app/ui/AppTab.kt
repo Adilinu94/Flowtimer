@@ -101,6 +101,11 @@ fun AppRoot(
     // v4.0: the rest-music library opens from Settings and stacks above it —
     // Back returns to Settings, not to the tab.
     var restMusicOpen by rememberSaveable { mutableStateOf(false) }
+    // Rep counter (plan §4.10): wizard + profile overlays above everything,
+    // permission requests funnel through one AppRoot-level host.
+    var calibrationExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
+    var calibrationProfilesOpen by rememberSaveable { mutableStateOf(false) }
+    val repCounterPermissionTick = remember { kotlinx.coroutines.flow.MutableStateFlow(0) }
     // Phase 23: the drop editor stacks above the library; Back closes the
     // editor first, then the library, then Settings.
     var editorTrackId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -183,15 +188,20 @@ fun AppRoot(
     // while the finger is still down, like the rest of Android 16/17. The
     // action runs only after the gesture completes — `progress` is collected
     // until the flow ends without cancellation.
+    // The calibration wizard registers its own BackHandler while dirty;
+    // this handler must explicitly ignore the wizard state so both never
+    // consume the same gesture (plan §4.10).
     PredictiveBackHandler(
-        enabled = (session != null && stageVisible) ||
-            detailExerciseId != null || editorTrackId != null || restMusicOpen ||
-            settingsOpen || tab != AppTab.Home,
+        enabled = calibrationExerciseId == null &&
+            ((session != null && stageVisible) ||
+                detailExerciseId != null || editorTrackId != null || restMusicOpen ||
+                calibrationProfilesOpen || settingsOpen || tab != AppTab.Home),
     ) { progress ->
         progress.collect { }
         when {
             editorTrackId != null -> editorTrackId = null
             restMusicOpen -> restMusicOpen = false
+            calibrationProfilesOpen -> calibrationProfilesOpen = false
             settingsOpen -> settingsOpen = false
             session != null && stageVisible -> stageVisible = false
             detailExerciseId != null -> detailExerciseId = null
@@ -216,6 +226,18 @@ fun AppRoot(
     }
 
     CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
+        CompositionLocalProvider(
+            com.flowtimer.app.ui.sensor.LocalRepCounterNav provides
+                com.flowtimer.app.ui.sensor.RepCounterNavActions(
+                    openProfiles = { calibrationProfilesOpen = true },
+                    openCalibration = { exerciseId ->
+                        stageVisible = false
+                        calibrationExerciseId = exerciseId
+                    },
+                    requestPermissions = { repCounterPermissionTick.value++ },
+                ),
+        ) {
+        com.flowtimer.app.ui.sensor.RepCounterPermissionHost(repCounterPermissionTick)
         Box(modifier = Modifier.fillMaxSize()) {
             if (backdrop != null) {
                 Box(modifier = Modifier.fillMaxSize().layerBackdrop(backdrop)) {
@@ -249,6 +271,14 @@ fun AppRoot(
                                 stageVisible = false
                             },
                             onOpenRestMusic = { restMusicOpen = true },
+                            onOpenCounterSettings = {
+                                stageVisible = false
+                                settingsOpen = true
+                            },
+                            onOpenCalibration = { exerciseId ->
+                                stageVisible = false
+                                calibrationExerciseId = exerciseId
+                            },
                         )
                     }
 
@@ -259,6 +289,7 @@ fun AppRoot(
                             detailExerciseId = null
                             startSession(listOf(item), FREE_TRAINING)
                         },
+                        onOpenCalibration = { calibrationExerciseId = it },
                     )
 
                     twoPane -> Row(modifier = Modifier.fillMaxSize()) {
@@ -274,6 +305,7 @@ fun AppRoot(
                                         detailExerciseId = null
                                         startSession(listOf(item), FREE_TRAINING)
                                     },
+                                    onOpenCalibration = { calibrationExerciseId = it },
                                 )
                             } else {
                                 DetailPanePlaceholder(stringResource(R.string.detail_pane_placeholder))
@@ -416,6 +448,34 @@ fun AppRoot(
                     }
                 }
             }
+
+            // Calibration management above Settings (plan §4.9).
+            AnimatedVisibility(
+                visible = calibrationProfilesOpen,
+                enter = slideInVertically { it },
+                exit = slideOutVertically { it },
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                Box(Modifier.fillMaxSize().background(FlowtimerColors.ScaffoldBackground)) {
+                    com.flowtimer.app.ui.sensor.CalibrationProfilesScreen(
+                        onClose = { calibrationProfilesOpen = false },
+                        onOpenCalibration = { calibrationExerciseId = it },
+                    )
+                }
+            }
+
+            // Calibration wizard on top of everything (plan §4.8/§4.10);
+            // AppTab's back handler ignores this state (see above).
+            val wizardExerciseId = calibrationExerciseId
+            if (wizardExerciseId != null) {
+                Box(Modifier.fillMaxSize().background(FlowtimerColors.ScaffoldBackground)) {
+                    com.flowtimer.app.ui.sensor.CalibrationWizardScreen(
+                        exerciseId = wizardExerciseId,
+                        onClose = { calibrationExerciseId = null },
+                    )
+                }
+            }
+        }
         }
     }
 }

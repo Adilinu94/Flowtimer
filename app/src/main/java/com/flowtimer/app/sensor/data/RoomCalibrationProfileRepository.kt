@@ -52,6 +52,47 @@ class RoomCalibrationProfileRepository(
     fun observeState(exerciseId: String, deviceId: String): Flow<ProfileState> =
         dao.observeHistory(exerciseId, deviceId).map { resolveState(it) }
 
+    /** Per exercise/device summary for management screens (plan §4.9). */
+    data class ProfileSummary(
+        val exerciseId: String,
+        val deviceId: String,
+        val state: ProfileState,
+        val updatedAtMs: Long,
+    )
+
+    /**
+     * All exercise/device pairs with their resolved state, newest first.
+     * Uses the same [resolveState] rule as the live path so UI and pipeline
+     * can never disagree about what "calibrated" means.
+     */
+    fun observeSummaries(): Flow<List<ProfileSummary>> =
+        dao.observeAll().map { rows ->
+            rows
+                .groupBy { it.exerciseId to it.deviceId }
+                .map { (pair, group) ->
+                    ProfileSummary(
+                        exerciseId = pair.first,
+                        deviceId = pair.second,
+                        state = resolveState(group),
+                        updatedAtMs = group.maxOf { it.updatedAtMs },
+                    )
+                }
+                .sortedByDescending { it.updatedAtMs }
+        }
+
+    /** Distinct exercises with a ready profile (settings compact line). */
+    fun observeCalibratedExerciseCount(): Flow<Int> =
+        observeSummaries().map { summaries ->
+            summaries
+                .filter { it.state is ProfileState.Ready }
+                .map { it.exerciseId }
+                .toSet()
+                .size
+        }
+
+    /** Most recently used device, for direct-connect fallbacks. */
+    suspend fun lastDeviceId(): String? = dao.lastDeviceId()
+
     /**
      * Aktive Revision für die Live-Pipeline ([RepCounterController] hängt hier
      * per Methodenreferenz dran). Ein abgelehntes Profil erscheint als `null`:

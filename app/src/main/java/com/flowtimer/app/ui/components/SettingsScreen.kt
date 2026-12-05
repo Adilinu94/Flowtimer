@@ -305,6 +305,11 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(FlowtimerSpacing.xl))
 
+        // --- Bluetooth rep counter (plan §4.1): own section, Flowtimer style.
+        com.flowtimer.app.ui.sensor.RepCounterSettingsSection()
+
+        Spacer(modifier = Modifier.height(FlowtimerSpacing.xl))
+
         // --- Alarm block: master switch first, then everything it governs --
         SettingsCard {
             SettingsSectionLabel(text = stringResource(R.string.settings_sound))
@@ -653,7 +658,7 @@ private const val VIBRATION_MAX_MS = 2000f
 private const val VIBRATION_STEPS = 18
 
 @Composable
-private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
     Surface(
         shape = FlowtimerRadius.card,
         color = FlowtimerColors.Surface,
@@ -669,7 +674,7 @@ private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun SettingsSectionLabel(text: String) {
+internal fun SettingsSectionLabel(text: String) {
     Text(
         text = text,
         style = FlowtimerTypography.bodyStrong,
@@ -730,7 +735,7 @@ internal fun SettingsActionButton(
  * as the switch.
  */
 @Composable
-private fun SettingsToggle(
+internal fun SettingsToggle(
     title: String,
     hint: String,
     checked: Boolean,

@@ -429,6 +429,9 @@ class ActiveSetController(
             rejectionCounts = activeEngine.rejectionCountsSnapshot,
             plausibility = _lastPlausibility.value,
             recount = _lastRecount.value,
+            unknownTemplateReps = synchronized(bufferLock) {
+                bufferedRepEvents.count { it.correlation == null }
+            },
         )
     }
 

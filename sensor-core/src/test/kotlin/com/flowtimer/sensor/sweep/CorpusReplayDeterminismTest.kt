@@ -70,7 +70,7 @@ class CorpusReplayDeterminismTest {
         val window =
             CorpusWindow(
                 setIndex = 0,
-                exerciseId = 7,
+                exerciseId = "7",
                 rateHz = 50.0,
                 axis = listOf(1.0, 0.0, 0.0),
                 bias = listOf(0.0, 0.0, 0.0),
@@ -143,7 +143,7 @@ class CorpusReplayDeterminismTest {
         val directWindow =
             CorpusWindow(
                 setIndex = 0,
-                exerciseId = 7,
+                exerciseId = "7",
                 rateHz = 50.0,
                 axis = listOf(1.0, 0.0, 0.0),
                 bias = listOf(0.0, 0.0, 0.0),

@@ -18,6 +18,8 @@ class RepCounterController(
     val traceStore: TraceStore = TraceStore(),
     /** Durable user opt-in (plan §4.10); default keeps unit tests chip-only. */
     private val counterEnabled: suspend () -> Boolean = { true },
+    /** Debug-only raw-trace recorder (plan §10.2); release is a no-op. */
+    private val traceRecorder: com.flowtimer.app.sensor.diag.SensorTraceRecorder? = null,
 ) : RepCounterCommands {
     private val owner = SupervisorJob(scope.coroutineContext[Job])
     private val scope = CoroutineScope(scope.coroutineContext + owner)
@@ -270,7 +272,10 @@ class RepCounterController(
                 _lastDiagnostics.value = result.diagnostics
                 // Learner hand-off (plan §8.5): the trace lives in the store
                 // until the learner takes it — consume() must not clear it.
-                trace?.let { traceStore.put(identity, it) }
+                trace?.let {
+                    traceStore.put(identity, it)
+                    traceRecorder?.recordSet(result.copy(trace = it))
+                }
                 _countedReps.value = count
                 _phase.value = RepCounterPhase.STOPPED
                 _availability.value = CounterAvailability.STOPPED

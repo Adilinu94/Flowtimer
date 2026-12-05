@@ -485,6 +485,23 @@ private fun SetRow(set: SessionSetEntity) {
                 style = FlowtimerTypography.caption,
                 color = FlowtimerColors.TextSecondary,
             )
+            // Counter provenance is a separate fact from the phone trigger
+            // (plan §4.7); MANUAL rows get no extra label. The raw live
+            // count (sensorReps) never replaces confirmed reps here.
+            val provenanceTextRes =
+                when (set.repSource) {
+                    "SENSOR" -> R.string.rep_source_sensor
+                    "SENSOR_CORRECTED" -> R.string.rep_source_corrected
+                    "SENSOR_UNUSABLE" -> R.string.rep_source_unusable
+                    else -> null
+                }
+            if (provenanceTextRes != null) {
+                Text(
+                    text = stringResource(provenanceTextRes),
+                    style = FlowtimerTypography.caption,
+                    color = FlowtimerColors.TextSecondary,
+                )
+            }
         }
         Spacer(Modifier.width(FlowtimerSpacing.sm))
         if (set.weightKg > 0) {

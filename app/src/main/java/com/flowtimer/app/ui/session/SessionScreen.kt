@@ -26,6 +26,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -167,6 +168,8 @@ fun SessionScreen(
     onMinimize: () -> Unit,
     onFinish: () -> Unit,
     onOpenRestMusic: () -> Unit,
+    onOpenCounterSettings: () -> Unit = {},
+    onOpenCalibration: (String) -> Unit = {},
 ) {
     val app = LocalView.current.context.applicationContext as FlowtimerApp
     // The controller is owned by SessionViewModel (activity-scoped): it is
@@ -259,6 +262,8 @@ fun SessionScreen(
                         anchorFailed = anchorFailed,
                         controller = controller,
                         onMinimize = onMinimize,
+                        onOpenCounterSettings = onOpenCounterSettings,
+                        onOpenCalibration = onOpenCalibration,
                         sharedScope = this@SharedTransitionLayout,
                         animScope = this,
                     )
@@ -324,6 +329,8 @@ private fun WorkView(
     anchorFailed: Boolean,
     controller: SessionController,
     onMinimize: () -> Unit,
+    onOpenCounterSettings: () -> Unit = {},
+    onOpenCalibration: (String) -> Unit = {},
     sharedScope: SharedTransitionScope,
     animScope: AnimatedVisibilityScope,
 ) {
@@ -411,6 +418,15 @@ private fun WorkView(
                 }
             }
 
+            // Rep counter (plan §4.3): slim line without chip, full card
+            // otherwise; renders nothing while the feature is off.
+            RepCounterPanel(
+                controller = controller,
+                exerciseId = item.id,
+                onOpenSettings = onOpenCounterSettings,
+                onOpenCalibration = onOpenCalibration,
+            )
+
             Spacer(Modifier.height(FlowtimerSpacing.lg))
 
             // The "Set läuft" card hides the value entry — exactly wrong for
@@ -419,12 +435,24 @@ private fun WorkView(
             // therefore always shows the steppers + log button. MANUAL mode
             // never arms the sensors, so the card can never appear there.
             val sensorDriven = autoMode && restTrigger != RestTrigger.MANUAL
+            val counterPhase by controller.repCounterView.phase.collectAsStateWithLifecycle()
+            val counterCounting = counterPhase == com.flowtimer.app.sensor.RepCounterPhase.COUNTING
             AnimatedContent(
-                targetState = engineState.setInProgress && sensorDriven && st.setNum > 1,
+                // 0 = steppers/log, 1 = generic "set running", 2 = counter
+                // live (plan §4.3: the counter card replaces SetRunningCard).
+                targetState = when {
+                    counterCounting -> 2
+                    engineState.setInProgress && sensorDriven && st.setNum > 1 -> 1
+                    else -> 0
+                },
                 transitionSpec = { fadeIn(tween(FlowtimerDuration.FadeIn)) togetherWith fadeOut(tween(FlowtimerDuration.FadeOut)) },
                 label = "work-phase",
-            ) { setRunning ->
-                if (setRunning) {
+            ) { workZone ->
+                if (workZone == 2) {
+                    // The counter panel above carries the live state; the
+                    // zone stays empty instead of showing two run cards.
+                    Spacer(Modifier.height(1.dp))
+                } else if (workZone == 1) {
                     SetRunningCard()
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(FlowtimerSpacing.md)) {
@@ -730,7 +758,7 @@ private fun StepperCard(
 }
 
 @Composable
-private fun RoundStepButton(label: String, onClick: () -> Unit) {
+internal fun RoundStepButton(label: String, onClick: () -> Unit) {
     val haptics = rememberStageHaptics()
     val interaction = remember { MutableInteractionSource() }
     Box(
@@ -798,6 +826,7 @@ private fun RestView(
         .firstOrNull { it.id == restMusicTrackId && it.isPlayable() }
         ?.title
     val restMusicScope = rememberCoroutineScope()
+    val pendingProposal by controller.pendingProposal.collectAsStateWithLifecycle()
 
     val haptics = rememberStageHaptics()
     val reduced = rememberReducedMotion()
@@ -891,11 +920,14 @@ private fun RestView(
                 FlowtimerSize.stageRing * fontScale.coerceIn(1f, RING_FONT_SCALE_CAP),
                 maxWidth,
             )
+            // Plan §4.4: with a pending proposal the ring shrinks so the
+            // confirmation card and transport stay reachable without scroll.
+            val cappedRingSize = if (pendingProposal != null) min(ringSize, 200.dp) else ringSize
             val density = LocalDensity.current
             val digitSize = with(density) {
                 (ringSize * if (isOvertime) DIGIT_RING_RATIO_OVERTIME else DIGIT_RING_RATIO).toSp()
             }
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(ringSize)) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(cappedRingSize)) {
                 CountdownRing(
                     progress = progress,
                     strokeWidth = FlowtimerSize.strokeRing,
@@ -966,6 +998,13 @@ private fun RestView(
 
         Spacer(Modifier.height(FlowtimerSpacing.lg))
 
+        // Pending rep confirmation (plan §4.4): below the phase pill, above
+        // transport — visible right after pick-up without hiding countdown.
+        pendingProposal?.let { proposal ->
+            PendingRepProposalCard(proposal = proposal, controller = controller)
+            Spacer(Modifier.height(FlowtimerSpacing.md))
+        }
+
         // V4 §2.2: pause/resume next to the rest controls. Until now the only
         // way to freeze a countdown was a notification action — the wrong place
         // for "the phone just rang".
@@ -985,7 +1024,10 @@ private fun RestView(
                 iconRes = R.drawable.ic_minus,
                 contentDescription = stringResource(R.string.session_nudge_minus),
                 size = FlowtimerSize.transportSecondary,
-                onClick = { controller.nudgeRest(-15) },
+                // Plan §4.4: nudge/presets are locked during pending (pause,
+                // resume and skip stay available).
+                modifier = Modifier.alpha(if (pendingProposal != null) 0.38f else 1f),
+                onClick = { if (pendingProposal == null) controller.nudgeRest(-15) },
             )
             GlassIconButton(
                 iconRes = R.drawable.ic_skip,
@@ -998,7 +1040,8 @@ private fun RestView(
                 iconRes = R.drawable.ic_add,
                 contentDescription = stringResource(R.string.session_nudge_plus),
                 size = FlowtimerSize.transportSecondary,
-                onClick = { controller.nudgeRest(30) },
+                modifier = Modifier.alpha(if (pendingProposal != null) 0.38f else 1f),
+                onClick = { if (pendingProposal == null) controller.nudgeRest(30) },
             )
         }
 
@@ -1039,6 +1082,7 @@ private fun RestView(
                 val next = REST_PRESETS.firstOrNull { it > remaining } ?: (remaining + 60)
                 controller.selectRest(next)
             },
+            enabled = pendingProposal == null,
         )
     }
 }
@@ -1048,9 +1092,13 @@ private fun RestPresetRow(
     selected: Int,
     onSelect: (Int) -> Unit,
     onExtend: () -> Unit,
+    enabled: Boolean = true,
 ) {
     val haptics = rememberStageHaptics()
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.alpha(if (enabled) 1f else 0.38f),
+    ) {
         // The presets scroll: the default rest is 90 s, and it has to be in
         // the list, otherwise the row can never mark the rest that is
         // actually running while the notification announces "Set 1 · 90 s".
@@ -1079,7 +1127,7 @@ private fun RestPresetRow(
                             if (isSelected) FlowtimerColors.TextDisplay else StageSurfaceTint,
                             FlowtimerRadius.pill,
                         )
-                        .clickable {
+                        .clickable(enabled = enabled) {
                             haptics.select()
                             onSelect(preset)
                         }
@@ -1100,7 +1148,7 @@ private fun RestPresetRow(
             modifier = Modifier
                 .size(FlowtimerSize.touchTarget)
                 .background(StageSurfaceTint, FlowtimerRadius.pill)
-                .clickable {
+                .clickable(enabled = enabled) {
                     haptics.select()
                     onExtend()
                 },
@@ -1127,6 +1175,7 @@ private fun SummaryView(
 ) {
     val haptics = rememberStageHaptics()
     val reduced = rememberReducedMotion()
+    val pendingProposal by controller.pendingProposal.collectAsStateWithLifecycle()
     val headlines = stringArrayResource(R.array.session_done_headlines)
     val headline = remember { headlines.random() }
     // Monotonic, like every other in-session duration: a DST switch or a clock
@@ -1186,6 +1235,13 @@ private fun SummaryView(
 
         Spacer(Modifier.height(FlowtimerSpacing.md))
 
+        // Last set still pending (plan §4.5): confirm before the statistics
+        // include it; "Fertig" stays blocked until then.
+        pendingProposal?.let { proposal ->
+            PendingRepProposalCard(proposal = proposal, controller = controller)
+            Spacer(Modifier.height(FlowtimerSpacing.md))
+        }
+
         Row(
             horizontalArrangement = Arrangement.spacedBy(FlowtimerSpacing.md),
             modifier = Modifier.fillMaxWidth(),
@@ -1236,11 +1292,14 @@ private fun SummaryView(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxWidth()
+                .alpha(if (pendingProposal != null) 0.38f else 1f)
                 .pressScale(ghostInteraction)
                 .border(1.dp, FlowtimerColors.TextDisplay.copy(alpha = 0.30f), FlowtimerRadius.pill)
                 .clickable(interactionSource = ghostInteraction, indication = null) {
-                    haptics.confirm()
-                    controller.addSet()
+                    if (pendingProposal == null) {
+                        haptics.confirm()
+                        controller.addSet()
+                    }
                 }
                 .padding(vertical = FlowtimerSpacing.md),
         ) {
@@ -1259,6 +1318,7 @@ private fun SummaryView(
                 controller.finish()
                 onFinish()
             },
+            enabled = pendingProposal == null,
         )
     }
 }
@@ -1392,7 +1452,7 @@ private fun PRCard(pr: com.flowtimer.app.domain.PrItem, index: Int) {
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun NumberInputDialog(
+internal fun NumberInputDialog(
     title: String,
     initial: String,
     keyboardType: KeyboardType,

@@ -124,17 +124,22 @@ class SessionSensorIntegrationTest {
         assertEquals(1, c.sessionState.value!!.completedSets)
         assertEquals(Phase.DONE, c.sessionState.value!!.phase)
     }
-    @Test fun `unusable engaged result defaults to planned reps never zero`() {
+    @Test fun `unusable live defaults to high recount per plan 8-3, never zero`() {
         val c = controller()
         engine.trainingListener!!.onSetStarted(); c.logSet()
         counter.release(count = 0, quality = SignalQuality.UNRELIABLE)
         await { c.pendingProposal.value?.ready == true }
         assertFalse(c.choosePending(RepConfirmationOrigin.LIVE_ACCEPTED))
         assertFalse(c.choosePending(RepConfirmationOrigin.MANUAL_ENTRY))
+        // Plan §8.3 rule 3: live unusable + HIGH recount (fake: 9) -> the
+        // recount is the pre-fill. It is still only a proposal: saving
+        // happens through the explicit confirm below, source stays SENSOR
+        // (machine-accepted, never learning truth).
+        assertEquals(9, c.pendingProposal.value!!.confirmedReps)
         c.confirmPending(c.pendingProposal.value!!.set.setToken)
         val event = engine.events.filterIsInstance<SetCompleted>().single()
-        assertEquals(10, event.reps)
-        assertEquals(RepSource.SENSOR_UNUSABLE.name, event.repSource)
+        assertEquals(9, event.reps)
+        assertEquals(RepSource.SENSOR.name, event.repSource)
         assertFalse(event.learning!!.independentlyConfirmed)
     }
     @Test fun `auto disabled still stops counter without starting rest or logging`() {

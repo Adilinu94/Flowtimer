@@ -68,6 +68,7 @@ fun ActiveSessionDock(
 ) {
     val session by controller.sessionState.collectAsStateWithLifecycle()
     val engineState by controller.engineState.collectAsStateWithLifecycle()
+    val pendingProposal by controller.pendingProposal.collectAsStateWithLifecycle()
     val haptics = rememberStageHaptics()
     var confirmEnd by remember { mutableStateOf(false) }
 
@@ -75,8 +76,10 @@ fun ActiveSessionDock(
 
     // The dock has to say something true about three different situations:
     // working (armed), resting (countdown) and paused. The old shell had no
-    // vocabulary for any of them.
+    // vocabulary for any of them. A pending counter proposal outranks all
+    // of them (plan §4.6): the set exists but is not saved yet.
     val status = when {
+        pendingProposal != null -> stringResource(R.string.rep_dock_pending_status)
         st.phase == Phase.DONE -> stringResource(R.string.dock_finished)
         engineState.phase == TimerPhase.Paused ->
             stringResource(R.string.dock_paused, fmtClock(engineState.remainingSeconds))
@@ -148,7 +151,9 @@ fun ActiveSessionDock(
                     },
             ) {
                 Text(
-                    text = stringResource(R.string.dock_resume_short).uppercase(),
+                    text = stringResource(
+                        if (pendingProposal != null) R.string.rep_dock_check_short else R.string.dock_resume_short,
+                    ).uppercase(),
                     style = FlowtimerTypography.action,
                     color = if (FlowtimerColors.isDark) FlowtimerColors.Black else FlowtimerColors.OnPrimary,
                 )
@@ -180,26 +185,61 @@ fun ActiveSessionDock(
     }
 
     if (confirmEnd) {
-        AlertDialog(
-            onDismissRequest = { confirmEnd = false },
-            title = { Text(stringResource(R.string.dock_end_confirm_title)) },
-            text = { Text(stringResource(R.string.dock_end_confirm_text, name)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirmEnd = false
-                        onEnd()
-                    },
-                    colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.TextPrimary),
-                ) { Text(stringResource(R.string.dock_end).uppercase(), style = FlowtimerTypography.action) }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { confirmEnd = false },
-                    colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.TextSecondary),
-                ) { Text(stringResource(R.string.exercise_create_cancel).uppercase(), style = FlowtimerTypography.action) }
-            },
-        )
+        if (pendingProposal != null) {
+            // Plan §4.6: ending with an unsaved counted set needs its own
+            // choice — check it, discard it deliberately, or abort ending.
+            AlertDialog(
+                onDismissRequest = { confirmEnd = false },
+                title = { Text(stringResource(R.string.rep_pending_end_title)) },
+                text = { Text(stringResource(R.string.rep_pending_end_text)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            confirmEnd = false
+                            onResume()
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.TextPrimary),
+                    ) { Text(stringResource(R.string.rep_dock_check_short).uppercase(), style = FlowtimerTypography.action) }
+                },
+                dismissButton = {
+                    Row {
+                        TextButton(
+                            onClick = { confirmEnd = false },
+                            colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.TextSecondary),
+                        ) { Text(stringResource(R.string.exercise_create_cancel).uppercase(), style = FlowtimerTypography.action) }
+                        TextButton(
+                            onClick = {
+                                confirmEnd = false
+                                controller.discardPending()
+                                onEnd()
+                            },
+                            colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.InterruptRed),
+                        ) { Text(stringResource(R.string.rep_pending_discard_end).uppercase(), style = FlowtimerTypography.action) }
+                    }
+                },
+            )
+        } else {
+            AlertDialog(
+                onDismissRequest = { confirmEnd = false },
+                title = { Text(stringResource(R.string.dock_end_confirm_title)) },
+                text = { Text(stringResource(R.string.dock_end_confirm_text, name)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            confirmEnd = false
+                            onEnd()
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.TextPrimary),
+                    ) { Text(stringResource(R.string.dock_end).uppercase(), style = FlowtimerTypography.action) }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { confirmEnd = false },
+                        colors = ButtonDefaults.textButtonColors(contentColor = FlowtimerColors.TextSecondary),
+                    ) { Text(stringResource(R.string.exercise_create_cancel).uppercase(), style = FlowtimerTypography.action) }
+                },
+            )
+        }
     }
 }
 

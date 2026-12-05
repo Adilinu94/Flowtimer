@@ -69,7 +69,13 @@ data class CorpusLiveRecord(
  */
 data class CorpusWindow(
     val setIndex: Int,
-    val exerciseId: Long,
+    /**
+     * Flowtimer exercise UUID as string (plan §10.3). Legacy numeric ids
+     * (pre-UUID fixtures) are read as their decimal string ("7") — an
+     * explicit foreign format that can never collide with a UUID and is
+     * never silently bucketed as 0/"unknown".
+     */
+    val exerciseId: String,
     val rateHz: Double,
     val axis: List<Double>?,
     val bias: List<Double>?,
@@ -232,7 +238,9 @@ class CorpusLoader(
     ): CorpusWindow =
         CorpusWindow(
             setIndex = windowFields["setIndex"]?.toIntOrNull() ?: -1,
-            exerciseId = windowFields["exerciseId"]?.toLongOrNull() ?: 0L,
+            // UUID strings pass through; legacy numeric ids stay decimal
+            // strings; a missing id is "unknown" — never 0 (plan §10.3).
+            exerciseId = windowFields["exerciseId"]?.trim()?.takeIf { it.isNotEmpty() } ?: "unknown",
             rateHz = windowFields["rateHz"]?.toDoubleOrNull() ?: 50.0,
             axis = windowFields["axis"]?.toDoubleList(),
             bias = windowFields["bias"]?.toDoubleList(),

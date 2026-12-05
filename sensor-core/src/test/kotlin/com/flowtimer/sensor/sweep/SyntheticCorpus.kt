@@ -60,7 +60,7 @@ internal object SyntheticCorpus {
         minQualityScore: Double = CorpusWindow.DEFAULT_MIN_QUALITY_SCORE,
         dtwBand: Int = CorpusWindow.DEFAULT_DTW_BAND,
     ): String =
-        """{"t":"set_window","setIndex":$setIndex,"exerciseId":7,"rateHz":50.0,"n":$n,""" +
+        """{"t":"set_window","setIndex":$setIndex,"exerciseId":"11111111-1111-4111-8111-111111111111","rateHz":50.0,"n":$n,""" +
             """"tsFirst":$tsFirst,"tsLast":${tsFirst + (n - 1) * 20L},""" +
             """"axis":[1.0,0.0,0.0],"bias":[0.0,0.0,0.0],"theta":32.5,""" +
             // Gemessene Steady-State-Werte des Amplitude-60-Korpuszyklus

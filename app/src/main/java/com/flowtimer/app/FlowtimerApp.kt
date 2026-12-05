@@ -79,6 +79,11 @@ class FlowtimerApp : Application() {
     /** Bounded trace hand-off counter → shadow learner (plan §8.5). */
     val traceStore: TraceStore by lazy { TraceStore() }
 
+    /** Raw-trace recorder: JSONL writer in debug builds, no-op in release. */
+    val sensorTraceRecorder: com.flowtimer.app.sensor.diag.SensorTraceRecorder by lazy {
+        com.flowtimer.app.sensor.diag.SensorTraceRecorders.create(this)
+    }
+
     /** Shadow-only learner (plan §9.1): reports candidates, persists nothing. */
     val profileLearner: ProfileLearner by lazy {
         ProfileLearner.withRepository(
@@ -104,6 +109,7 @@ class FlowtimerApp : Application() {
             profiles = calibrationRepository::observeActive,
             traceStore = traceStore,
             counterEnabled = { timerPreferences.repCounterEnabled.first() },
+            traceRecorder = sensorTraceRecorder,
         )
     }
 

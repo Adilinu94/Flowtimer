@@ -38,6 +38,12 @@ data class SetDiagnostics(
      * Ein Vorschlag, nie ein stilles Ueberschreiben; null bei zu wenig Signal.
      */
     val recount: SetRecount.Result? = null,
+    /**
+     * Gezaehlte Reps ohne Template-Vergleich (VZ-E UNKNOWN-Evidenz). Solche
+     * Reps sind Bootstrap-Vorschlaege, keine validierte Form — die Diagnose
+     * macht sie sichtbar, statt sie als Match zu verkaufen.
+     */
+    val unknownTemplateReps: Int = 0,
 ) {
     /** Gesamtzahl der abgelehnten Rep-Kandidaten. */
     val totalRejections: Int

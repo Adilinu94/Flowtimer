@@ -326,7 +326,22 @@ class SessionController(
                 val result = repCounter?.finish(key)?.takeIf { it.key.set == key }
                 counterStart?.join()
                 val pending = _pendingProposal.value?.takeIf { it.set == key } ?: return@launch
-                _pendingProposal.value = pending.copy(result = result, ready = true)
+                // Plan §8.3 default selection (pre-fill only, never a save):
+                // pre-boundary edit wins; else usable live; else HIGH recount;
+                // else planned. Edits made while PREPARING are preserved.
+                val withDefault =
+                    if (pending.userEdited) {
+                        pending
+                    } else when {
+                        result?.usable == true ->
+                            pending.copy(confirmedReps = result.countedReps, origin = RepConfirmationOrigin.LIVE_ACCEPTED)
+
+                        result?.recount?.isSuggestion == true && result.recount.count > 0 ->
+                            pending.copy(confirmedReps = result.recount.count, origin = RepConfirmationOrigin.RECOUNT_ACCEPTED)
+
+                        else -> pending
+                    }
+                _pendingProposal.value = withDefault.copy(result = result, ready = true)
                 pendingTraceExpiry?.cancel()
                 pendingTraceExpiry = scope.launch {
                     kotlinx.coroutines.delay(RepCounterController.RESULT_RETENTION_MS)
@@ -578,7 +593,8 @@ class SessionController(
      * the frozen stretch can never be billed as rest when the set is logged.
      */
     fun pauseRest() {
-        if (_pendingProposal.value != null) return
+        // Plan §4.4: pause/resume stay available during pending — they do
+        // not touch the frozen boundary or the deferred advance target.
         val st = _sessionState.value ?: return
         if (st.phase != Phase.REST) return
         if (engine.state.value.phase != TimerPhase.Running) return
@@ -588,7 +604,7 @@ class SessionController(
 
     /** Continue a frozen countdown. */
     fun resumeRest() {
-        if (_pendingProposal.value != null) return
+        // Exception from the pending guard, as in pauseRest (plan §4.4).
         val st = _sessionState.value ?: return
         if (st.phase != Phase.REST) return
         if (engine.state.value.phase != TimerPhase.Paused) return
