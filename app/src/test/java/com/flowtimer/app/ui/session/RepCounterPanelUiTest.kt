@@ -2,6 +2,8 @@ package com.flowtimer.app.ui.session
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
@@ -64,6 +66,11 @@ class RepCounterPanelUiTest {
         val controller = harness.controller()
         harness.counter.availability.value = CounterAvailability.NO_CHIP
         renderPanel(controller)
+        // Panel gates on the DataStore enabled flow — wait for it to land.
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithContentDescription("No counter connected").fetchSemanticsNodes().isNotEmpty() ||
+                compose.onAllNodesWithText("No counter connected").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithText("No counter connected").assertIsDisplayed()
         compose.onNodeWithText("CONNECT").assertIsDisplayed()
     }
@@ -76,6 +83,9 @@ class RepCounterPanelUiTest {
         harness.counter.countedReps.value = 10
         harness.counter.waveform.value = listOf(0.4f, 1.2f, 2.4f, 1.0f)
         renderPanel(controller)
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithContentDescription("10 reps counted").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithContentDescription("10 reps counted").assertIsDisplayed()
         compose.onNodeWithText("Signal good").assertIsDisplayed()
         compose.onNodeWithText("STOP COUNTING").assertIsDisplayed()
@@ -88,6 +98,9 @@ class RepCounterPanelUiTest {
         val controller = harness.controller()
         harness.counter.availability.value = CounterAvailability.NO_PROFILE
         renderPanel(controller)
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithText("Not calibrated for this exercise").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithText("Not calibrated for this exercise").assertIsDisplayed()
         compose.onNodeWithText("CALIBRATE").assertIsDisplayed()
     }
