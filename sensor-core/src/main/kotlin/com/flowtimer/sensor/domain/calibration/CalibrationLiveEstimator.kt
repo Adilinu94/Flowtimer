@@ -30,9 +30,10 @@ internal object CalibrationLiveEstimator {
         sigmaGyro: Double,
     ): Int {
         val threshold = max(CalibrationThresholds.MIN_ACTIVITY_GYRO_DEG_PER_SEC, 4.0 * sigmaGyro)
+        val data = ArrayList(buf)
         var bursts = 0
         var run = 0
-        for (s in buf) {
+        for (s in data) {
             val dx = s.gx - bias[0]
             val dy = s.gy - bias[1]
             val dz = s.gz - bias[2]
@@ -69,8 +70,9 @@ internal object CalibrationLiveEstimator {
         useLearnedCfg: Boolean,
         provisionalRefractoryS: Double,
     ): Int {
-        if (buf.isEmpty()) return 0
-        val gp = gyroProjection(buf, achse, bias)
+        val data = ArrayList(buf)
+        if (data.isEmpty()) return 0
+        val gp = gyroProjection(data, achse, bias)
         if (useLearnedCfg && sweepCfg != null && baselineChosen != null) {
             return zaehleEdge(
                 signal = gp,
@@ -100,9 +102,10 @@ internal object CalibrationLiveEstimator {
         achse: DoubleArray,
         bias: DoubleArray,
     ): DoubleArray {
-        val out = DoubleArray(buf.size)
-        for (i in buf.indices) {
-            val s = buf[i]
+        val data = ArrayList(buf)
+        val out = DoubleArray(data.size)
+        for (i in data.indices) {
+            val s = data[i]
             out[i] =
                 (s.gx - bias[0]) * achse[0] +
                 (s.gy - bias[1]) * achse[1] +

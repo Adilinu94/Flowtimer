@@ -1,6 +1,8 @@
 package com.flowtimer.sensor.domain
 
 import com.flowtimer.sensor.domain.calibration.CalibrationController
+import com.flowtimer.sensor.domain.calibration.axisAnalysis
+import com.flowtimer.sensor.domain.calibration.restStats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -110,5 +112,43 @@ class CalibrationAxisTest {
         )
         assertTrue("varianceShare muss hoch sein", result.axisVarianceShare > 0.4)
         assertEquals(result.axisVarianceShare, result.review!!.axisVarianceShare, 1e-9)
+    }
+
+    /**
+     * Geraete-Befund 2026-12-05: Handling vor/nach der Einzel-Rep (Stick
+     * aufnehmen, Tippen) darf t0 nicht auf die Gesamtspanne aufblaehen —
+     * sonst findet der Sweep (Refraktor 0,35–0,75 × t0) nie nSoll und die
+     * Kalibrierung scheitert auf echter Hardware. t0 muss aus dem
+     * Rep-Segment selbst kommen (~2,4 s), nicht aus der Puffer-Spanne (~16 s).
+     */
+    @Test
+    fun `t0 kommt aus dem rep-segment, nicht aus handling davor und danach`() {
+        buf.clear()
+        ts = 0L
+        restInto(2.0)
+        val restSamples = buf.toList()
+
+        fun handling(seconds: Double) {
+            val n = (seconds * 50).toInt()
+            for (k in 0 until n) {
+                s(0.0, 0.0, 25.0 * sin(2 * PI * 0.5 * k / 50.0))
+            }
+        }
+
+        handling(6.0)
+        restInto(1.0)
+        repsInto(doubleArrayOf(1.0, 0.0, 0.0), 1)
+        restInto(1.0)
+        handling(6.0)
+
+        val rest = restStats(restSamples, 50.0)
+        val res = axisAnalysis(buf, rest, 50.0)
+        assertNotNull(res)
+        val spanS = buf.size / 50.0
+        assertTrue("Fixture muss eine lange Gesamtspanne haben (span=$spanS)", spanS > 12.0)
+        assertTrue(
+            "t0 muss das Rep-Segment sein, nicht die Spanne (t0=${res!!.t0}, span=$spanS)",
+            res.t0 in 1.8..3.4,
+        )
     }
 }

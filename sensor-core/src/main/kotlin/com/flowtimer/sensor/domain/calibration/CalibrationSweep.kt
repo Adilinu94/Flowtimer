@@ -65,7 +65,10 @@ internal fun restStats(
     buf: List<SensorSample>,
     sampleRateHz: Double,
 ): RestStats {
-    val n = buf.size
+    // Defensiv kopieren: ein Aufruf mit einer Live-Liste (Collector fuegt
+    // parallel hinzu) darf nie per Iterator/SubList-Plattform laufen.
+    val data = ArrayList(buf)
+    val n = data.size
     if (n == 0) {
         return RestStats(
             0,
@@ -81,7 +84,7 @@ internal fun restStats(
     val dropEnd = min(n / 4, max(1, (0.4 * sampleRateHz).toInt()))
     val dropStart = min(n / 6, max(0, n - dropEnd - 10))
     val end = max(dropStart + 1, n - dropEnd)
-    val window = buf.subList(dropStart, end)
+    val window = data.subList(dropStart, end)
 
     val accelMag = window.map { it.accelMagnitude }
     val bias =
@@ -120,8 +123,11 @@ internal fun axisAnalysis(
     rest: RestStats,
     sampleRateHz: Double,
 ): AxisResult? {
+    // Crash 2026-12-05: buf wurde live vom Collector beschrieben ->
+    // ConcurrentModificationException im map() unten. Auf Snapshot arbeiten.
+    val data = ArrayList(buf)
     val bias = rest.gyroBias
-    val gyroZ = buf.map { s -> doubleArrayOf(s.gx - bias[0], s.gy - bias[1], s.gz - bias[2]) }
+    val gyroZ = data.map { s -> doubleArrayOf(s.gx - bias[0], s.gy - bias[1], s.gz - bias[2]) }
     val gyroMag = gyroZ.map { r -> sqrt(r[0] * r[0] + r[1] * r[1] + r[2] * r[2]) }
     val schwelle = max(CalibrationThresholds.MIN_ACTIVITY_GYRO_DEG_PER_SEC, 4.0 * rest.sigmaGyro)
     val aktiv = gyroMag.indices.filter { gyroMag[it] > schwelle }
@@ -134,10 +140,84 @@ internal fun axisAnalysis(
     val projected = fenster.map { r -> r[0] * axis[0] + r[1] * axis[1] + r[2] * axis[2] }
     return AxisResult(
         achse = axis,
-        t0 = (i1 - i0) / sampleRateHz,
+        t0 = repSegmentSeconds(gyroMag, schwelle, sampleRateHz) ?: ((i1 - i0) / sampleRateHz),
         gyroPeak = projected.max(),
         varianceShare = varianceShare,
     )
+}
+
+/**
+ * Dauer des Bewegungssegments um den staerksten Peak in Sekunden:
+ * geglaettete Gyro-Magnitude, Expansion vom Peak bis die Magnitude fuer
+ * mehr als 0,5 s unter der Schwelle bleibt (Richtungswechsel in der
+ * Rep-Mitte und kurze Haltepausen werden ueberbrueckt).
+ *
+ * Ersetzt die Spanne erstes→letztes aktives Sample als t0-Schaetzung.
+ * Geraete-Befund 2026-12-05 (echter M5Stick): Handling vor/nach der
+ * Einzel-Rep (Aufnehmen, Tippen mit dem Stick in der Hand) blaeht diese
+ * Spanne auf 30 s+, und der Sweep findet dann keine Konfiguration mehr
+ * (Refraktor-Kandidaten 0,35–0,75 × t0 zaehlen nie nSoll). Die Rep ist
+ * die staerkste Bewegung im Puffer — ihr Segment (~2–5 s) ist
+ * unempfindlich gegen Handling davor/danach. Rueckgabe null, wenn das
+ * geglaettete Maximum die Schwelle nicht erreicht (Aufrufer faellt auf
+ * die volle Spanne zurueck).
+ */
+internal fun repSegmentSeconds(
+    gyroMag: List<Double>,
+    schwelle: Double,
+    sampleRateHz: Double,
+): Double? {
+    val smoothed = movingAverage(gyroMag, max(1, (0.2 * sampleRateHz).toInt()))
+    val peak =
+        smoothed.indices.maxByOrNull { smoothed[it] } ?: return null
+    if (smoothed[peak] <= schwelle) return null
+    val bridge = max(1, (0.5 * sampleRateHz).toInt())
+
+    var start = peak
+    var gap = 0
+    var i = peak
+    while (i >= 0) {
+        if (smoothed[i] > schwelle) {
+            start = i
+            gap = 0
+        } else {
+            gap++
+            if (gap > bridge) break
+        }
+        i--
+    }
+    var end = peak
+    gap = 0
+    i = peak
+    while (i < smoothed.size) {
+        if (smoothed[i] > schwelle) {
+            end = i
+            gap = 0
+        } else {
+            gap++
+            if (gap > bridge) break
+        }
+        i++
+    }
+    return (end - start + 1) / sampleRateHz
+}
+
+/** Gleitender Mittelwert (Boxcar) ueber [window] Samples, O(n) via Praefixsummen. */
+internal fun movingAverage(
+    values: List<Double>,
+    window: Int,
+): DoubleArray {
+    if (values.isEmpty()) return DoubleArray(0)
+    val prefix = DoubleArray(values.size + 1)
+    for (i in values.indices) prefix[i + 1] = prefix[i] + values[i]
+    val out = DoubleArray(values.size)
+    val half = window / 2
+    for (i in values.indices) {
+        val from = max(0, i - half)
+        val to = min(values.size, from + window)
+        out[i] = (prefix[to] - prefix[from]) / (to - from)
+    }
+    return out
 }
 
 // --- Stage B: candidate signals + known-count sweep -------------------------
@@ -180,13 +260,14 @@ internal fun candidateSignals(
     bias: DoubleArray,
     sampleRateHz: Double,
 ): Map<ChosenSignal, DoubleArray> {
+    val data = ArrayList(buf)
     val gyroWeight = 0.05 // same formula as SignalProcessor
-    val n = buf.size
+    val n = data.size
     val gP = DoubleArray(n)
     val gyroMag = DoubleArray(n)
     val combinedRaw = DoubleArray(n)
     for (i in 0 until n) {
-        val s = buf[i]
+        val s = data[i]
         val dx = s.gx - bias[0]
         val dy = s.gy - bias[1]
         val dz = s.gz - bias[2]

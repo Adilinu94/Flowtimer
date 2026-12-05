@@ -179,6 +179,31 @@ class CalibrationController(
     private val bufB = mutableListOf<SensorSample>()
     private val bufC = mutableListOf<SensorSample>()
 
+    // Geraete-Crash 2026-12-05 (echter M5Stick): BLE-Samples kommen auf dem
+    // Collector-Thread in diese Puffer, waehrend finishStage() und die
+    // Live-Getter sie auf dem Main-Thread iterieren ->
+    // ConcurrentModificationException in axisAnalysis. Jeder Pufferzugriff
+    // laeuft deshalb ueber diese Helfer; Auswertungen sehen immer einen
+    // Snapshot unter dem Puffer-Lock (Stufen-Schnittmoment).
+    private fun addLocked(
+        buf: MutableList<SensorSample>,
+        sample: SensorSample,
+    ) {
+        synchronized(buf) { buf.add(sample) }
+    }
+
+    private fun snapshotLocked(buf: MutableList<SensorSample>): List<SensorSample> =
+        synchronized(buf) { ArrayList(buf) }
+
+    private fun clearLocked(buf: MutableList<SensorSample>) {
+        synchronized(buf) { buf.clear() }
+    }
+
+    private fun sizeLocked(buf: MutableList<SensorSample>): Int = synchronized(buf) { buf.size }
+
+    private fun isEmptyLocked(buf: MutableList<SensorSample>): Boolean =
+        synchronized(buf) { buf.isEmpty() }
+
     private var rest: RestStats? = null
     private var axisResult: AxisResult? = null
 
@@ -196,19 +221,20 @@ class CalibrationController(
     val bufferedSampleCount: Int
         get() =
             when (stage) {
-                Stage.REST -> bufRest.size
-                Stage.SINGLE_REP -> bufA.size
-                Stage.KNOWN_SET -> bufB.size
-                Stage.SLOW_SET -> bufC.size
+                Stage.REST -> sizeLocked(bufRest)
+                Stage.SINGLE_REP -> sizeLocked(bufA)
+                Stage.KNOWN_SET -> sizeLocked(bufB)
+                Stage.SLOW_SET -> sizeLocked(bufC)
                 else -> 0
             }
 
     /** Live rest-gate metrics for the wizard UI (null outside REST / empty). */
     val liveRestGate: RestGateSnapshot?
         get() {
-            if (stage != Stage.REST || bufRest.isEmpty()) return null
-            val stats = restStats(bufRest, sampleRateHz)
-            val seconds = bufRest.size / sampleRateHz
+            val snap = snapshotLocked(bufRest)
+            if (stage != Stage.REST || snap.isEmpty()) return null
+            val stats = restStats(snap, sampleRateHz)
+            val seconds = snap.size / sampleRateHz
             return RestGateSnapshot(
                 seconds = seconds,
                 n = stats.n,
@@ -236,15 +262,19 @@ class CalibrationController(
             when (stage) {
                 Stage.SINGLE_REP -> {
                     val restS = rest ?: return null
-                    CalibrationLiveEstimator.activityBursts(bufA, restS.gyroBias, restS.sigmaGyro)
+                    CalibrationLiveEstimator.activityBursts(
+                        snapshotLocked(bufA),
+                        restS.gyroBias,
+                        restS.sigmaGyro,
+                    )
                 }
 
                 Stage.KNOWN_SET -> {
-                    liveCount(bufB, useLearnedCfg = false)
+                    liveCount(snapshotLocked(bufB), useLearnedCfg = false)
                 }
 
                 Stage.SLOW_SET -> {
-                    liveCount(bufC, useLearnedCfg = true)
+                    liveCount(snapshotLocked(bufC), useLearnedCfg = true)
                 }
 
                 else -> {
@@ -310,10 +340,10 @@ class CalibrationController(
         if (currentIndex < targetIndex) return
 
         // Puffer der Ziel-Stufe und aller spaeteren Sammel-Stufen verwerfen.
-        if (targetIndex <= 0) bufRest.clear()
-        if (targetIndex <= 1) bufA.clear()
-        if (targetIndex <= 2) bufB.clear()
-        if (targetIndex <= 3) bufC.clear()
+        if (targetIndex <= 0) clearLocked(bufRest)
+        if (targetIndex <= 1) clearLocked(bufA)
+        if (targetIndex <= 2) clearLocked(bufB)
+        if (targetIndex <= 3) clearLocked(bufC)
 
         // Abgeleitetes verwerfen, das auf den verworfenen Puffern beruht.
         if (targetIndex <= 0) rest = null
@@ -337,10 +367,10 @@ class CalibrationController(
     fun start() {
         stage = Stage.REST
         isRunning = true
-        bufRest.clear()
-        bufA.clear()
-        bufB.clear()
-        bufC.clear()
+        clearLocked(bufRest)
+        clearLocked(bufA)
+        clearLocked(bufB)
+        clearLocked(bufC)
         rest = null
         axisResult = null
         finalAxisVarianceShare = null
@@ -361,10 +391,10 @@ class CalibrationController(
         // verfaelschen. UNKNOWN (Synthetic/Fake) bleibt unverändert gueltig.
         if (sample.timingQuality == com.flowtimer.sensor.domain.SampleTimingQuality.ESTIMATED) return
         when (stage) {
-            Stage.REST -> bufRest.add(sample)
-            Stage.SINGLE_REP -> bufA.add(sample)
-            Stage.KNOWN_SET -> bufB.add(sample)
-            Stage.SLOW_SET -> bufC.add(sample)
+            Stage.REST -> addLocked(bufRest, sample)
+            Stage.SINGLE_REP -> addLocked(bufA, sample)
+            Stage.KNOWN_SET -> addLocked(bufB, sample)
+            Stage.SLOW_SET -> addLocked(bufC, sample)
             else -> Unit
         }
     }
@@ -416,15 +446,15 @@ class CalibrationController(
         if (count < 1 || stage != Stage.REVIEW) return false
         if (forStage == Stage.KNOWN_SET) {
             knownSetCount = count
-            if (bufB.isEmpty() || axisResult == null || rest == null) return false
+            if (isEmptyLocked(bufB) || axisResult == null || rest == null) return false
             deriveFinalAxisFromKnownSet()
             runBSweep()
-            if (sweepCfg != null && bufC.isNotEmpty()) runC()
+            if (sweepCfg != null && !isEmptyLocked(bufC)) runC()
             return sweepCfg != null
         }
         if (forStage == Stage.SLOW_SET) {
             slowSetCount = count
-            if (sweepCfg == null || bufC.isEmpty()) return false
+            if (sweepCfg == null || isEmptyLocked(bufC)) return false
             runC()
             return true
         }
@@ -473,7 +503,7 @@ class CalibrationController(
             if (intervals.size > 1 && intervalsMean > 0) std(intervals) / intervalsMean else null
         val slowSig = signalsC?.get(cfg.signal)
         val slowCount =
-            if (slowSig != null && bufC.isNotEmpty()) {
+            if (slowSig != null && !isEmptyLocked(bufC)) {
                 zaehleEdge(slowSig, sampleRateHz, theta, cfg.refractoryS, baseline, prominenz = cfg.prominenz).size
             } else {
                 null
@@ -531,9 +561,9 @@ class CalibrationController(
     private fun calibrateAccelThreshold(marks: List<RepMark>): Double {
         if (marks.size < MIN_ACCEL_CALIBRATION_PEAKS) return 0.0
         val restS = rest ?: return 0.0
-        if (bufB.isEmpty()) return 0.0
+        if (isEmptyLocked(bufB)) return 0.0
 
-        val deviation = accelDeviation(bufB)
+        val deviation = accelDeviation(snapshotLocked(bufB))
         val noiseSigma = restS.sigmaAccel
         val half = max(1, (sampleRateHz * ACCEL_PEAK_WINDOW_S).toInt())
         val peaks =
@@ -566,18 +596,19 @@ class CalibrationController(
     // --- Stage evaluation -------------------------------------------------
 
     private fun finishRest(): CalibrationFailure? {
-        val seconds = bufRest.size / sampleRateHz
+        val snap = snapshotLocked(bufRest)
+        val seconds = snap.size / sampleRateHz
         if (seconds < CalibrationThresholds.REST_MIN_SECONDS) {
             return CalibrationFailure.RestTooShort(
                 measuredSeconds = seconds,
                 requiredSeconds = CalibrationThresholds.REST_MIN_SECONDS,
             )
         }
-        val stats = restStats(bufRest, sampleRateHz)
+        val stats = restStats(snap, sampleRateHz)
         if (!stats.gateOk) {
             val gyroFailed = stats.gyroMagMean >= CalibrationThresholds.REST_GYRO_MEAN_MAX_DEG_PER_SEC
             val accelFailed = stats.sigmaAccel >= CalibrationThresholds.REST_ACCEL_SIGMA_MAX_G
-            bufRest.clear()
+            clearLocked(bufRest)
             return CalibrationFailure.RestGateFailed(
                 gyroMagMean = stats.gyroMagMean.takeIf { gyroFailed },
                 accelSigma = stats.sigmaAccel.takeIf { accelFailed },
@@ -589,9 +620,9 @@ class CalibrationController(
     }
 
     private fun finishSingleRep(): CalibrationFailure? {
-        val res = axisAnalysis(bufA, rest!!, sampleRateHz)
+        val res = axisAnalysis(snapshotLocked(bufA), rest!!, sampleRateHz)
         if (res == null) {
-            bufA.clear()
+            clearLocked(bufA)
             return CalibrationFailure.NoMotionWindow
         }
         axisResult = res
@@ -602,7 +633,7 @@ class CalibrationController(
     private fun runBSweep() {
         val axis = axisResult ?: return
         val restS = rest ?: return
-        signalsB = candidateSignals(bufB, axis.achse, restS.gyroBias, sampleRateHz)
+        signalsB = candidateSignals(snapshotLocked(bufB), axis.achse, restS.gyroBias, sampleRateHz)
         metaB = signalMeta(signalsB!!, sampleRateHz)
         sweepCfg = knownCountSweep(signalsB!!, metaB!!, axis.t0, knownSetCount, sampleRateHz)
         val cfg = sweepCfg
@@ -630,7 +661,7 @@ class CalibrationController(
     private fun deriveFinalAxisFromKnownSet() {
         val restS = rest ?: return
         val provisional = axisResult ?: return
-        val derived = axisAnalysis(bufB, restS, sampleRateHz) ?: return
+        val derived = axisAnalysis(snapshotLocked(bufB), restS, sampleRateHz) ?: return
         axisResult = AxisResult(
             achse = derived.achse,
             t0 = provisional.t0,
@@ -653,7 +684,7 @@ class CalibrationController(
         val sigB = signalsB ?: return
         val axis = axisResult ?: return
         val restS = rest ?: return
-        signalsC = candidateSignals(bufC, axis.achse, restS.gyroBias, sampleRateHz)
+        signalsC = candidateSignals(snapshotLocked(bufC), axis.achse, restS.gyroBias, sampleRateHz)
         val res =
             stufeC(
                 sigB[cfg.signal]!!,
