@@ -1,0 +1,66 @@
+# Flowtimer BLE counter protocol — local canonical specification.
+#
+# This file is the ONLY wire-format source of truth for
+# BleProtocolParser.kt / BleSensorProvider.kt in this repository.
+# Hardware verification status (plan gate HW-1): NOT YET VERIFIED against a
+# physical device/firmware in this project. Every field below describes the
+# format the app implements; firmware identity and timing must be captured
+# on real hardware before any accuracy claim is made.
+
+protocol:
+  name: flowtimer-ble-imu
+  versions:
+    - version: 1
+      total_bytes: 52
+      header_bytes: 4
+      gyro_scale: 0.01        # int16 -> deg/s
+    - version: 2
+      total_bytes: 53
+      header_bytes: 5         # + uint8 protocol_version at offset 4
+      gyro_scale: 0.02
+      version_byte_offset: 4
+      version_byte_value: 2
+  samples_per_batch: 4
+  bytes_per_sample: 12
+  sample_layout: [ax, ay, az, gx, gy, gz]   # int16 little-endian each
+  accel_scale: 0.001          # int16 -> g
+  timestamp:
+    field: uint32_le_millis_since_device_boot
+    offset: 0
+    wrap: 2^32 (~49.7 days); app unwraps to monotonic Long
+    spacing:
+      v2: 20 ms between consecutive samples, also across batch boundaries (guaranteed)
+      v1: no guarantee; app interpolates intra-batch positions between
+          neighbouring batch timestamps (LegacyBatchTimebase) and marks
+          them INTERPOLATED, or ESTIMATED after a 120 ms lookahead flush
+
+gatt:
+  service_uuid: "0000fee0-0000-1000-8000-00805f9b34fb"
+  characteristics:
+    sensor_data:
+      uuid: "0000fee1-0000-1000-8000-00805f9b34fb"
+      direction: device -> app (notify preferred, read() polling fallback)
+      payload: one batch as above
+    control_point:
+      uuid: "0000fee2-0000-1000-8000-00805f9b34fb"
+      direction: app -> device (write)
+      commands:
+        start_stream: 0x01
+        stop_stream: 0x02
+    device_event:
+      uuid: "0000fee4-0000-1000-8000-00805f9b34fb"
+      direction: device -> app (notify + 250 ms poll fallback)
+      payload: [seq uint8 nonzero, event_id uint8]; count_primary = device button
+
+scan:
+  advertise_names: [FlowRep, GymTracker]
+  preferred_filter: service UUID fee0, name fallback as listed
+  timeout_ms: 15000
+
+transport:
+  requested_mtu: 185          # HyperOS MTU-517 off-by-one workaround; stacks may negotiate larger
+  nominal_batch_interval_ms: 80   # 4 samples * 20 ms
+
+privacy:
+  full_ble_address_never_shown_in_ui_logs_or_exports: true
+  short_label: last four hex chars of the address

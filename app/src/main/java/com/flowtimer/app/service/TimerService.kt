@@ -3,10 +3,14 @@ package com.flowtimer.app.service
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.ServiceCompat
 import com.flowtimer.app.FlowtimerApp
+import com.flowtimer.app.sensor.ForegroundNeeds
+import com.flowtimer.app.sensor.SensorForegroundPolicy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -29,6 +33,14 @@ class TimerService : Service() {
     private var idleJob: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var isForeground = false
+
+    /**
+     * Plan §5.6: typed promotion. [promotedTypes] only ever grows within one
+     * service lifetime — a type once granted is never claimed removed; a
+     * falling need simply stops *new* promotions.
+     */
+    private var promotedTypes = 0
+    private var currentNeeds = ForegroundNeeds()
 
     /**
      * Content key of the last posted notification. The engine ticks five times
@@ -65,6 +77,23 @@ class TimerService : Service() {
                 // app is foreground and no service exists.
             }
         }
+        // Plan §5.6: the connectedDevice type joins only on real BLE need.
+        // The needs come from the central FlowtimerApp flow — the service
+        // never derives its own second truth from screen-local state.
+        scope.launch {
+            (application as FlowtimerApp).foregroundNeeds.collect { needs ->
+                currentNeeds = needs
+                val required = SensorForegroundPolicy.requiredTypes(needs)
+                val missingConnectedDevice =
+                    required and SensorForegroundPolicy.TYPE_CONNECTED_DEVICE != 0 &&
+                        promotedTypes and SensorForegroundPolicy.TYPE_CONNECTED_DEVICE == 0
+                if (missingConnectedDevice ||
+                    (!isForeground && (needs.timerSessionActive || needs.mediaPlaybackActive))
+                ) {
+                    ensureForeground(required)
+                }
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -93,13 +122,23 @@ class TimerService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun ensureForeground() {
-        if (isForeground) return
+    private fun ensureForeground(
+        types: Int = SensorForegroundPolicy.requiredTypes(currentNeeds),
+    ) {
+        if (isForeground && promotedTypes and types == types) return
         try {
-            startForeground(
-                TimerNotificationBuilder.NOTIFICATION_ID,
-                TimerNotificationBuilder.build(this, engine.state.value),
-            )
+            val notification = TimerNotificationBuilder.build(this, engine.state.value)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ServiceCompat.startForeground(
+                    this,
+                    TimerNotificationBuilder.NOTIFICATION_ID,
+                    notification,
+                    types,
+                )
+            } else {
+                startForeground(TimerNotificationBuilder.NOTIFICATION_ID, notification)
+            }
+            promotedTypes = promotedTypes or types
             isForeground = true
             // A foreground notification just went through, so posting is
             // possible again (e.g. the permission was granted in the meantime).

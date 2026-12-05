@@ -74,7 +74,12 @@ class SessionSensorIntegrationTest {
         assertEquals(42.5, event.weightKg, 0.0)
         assertEquals(8, event.sensorReps)
         assertEquals(RepSource.SENSOR_CORRECTED.name, event.repSource)
-        assertTrue(event.learning!!.independentlyConfirmed)
+        // Plan §8.2: the edit happened while the counter was engaged and
+        // its live value was visible — assisted, not blind truth. (The old
+        // assertion expected the pre-truth-quality "edited = independent"
+        // semantics.)
+        assertFalse(event.learning!!.independentlyConfirmed)
+        assertEquals(TruthQuality.ASSISTED_CORRECTION, event.learning!!.effectiveTruthQuality)
         assertEquals(p.completedAt, event.timestamp)
         assertEquals(p.timing.setStartedAt, event.setStartedAt)
         assertEquals(1, engine.restStarts)
@@ -183,6 +188,7 @@ class SessionSensorIntegrationTest {
         override val lastResult = MutableStateFlow<RepCountResult?>(null)
         override val waveform = MutableStateFlow<List<Float>>(emptyList())
         override val availability = MutableStateFlow(CounterAvailability.READY)
+        override val lastDiagnostics = MutableStateFlow<com.flowtimer.sensor.domain.SetDiagnostics?>(null)
         var starts = 0; var finishes = 0
         var available = true
         lateinit var key: CounterSetKey

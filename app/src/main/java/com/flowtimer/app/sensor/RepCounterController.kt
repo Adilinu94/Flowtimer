@@ -14,6 +14,10 @@ class RepCounterController(
     scope: CoroutineScope,
     private val workerDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val profiles: (String, String) -> Flow<CalibrationProfile?> = { _, _ -> emptyFlow() },
+    /** Bounded learner hand-off (plan §8.5); share the app-scoped instance. */
+    val traceStore: TraceStore = TraceStore(),
+    /** Durable user opt-in (plan §4.10); default keeps unit tests chip-only. */
+    private val counterEnabled: suspend () -> Boolean = { true },
 ) : RepCounterCommands {
     private val owner = SupervisorJob(scope.coroutineContext[Job])
     private val scope = CoroutineScope(scope.coroutineContext + owner)
@@ -59,8 +63,16 @@ class RepCounterController(
     private var lastWaveAt = Long.MIN_VALUE
     private val _availability = MutableStateFlow(CounterAvailability.NO_CHIP)
     override val availability = _availability.asStateFlow()
+    private val _lastDiagnostics = MutableStateFlow<SetDiagnostics?>(null)
+    override val lastDiagnostics = _lastDiagnostics.asStateFlow()
 
     override suspend fun start(key: CounterSetKey): Boolean = mutex.withLock {
+        // Plan §4.10: feature switch off = completely absent (no panel, no
+        // start, no BLE traffic). The UI gates rendering on the same pref.
+        if (!counterEnabled()) {
+            _availability.value = CounterAvailability.NO_CHIP
+            return@withLock false
+        }
         val gen = synchronized(guard) {
             if (closed || activeKey != null ||
                 (bound == key && (!workOpen || _phase.value == RepCounterPhase.COUNTING))) return@withLock false
@@ -70,6 +82,7 @@ class RepCounterController(
             generation++
             expiry?.cancel()
             _lastResult.value = null
+            _lastDiagnostics.value = null
             _countedReps.value = 0
             clearWaveform()
             generation
@@ -254,6 +267,10 @@ class RepCounterController(
                 }
                 activeKey = null
                 _lastResult.value = result.copy(trace = trace)
+                _lastDiagnostics.value = result.diagnostics
+                // Learner hand-off (plan §8.5): the trace lives in the store
+                // until the learner takes it — consume() must not clear it.
+                trace?.let { traceStore.put(identity, it) }
                 _countedReps.value = count
                 _phase.value = RepCounterPhase.STOPPED
                 _availability.value = CounterAvailability.STOPPED
@@ -275,6 +292,7 @@ class RepCounterController(
         expiry = scope.launch {
             delay(RESULT_RETENTION_MS)
             synchronized(guard) {
+                traceStore.remove(key)
                 if (_lastResult.value?.key == key) {
                     // Retain only a trace-free unusable identity for an awaiting
                     // session; never let an expired trace feed learning.
@@ -313,6 +331,7 @@ class RepCounterController(
         bridges?.cancel()
         buttons?.cancel()
         clearWaveform()
+        traceStore.remove(key)
         _lastResult.value = RepCountResult(key, 0, SignalQuality.UNRELIABLE, abortReason = reason)
         _countedReps.value = 0
         _phase.value = RepCounterPhase.STOPPED
@@ -332,7 +351,9 @@ class RepCounterController(
         bound = null
         workOpen = false
         clearWaveform()
+        traceStore.clear()
         _lastResult.value = null
+        _lastDiagnostics.value = null
         _countedReps.value = 0
         _signalQuality.value = SignalQuality.UNRELIABLE
         _phase.value = RepCounterPhase.IDLE
@@ -352,6 +373,10 @@ class RepCounterController(
 
     override fun abortSet(key: CounterSetKey, reason: SetAbortReason) = synchronized(guard) {
         if (bound == key) abort(reason)
+    }
+
+    override fun forgetTrace(key: RepResultKey) {
+        traceStore.remove(key)
     }
 
     override fun close() {

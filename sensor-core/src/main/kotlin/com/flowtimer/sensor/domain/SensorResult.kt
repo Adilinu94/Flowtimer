@@ -21,6 +21,12 @@ sealed interface SensorFailure {
     data class PermissionDenied(val permission: String) : SensorFailure
     data class Reason(val reason: SensorErrorReason) : SensorFailure
     data class Unknown(val debugMessage: String?) : SensorFailure
+
+    /** Profile state moved on (stale expected revision / payload conflict). */
+    data class ProfileStale(val debugMessage: String?) : SensorFailure
+
+    /** Stored or incoming profile failed strict validation (recalibrate). */
+    data class ProfileInvalid(val debugMessage: String?) : SensorFailure
 }
 
 inline fun <T, R> SensorResult<T>.map(transform: (T) -> R): SensorResult<R> =

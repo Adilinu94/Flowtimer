@@ -12,8 +12,6 @@ import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
-import android.content.pm.PackageManager
-import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.flowtimer.sensor.domain.SensorFailure
@@ -29,6 +27,7 @@ import com.flowtimer.sensor.domain.SensorTransport
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
@@ -117,6 +116,20 @@ class BleSensorProvider
 
         private val jitterBuffer = JitterBuffer<SensorSample>(scope = scope, onFrame = { sampleFanout.emit(it) })
         private val dedupTracker = BatchDedupTracker(expectedBatchIntervalMs = 80)
+
+        // Plan §5.4: uint32-Unwrap + v1-Interpolation mit einem Batch
+        // Lookahead. Erst der erste emittierte Batch macht uns STREAMING.
+        private val timebase =
+            LegacyBatchTimebase(scope = scope) { samples ->
+                if (_connectionState.value != SensorConnectionState.STREAMING) {
+                    _connectionState.value = SensorConnectionState.STREAMING
+                }
+                jitterBuffer.addBatch(samples)
+                updateHealth()
+            }
+
+        /** Plan §5.3: explizites Trennen setzt dies; kein Auto-Reconnect. */
+        private var explicitDisconnect = false
         private val gattClient = BleGattClient(scope = scope)
         private val mtuNegotiation = MtuNegotiationSession()
 
@@ -175,9 +188,15 @@ class BleSensorProvider
         // --- Public API -----------------------------------------------------
 
         override suspend fun connect(deviceId: String?): SensorResult<Unit> {
-            if (!hasBlePermissions()) {
-                return SensorResult.failure(SensorFailure.PermissionDenied("BLUETOOTH_SCAN/BLUETOOTH_CONNECT"))
+            // Plan §5.1: operationsspezifisch — Scan braucht das Scan-Recht,
+            // die Direktverbindung nur das Connect-Recht.
+            if (deviceId == null && !hasScanPermission()) {
+                return SensorResult.failure(SensorFailure.PermissionDenied("BLUETOOTH_SCAN"))
             }
+            if (deviceId != null && !hasConnectPermission()) {
+                return SensorResult.failure(SensorFailure.PermissionDenied("BLUETOOTH_CONNECT"))
+            }
+            explicitDisconnect = false
             // P3-Fix #27: nur noch klassifizierte Gruende nach oben, keine
             // fertig formulierten deutschen Saetze (die Datenschicht kennt
             // keine Locale).
@@ -212,8 +231,22 @@ class BleSensorProvider
         }
 
         override suspend fun disconnect() {
+            explicitDisconnect = true
             runCatching { sendControlCommand(CONTROL_STOP_STREAM) }
             cleanupConnection(DisconnectReason.USER_REQUEST)
+        }
+
+        /** Plan §2.4.1: owns jobs + GATT + timebase; releases everything once. */
+        override fun close() {
+            explicitDisconnect = true
+            timebase.close()
+            pollJob?.cancel()
+            notifyProbeJob?.cancel()
+            deviceEventPollJob?.cancel()
+            mtuTimeoutJob?.cancel()
+            jitterBuffer.stop()
+            gattClient.close()
+            scope.cancel()
         }
 
         /** START_STREAM (0x01). No-op when not connected. */
@@ -421,7 +454,9 @@ class BleSensorProvider
             jitterBuffer.reset()
             jitterBuffer.start()
             sampleFanout.reset()
-            _connectionState.value = SensorConnectionState.STREAMING
+            // Plan §2.5.1: STREAMING erst mit dem ersten gueltigen Batch
+            // (setzt die Timebase im Emit-Pfad) — ein gestarteter
+            // Notify-Probe-Prozess ist noch kein Stream.
 
             gattClient.enableNotification(sensorDataChar ?: return)
             notifyProbeJob =
@@ -451,8 +486,22 @@ class BleSensorProvider
         private fun onNotification(event: GattEvent.Notification) {
             when (event.characteristicUuid) {
                 SENSOR_DATA_UUID -> {
-                    notifiedBatches++
-                    handleSensorBatch(event.value)
+                    // Plan §5.5: Protokollfehler im Notify-Pfad werden wie im
+                    // Poll-Pfad gezaehlt und bei einer Serie als
+                    // Verbindungsfehler behandelt — nie als unbehandelte
+                    // Callback-Exception im Binder-Thread.
+                    try {
+                        if (handleSensorBatch(event.value)) notifiedBatches++
+                    } catch (e: BleProtocolException) {
+                        parseErrors++
+                        consecutiveProtocolErrors++
+                        updateHealth()
+                        Log.w(LOG_TAG, "Notify-Protokollfehler (${e.message})")
+                        if (consecutiveProtocolErrors >= MAX_CONSECUTIVE_PROTOCOL_ERRORS) {
+                            Log.w(LOG_TAG, "Zu viele Protokollfehler, Verbindung wird beendet")
+                            scope.launch { cleanupConnection(DisconnectReason.PROTOCOL_ERROR) }
+                        }
+                    }
                 }
 
                 DEVICE_EVENT_UUID -> {
@@ -490,7 +539,9 @@ class BleSensorProvider
             val samples = BleProtocolParser.parseBatch(bytes)
             consecutiveProtocolErrors = 0
             receivedBatches++
-            jitterBuffer.addBatch(samples)
+            // Zeitbasis (Unwrap/v1-Interpolation) entscheidet ueber den
+            // Emit-Zeitpunkt; der JitterBuffer und STREAMING folgen daraus.
+            timebase.offer(samples)
             updateHealth()
             return true
         }
@@ -510,7 +561,7 @@ class BleSensorProvider
             jitterBuffer.reset()
             jitterBuffer.start()
             sampleFanout.reset()
-            _connectionState.value = SensorConnectionState.STREAMING
+            // STREAMING setzt erst der erste emittierte Batch (Timebase).
 
             pollJob =
                 scope.launch {
@@ -632,12 +683,13 @@ class BleSensorProvider
             lastDeviceEventSeq = 0
             jitterBuffer.stop()
             dedupTracker.reset()
+            timebase.reset()
             gattClient.close()
             remoteId = null
             _connectedDeviceId.value = null
             _connectionState.value = SensorConnectionState.DISCONNECTED
             updateHealth()
-            Log.d(LOG_TAG, "cleanupConnection($reason)")
+            Log.d(LOG_TAG, "cleanupConnection($reason, explicitDisconnect=$explicitDisconnect)")
         }
 
         /** Umbauplan Phase 3: Paketverlust und Gaps als Health-Flow. */
@@ -669,17 +721,11 @@ class BleSensorProvider
 
         // --- Permissions + adapter -------------------------------------------
 
-        private fun hasBlePermissions(): Boolean {
-            val needed =
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    listOf(android.Manifest.permission.BLUETOOTH_SCAN, android.Manifest.permission.BLUETOOTH_CONNECT)
-                } else {
-                    listOf(android.Manifest.permission.BLUETOOTH, android.Manifest.permission.BLUETOOTH_ADMIN)
-                }
-            return needed.all {
-                ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
-            }
-        }
+        private fun hasScanPermission(): Boolean =
+            com.flowtimer.app.sensor.BlePermissionPolicy.canScan(context)
+
+        private fun hasConnectPermission(): Boolean =
+            com.flowtimer.app.sensor.BlePermissionPolicy.canConnect(context)
 
         private fun bluetoothAdapter(): BluetoothAdapter? =
             ContextCompat.getSystemService(context, BluetoothManager::class.java)?.adapter

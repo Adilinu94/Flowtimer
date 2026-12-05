@@ -19,7 +19,9 @@ kotlin {
 }
 
 dependencies {
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
+    // api: StateFlow/Flow/CoroutineDispatcher appear in public signatures
+    // of the sensor-core contracts consumers compile against (plan §2.2.2).
+    api(libs.kotlinx.coroutines.core)
     testImplementation("junit:junit:4.13.2")
     testImplementation("com.google.truth:truth:1.4.5")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")

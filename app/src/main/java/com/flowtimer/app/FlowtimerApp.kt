@@ -26,10 +26,17 @@ import com.flowtimer.app.restmusic.RestMusicSettings
 import com.flowtimer.app.restmusic.RestTrackRepository
 import com.flowtimer.app.restmusic.TrackAnalyzer
 import com.flowtimer.app.sensor.AppSensorDispatchers
+import com.flowtimer.app.sensor.BlePermissionPolicy
+import com.flowtimer.app.sensor.CounterAvailability
+import com.flowtimer.app.sensor.ForegroundNeeds
+import com.flowtimer.app.sensor.ProfileLearner
 import com.flowtimer.app.sensor.RepCounterController
+import com.flowtimer.app.sensor.RepCounterPhase
+import com.flowtimer.app.sensor.TraceStore
 import com.flowtimer.app.sensor.ble.BleSensorProvider
 import com.flowtimer.app.sensor.ble.FakeSensorProvider
 import com.flowtimer.app.sensor.ble.SwitchingSensorProvider
+import com.flowtimer.sensor.domain.SetAbortReason
 import com.flowtimer.app.sensor.data.RoomCalibrationProfileRepository
 import com.flowtimer.app.service.MotionDetector
 import com.flowtimer.app.service.RestFeedback
@@ -38,7 +45,13 @@ import com.flowtimer.app.service.TimerPhase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class FlowtimerApp : Application() {
@@ -63,6 +76,18 @@ class FlowtimerApp : Application() {
         SwitchingSensorProvider(ble, fake)
     }
 
+    /** Bounded trace hand-off counter → shadow learner (plan §8.5). */
+    val traceStore: TraceStore by lazy { TraceStore() }
+
+    /** Shadow-only learner (plan §9.1): reports candidates, persists nothing. */
+    val profileLearner: ProfileLearner by lazy {
+        ProfileLearner.withRepository(
+            scope = appScope,
+            traceStore = traceStore,
+            repository = calibrationRepository,
+        )
+    }
+
     /** App-scoped rep counter — owns the ActiveSetController lifecycle (B-19, TF-4). */
     val repCounterController: RepCounterController by lazy {
         RepCounterController(
@@ -77,7 +102,43 @@ class FlowtimerApp : Application() {
             scope = appScope,
             workerDispatcher = Dispatchers.Default,
             profiles = calibrationRepository::observeActive,
+            traceStore = traceStore,
+            counterEnabled = { timerPreferences.repCounterEnabled.first() },
         )
+    }
+
+    /**
+     * Calibration wizard collecting right now (set by its ViewModel) —
+     * one input of [foregroundNeeds]. Kept here so the FGS decision has
+     * exactly one owner (plan §5.6).
+     */
+    val calibrationCollecting = MutableStateFlow(false)
+
+    /**
+     * Central foreground-service needs (plan §5.6): engine session, rest
+     * music playback, counter streaming/calibration and BLE rights combined.
+     * `TimerService` observes this flow; no screen derives its own truth.
+     */
+    val foregroundNeeds: StateFlow<ForegroundNeeds> by lazy {
+        combine(
+            timerEngine.state,
+            restMusicOrchestrator.uiState,
+            repCounterController.availability,
+            repCounterController.phase,
+            calibrationCollecting,
+        ) { state, musicUi, availability, phase, calibrating ->
+            ForegroundNeeds(
+                timerSessionActive = state.sessionActive,
+                mediaPlaybackActive = musicUi is com.flowtimer.app.restmusic.RestMusicUiState.Playing,
+                counterStreaming =
+                    availability == CounterAvailability.ACTIVE || phase == RepCounterPhase.COUNTING,
+                calibrationActive = calibrating,
+                blePermissionsGranted = BlePermissionPolicy.canConnect(this@FlowtimerApp),
+                sdkInt = android.os.Build.VERSION.SDK_INT,
+            )
+        }
+            .distinctUntilChanged()
+            .stateIn(appScope, SharingStarted.Eagerly, ForegroundNeeds())
     }
 
     /** Single-writer session recorder (05-02, v2 model) — the only sessionEvents consumer. */
@@ -85,6 +146,7 @@ class FlowtimerApp : Application() {
         SessionRecorder(
             db = database,
             isDebugBuild = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0,
+            learningSink = profileLearner,
         )
     }
 
@@ -193,6 +255,10 @@ class FlowtimerApp : Application() {
      * targets) back to the empty library (Bauplan §Phase 15.3).
      */
     fun deleteAllTrainingData() {
+        // Plan §6.4: counter, trace store and shadow queue stop FIRST, so no
+        // learner can write a trace/profile object back after the wipe.
+        repCounterController.abort(SetAbortReason.CLEARED)
+        profileLearner.clearQueue()
         appScope.launch {
             // Strictly ordered through the engine's recording channel:
             // endSession() first (it emits SessionEnded if a session is still
@@ -214,6 +280,20 @@ class FlowtimerApp : Application() {
         // Eagerly wire the sensor pipeline so session start/end can control it
         // regardless of UI access order.
         motionDetector
+
+        // Plan §4.1: switching the counter off mid-set aborts only the
+        // counter; session and rest continue untouched. The controller's
+        // own counterEnabled gate covers starts; this covers the live set.
+        appScope.launch {
+            timerPreferences.repCounterEnabled.collect { enabled ->
+                if (!enabled && repCounterController.phase.value != RepCounterPhase.IDLE) {
+                    repCounterController.abort(SetAbortReason.CLEARED)
+                }
+            }
+        }
+
+        // Materialise the central FGS needs flow (TimerService collects it).
+        foregroundNeeds
 
         // 06-03: notification only in the background. The process-wide
         // lifecycle observer flips the engine's foreground flag; the engine

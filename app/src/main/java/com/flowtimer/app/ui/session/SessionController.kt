@@ -191,7 +191,9 @@ class SessionController(
                 if (reps != null) editPendingReps(reps)
                 return
             }
-            if (reps != null) sourceTracker.noteUserEdit()
+            // Live count was visible during a counted set (WORK panel) —
+            // such edits are assisted corrections, never blind truth (§8.2).
+            if (reps != null) sourceTracker.noteUserEdit(afterLiveVisible = counterEngaged)
             update { st ->
                 var next = st
                 if (weightKg != null) next = next.copy(curW = round(weightKg * 100) / 100.0)
@@ -421,7 +423,7 @@ class SessionController(
 
     fun adjustReps(dir: Int) {
         if (_pendingProposal.value != null) { editPendingReps(_pendingProposal.value!!.confirmedReps + dir); return }
-        sourceTracker.noteUserEdit()
+        sourceTracker.noteUserEdit(afterLiveVisible = counterEngaged)
         update { adjustR(it, dir) }
     }
 
@@ -442,7 +444,7 @@ class SessionController(
 
     fun setReps(reps: Int) {
         if (_pendingProposal.value != null) { editPendingReps(reps); return }
-        sourceTracker.noteUserEdit()
+        sourceTracker.noteUserEdit(afterLiveVisible = counterEngaged)
         update { it.copy(curR = reps.coerceAtLeast(1)) }
     }
 
@@ -467,6 +469,9 @@ class SessionController(
 
     fun editPendingReps(reps: Int, setToken: String? = _pendingProposal.value?.set?.setToken) {
         val p = _pendingProposal.value?.takeIf { it.set.setToken == setToken } ?: return
+        // Pending only exists after an engaged counter whose live value was
+        // visible during WORK — pending edits are assisted by definition.
+        sourceTracker.noteUserEdit(afterLiveVisible = true)
         _pendingProposal.value = p.copy(confirmedReps = reps.coerceAtLeast(1),
             origin = RepConfirmationOrigin.MANUAL_ENTRY, userEdited = true)
     }
@@ -503,12 +508,17 @@ class SessionController(
         pendingState = null
         _sessionState.value = done.state
         val result = p.result
+        val truthQuality = sourceTracker.truthQuality(engaged, p.origin)
         engine.emitTrainingEvent(SetCompleted(p.completedAt, done.state.completedSets,
             p.timing.setStartedAt, p.timing.restTargetSeconds, p.timing.restActualSeconds,
             p.timing.overtimeSeconds, p.trigger, p.set.exerciseId, p.exerciseName, p.weightKg,
             p.confirmedReps, done.pr, source.name, result?.countedReps, p.set.setToken,
+            // Plan §8.5: the queue payload is trace-free; the trace itself
+            // is already in the TraceStore (put there by the controller at
+            // stop time) and the learner takes it by RepResultKey.
             if (engaged) ConfirmedSetLearning(p.set, p.confirmedReps, source, p.origin,
-                independentlyConfirmed = p.userEdited && p.origin == RepConfirmationOrigin.MANUAL_ENTRY, result = result) else null,
+                independentlyConfirmed = truthQuality == TruthQuality.BLIND_MANUAL,
+                result = result?.copy(trace = null), truthQuality = truthQuality) else null,
             sessionToken = sessionToken))
         result?.let { repCounter?.consume(it.key) }
         counterEngaged = false
@@ -521,7 +531,10 @@ class SessionController(
     fun discardPending() {
         pendingTraceExpiry?.cancel()
         _closeNeedsConfirmation.value = false
-        _pendingProposal.value?.result?.let { repCounter?.consume(it.key) }
+        _pendingProposal.value?.result?.let {
+            repCounter?.consume(it.key)
+            repCounter?.forgetTrace(it.key)
+        }
         _pendingProposal.value = null
         pendingState = null
         _sessionState.value?.let { repCounter?.abortSet(setKey(), SetAbortReason.CLEARED) }

@@ -479,6 +479,77 @@ class RoomCalibrationProfileRepositoryTest {
         assertEquals(2, history.single { it.status == ProfileStatus.ACTIVE }.revision)
     }
 
+    // --- Wave-1 hardening (plan §6.2) ---------------------------------------
+
+    @Test
+    fun `save with same revision but different payload is a stale conflict`() = runTest {
+        val candidate = draft().copy(revision = 2, parentRevision = null, status = ProfileStatus.CANDIDATE)
+        assertTrue(repository.save(candidate) is SensorResult.Success)
+        // Identical repeat save stays idempotent.
+        assertTrue(repository.save(candidate) is SensorResult.Success)
+
+        val changed = candidate.copy(expectedDurationMs = 9999.0)
+        val conflict = repository.save(changed)
+        assertTrue(
+            "payload conflict must be typed stale, was ${conflict.errorOrNull()}",
+            conflict.errorOrNull() is com.flowtimer.sensor.domain.SensorFailure.ProfileStale,
+        )
+    }
+
+    @Test
+    fun `saveCandidateRevision allocates above retired history and binds the parent`() = runTest {
+        repository.saveNewRevision(draft(), expectedActiveRevision = null).getOrNull()!!
+        repository.saveNewRevision(draft(), expectedActiveRevision = 1).getOrNull()!!
+        // Revision 1 is RETIRED now; the candidate must allocate 3, not reuse.
+        val candidate = repository.saveCandidateRevision(
+            draft().copy(revision = 99, status = ProfileStatus.ACTIVE),
+            expectedActiveRevision = 2,
+        ).getOrNull()!!
+        assertEquals(3, candidate.revision)
+        assertEquals(2, candidate.parentRevision)
+        assertEquals(ProfileStatus.CANDIDATE, candidate.status)
+
+        // Stale parent expectation is typed, not Unknown.
+        val stale = repository.saveCandidateRevision(draft(), expectedActiveRevision = 1)
+        assertTrue(stale.errorOrNull() is com.flowtimer.sensor.domain.SensorFailure.ProfileStale)
+    }
+
+    @Test
+    fun `noteValidatedSetFor only counts while the parent revision stays active`() = runTest {
+        repository.saveNewRevision(draft(), expectedActiveRevision = null).getOrNull()!!
+        val candidate = repository.saveCandidateRevision(draft(), expectedActiveRevision = 1).getOrNull()!!
+        val wrongParent = repository.noteValidatedSetFor(
+            EXERCISE, DEVICE, candidate.revision, "set-1", expectedParentRevision = 99,
+        )
+        assertTrue(wrongParent.errorOrNull() is com.flowtimer.sensor.domain.SensorFailure.ProfileStale)
+
+        val ok = repository.noteValidatedSetFor(
+            EXERCISE, DEVICE, candidate.revision, "set-1", expectedParentRevision = 1,
+        )
+        assertEquals(SetValidationOutcome.PENDING, ok.getOrNull())
+    }
+
+    @Test
+    fun `rotation axis is normalized on write`() = runTest {
+        val saved = repository.saveNewRevision(
+            draft().copy(rotationAxis = listOf(2.0, 0.0, 0.0)),
+            expectedActiveRevision = null,
+        ).getOrNull()!!
+        assertEquals(listOf(1.0, 0.0, 0.0), saved.rotationAxis)
+        val loaded = repository.load(EXERCISE, DEVICE).getOrNull()!!
+        assertEquals(listOf(1.0, 0.0, 0.0), loaded.rotationAxis)
+    }
+
+    @Test
+    fun `wildly off-norm stored axis loads as typed invalid`() = runTest {
+        dao.insert(validEntity(revision = 1).copy(rotationAxis = "5.0,0.0,0.0"))
+        val loaded = repository.load(EXERCISE, DEVICE)
+        assertTrue(
+            "off-norm axis must be ProfileInvalid, was ${loaded.errorOrNull()}",
+            loaded.errorOrNull() is com.flowtimer.sensor.domain.SensorFailure.ProfileInvalid,
+        )
+    }
+
     // --- Fixtures -----------------------------------------------------------
 
     private fun draft(

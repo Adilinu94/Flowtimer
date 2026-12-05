@@ -64,4 +64,10 @@ internal class SwitchingSensorProvider(
     override suspend fun startStreaming() = ble.startStreaming()
 
     override suspend fun stopStreaming() = ble.stopStreaming()
+
+    /** Plan §5.5: close delegiert an beide Seiten und beendet eigene Jobs. */
+    override fun close() {
+        ble.close()
+        fake.close()
+    }
 }

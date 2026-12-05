@@ -134,26 +134,28 @@ class SessionRecorderSensorTest {
             assertEquals(1, db.setLogDao().forExercise("exercise").size)
         }
     }
-    @Test fun `learner excludes absent stale empty aborted and machine accepted traces`() {
+    @Test fun `recorder gates absent aborted and machine accepted payloads before the learner`() {
+        // Plan §8.5/§9.1: the recorder gates trace-free (identity, abort,
+        // truth quality); trace-level gates (stale revision, empty samples)
+        // belong to the learner and are covered by ProfileLearnerShadowTest.
         var learned = 0
         recorder = SessionRecorder(db, false, ConfirmedSetLearningSink { learned++ })
         recorder.onEvent(SessionStarted(1000, 60))
-        (1..5).forEach { i ->
+        (1..4).forEach { i ->
             val e = event(i, RepSource.SENSOR_CORRECTED, true)
             val l = e.learning!!
             val result = l.result!!
             val invalid = when (i) {
                 1 -> l.copy(result = null)
-                2 -> l.copy(result = result.copy(trace = result.trace!!.copy(profileRevision = 99)))
-                3 -> l.copy(result = result.copy(trace = result.trace!!.copy(samples = emptyList())))
-                4 -> l.copy(result = result.copy(abortReason = SetAbortReason.DISCONNECT))
-                else -> l.copy(origin = RepConfirmationOrigin.RECOUNT_ACCEPTED)
+                2 -> l.copy(result = result.copy(abortReason = SetAbortReason.DISCONNECT))
+                3 -> l.copy(origin = RepConfirmationOrigin.RECOUNT_ACCEPTED)
+                else -> l.copy(origin = RepConfirmationOrigin.PLANNED_FALLBACK)
             }
             recorder.onEvent(e.copy(learning = invalid))
         }
         recorder.onEvent(SessionEnded(8000))
         await { recorder.lastEndedSessionId.value != null }
         assertEquals(0, learned)
-        runBlocking { assertEquals(5, db.sessionDao().setsFor(recorder.lastEndedSessionId.value!!).size) }
+        runBlocking { assertEquals(4, db.sessionDao().setsFor(recorder.lastEndedSessionId.value!!).size) }
     }
 }

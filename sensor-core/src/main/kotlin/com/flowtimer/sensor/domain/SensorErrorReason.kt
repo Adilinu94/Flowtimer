@@ -37,6 +37,12 @@ enum class SensorErrorReason {
     /** Nicht klassifizierbar. */
     UNKNOWN,
 
+    /** Profilstand hat sich bewegt (erwartete Revision/Payload-Konflikt). */
+    PROFILE_STALE,
+
+    /** Gespeichertes Profil ist korrupt — Neukalibrierung nötig. */
+    PROFILE_INVALID,
+
     ;
 
     /** Token für Diagnoselogs — mit Präfix, damit ein Log-Leser sofort sieht, dass es kein freier Text ist. */
@@ -56,6 +62,8 @@ enum class SensorErrorReason {
                 is SensorFailure.PermissionDenied -> PERMISSION_DENIED
                 is SensorFailure.Reason -> failure.reason
                 is SensorFailure.Unknown -> fromToken(failure.debugMessage)
+                is SensorFailure.ProfileStale -> PROFILE_STALE
+                is SensorFailure.ProfileInvalid -> PROFILE_INVALID
             }
     }
 }

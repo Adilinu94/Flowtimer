@@ -43,6 +43,12 @@ interface RepCounterView {
     val lastResult: StateFlow<RepCountResult?>
     val waveform: StateFlow<List<Float>>
     val availability: StateFlow<CounterAvailability>
+
+    /**
+     * Trace-free diagnostics of the last stopped set (plan §10.1). Survives
+     * `consume()` so Settings can show it after the set was saved.
+     */
+    val lastDiagnostics: StateFlow<SetDiagnostics?>
 }
 
 /** All commands are bound to a phone-owned WORK set, including counter buttons. */
@@ -54,6 +60,10 @@ interface RepCounterCommands : RepCounterView {
     fun abort(reason: SetAbortReason)
     fun abortSet(key: CounterSetKey, reason: SetAbortReason) = abort(reason)
     fun consume(key: RepResultKey): RepCountResult?
+
+    /** Drops a stored trace without touching the retained result (discard path). */
+    fun forgetTrace(key: RepResultKey) = Unit
+
     fun close()
 }
 
@@ -64,6 +74,7 @@ object NoRepCounterView : RepCounterView {
     override val lastResult = MutableStateFlow<RepCountResult?>(null).asStateFlow()
     override val waveform = MutableStateFlow<List<Float>>(emptyList()).asStateFlow()
     override val availability = MutableStateFlow(CounterAvailability.NO_CHIP).asStateFlow()
+    override val lastDiagnostics = MutableStateFlow<SetDiagnostics?>(null).asStateFlow()
 }
 
 enum class RepConfirmationOrigin { MANUAL_ENTRY, LIVE_ACCEPTED, RECOUNT_ACCEPTED, PLANNED_FALLBACK }

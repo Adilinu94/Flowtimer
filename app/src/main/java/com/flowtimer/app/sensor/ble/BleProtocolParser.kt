@@ -1,5 +1,6 @@
 package com.flowtimer.app.sensor.ble
 
+import com.flowtimer.sensor.domain.SampleTimingQuality
 import com.flowtimer.sensor.domain.SensorSample
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -75,11 +76,16 @@ object BleProtocolParser {
         val data = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
         val timestampMs = data.getInt(0).toLong() and 0xFFFFFFFFL
 
+        val isV2 = bytes.size == V2_TOTAL_BYTES
         return (0 until SAMPLES_PER_BATCH).map { i ->
             val offset = samplesStart + i * BYTES_PER_SAMPLE
             SensorSample(
                 // v2 firmware guarantees 20 ms between consecutive samples,
-                // including across batch boundaries (protocol.yaml timing).
+                // including across batch boundaries (protocol.yaml timing) —
+                // those timestamps are EXACT. v1 spacing is only nominal:
+                // LegacyBatchTimebase replaces it by interpolation between
+                // neighbouring batch timestamps (plan §5.4), so v1 samples
+                // leave the parser as UNKNOWN instead of fake-exact.
                 timestampMs = timestampMs + i * SAMPLE_INTERVAL_MS,
                 ax = data.getShort(offset) * ACCEL_SCALE,
                 ay = data.getShort(offset + 2) * ACCEL_SCALE,
@@ -87,6 +93,8 @@ object BleProtocolParser {
                 gx = data.getShort(offset + 6) * gyroScaleUsed,
                 gy = data.getShort(offset + 8) * gyroScaleUsed,
                 gz = data.getShort(offset + 10) * gyroScaleUsed,
+                timingQuality = if (isV2) SampleTimingQuality.EXACT else SampleTimingQuality.UNKNOWN,
+                protocolVersion = if (isV2) PROTOCOL_VERSION_V2 else 1,
             )
         }
     }

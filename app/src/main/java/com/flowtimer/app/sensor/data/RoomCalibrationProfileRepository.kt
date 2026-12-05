@@ -111,19 +111,34 @@ class RoomCalibrationProfileRepository(
      */
     override suspend fun save(profile: CalibrationProfile): SensorResult<Unit> =
         guard("calibration save") {
-            validateProfile(profile)
+            val normalized = profile.normalizedAxis()
+            validateProfile(normalized)
             db.withWriteTransaction {
-                val existing = dao.byRevision(profile.exerciseId, profile.deviceId, profile.revision)
-                if (existing != null && existing.parentRevision != profile.parentRevision) {
-                    throw StaleProfileStateException(
-                        "revision ${profile.revision} already exists with parentRevision " +
-                            "${existing.parentRevision}, refusing to re-parent",
-                    )
+                val existing = dao.byRevision(normalized.exerciseId, normalized.deviceId, normalized.revision)
+                if (existing != null) {
+                    // Plan §6.2.1: same revision with different payload is a
+                    // conflict, never a silent overwrite. Compared over all
+                    // domain fields (entity rowId/updatedAtMs excluded by
+                    // construction of the domain object).
+                    val existingDomain =
+                        try {
+                            existing.toDomainStrict()
+                        } catch (e: ProfileValidationException) {
+                            throw StaleProfileStateException(
+                                "revision ${normalized.revision} already exists but is corrupt, refusing to overwrite",
+                            )
+                        }
+                    if (existingDomain != normalized) {
+                        throw StaleProfileStateException(
+                            "revision ${normalized.revision} already exists with a different payload, " +
+                                "refusing to overwrite",
+                        )
+                    }
                 }
-                when (profile.status) {
+                when (normalized.status) {
                     ProfileStatus.ACTIVE -> {
-                        val old = dao.activeFor(profile.exerciseId, profile.deviceId)
-                        if (old != null && old.revision != profile.revision) {
+                        val old = dao.activeFor(normalized.exerciseId, normalized.deviceId)
+                        if (old != null && old.revision != normalized.revision) {
                             dao.update(old.copy(status = ProfileStatus.RETIRED.name))
                         }
                     }
@@ -131,14 +146,14 @@ class RoomCalibrationProfileRepository(
                         // Die aktive Revision bleibt unangetastet; ein früherer
                         // Kandidat derselben Kombination wird verrentet, damit
                         // nie zwei Kandidaten gleichzeitig um Promotion kämpfen.
-                        val old = dao.candidateFor(profile.exerciseId, profile.deviceId)
-                        if (old != null && old.revision != profile.revision) {
+                        val old = dao.candidateFor(normalized.exerciseId, normalized.deviceId)
+                        if (old != null && old.revision != normalized.revision) {
                             dao.update(old.copy(status = ProfileStatus.RETIRED.name))
                         }
                     }
                     ProfileStatus.RETIRED -> Unit
                 }
-                upsert(profile, existing)
+                upsert(normalized, existing)
             }
         }
 
@@ -164,7 +179,7 @@ class RoomCalibrationProfileRepository(
                     )
                 }
                 val assigned = (dao.maxRevision(draft.exerciseId, draft.deviceId) ?: 0) + 1
-                val stored = draft.copy(
+                val stored = draft.normalizedAxis().copy(
                     revision = assigned,
                     parentRevision = expectedActiveRevision,
                     status = ProfileStatus.ACTIVE,
@@ -173,6 +188,42 @@ class RoomCalibrationProfileRepository(
                 validateProfile(stored)
                 if (active != null) {
                     dao.update(active.copy(status = ProfileStatus.RETIRED.name))
+                }
+                dao.insert(stored.toEntity())
+                stored
+            }
+        }
+
+    /**
+     * Plan §6.2.2: allocates a CANDIDATE revision above the maximum of the
+     * whole history (incl. RETIRED) and binds it to [expectedActiveRevision]
+     * as parent. Revision/status of the incoming draft are app-layer
+     * decisions — the core refiner may propose parameters, never identities.
+     * In V1 shadow mode this is intentionally NOT called by the learner.
+     */
+    suspend fun saveCandidateRevision(
+        draft: CalibrationProfile,
+        expectedActiveRevision: Int?,
+    ): SensorResult<CalibrationProfile> =
+        guard("calibration saveCandidateRevision") {
+            db.withWriteTransaction {
+                val active = dao.activeFor(draft.exerciseId, draft.deviceId)
+                if (active?.revision != expectedActiveRevision) {
+                    throw StaleProfileStateException(
+                        "expected active revision $expectedActiveRevision but found ${active?.revision}",
+                    )
+                }
+                val assigned = (dao.maxRevision(draft.exerciseId, draft.deviceId) ?: 0) + 1
+                val stored = draft.normalizedAxis().copy(
+                    revision = assigned,
+                    parentRevision = expectedActiveRevision,
+                    status = ProfileStatus.CANDIDATE,
+                    validatedSetCount = 0,
+                )
+                validateProfile(stored)
+                val oldCandidate = dao.candidateFor(stored.exerciseId, stored.deviceId)
+                if (oldCandidate != null) {
+                    dao.update(oldCandidate.copy(status = ProfileStatus.RETIRED.name))
                 }
                 dao.insert(stored.toEntity())
                 stored
@@ -206,6 +257,8 @@ class RoomCalibrationProfileRepository(
         deviceId: String,
         expectedCandidateRevision: Int,
         setToken: String,
+        /** Plan §6.2.3: candidate counts only while its parent stays active. */
+        expectedParentRevision: Int? = null,
     ): SensorResult<SetValidationOutcome> =
         guard("calibration validation") {
             val key = tokenKey(exerciseId, deviceId, expectedCandidateRevision)
@@ -219,6 +272,17 @@ class RoomCalibrationProfileRepository(
                     throw StaleProfileStateException(
                         "expected candidate revision $expectedCandidateRevision but found ${candidate.revision}",
                     )
+                }
+                if (expectedParentRevision != null) {
+                    val active = dao.activeFor(exerciseId, deviceId)
+                    if (candidate.parentRevision != expectedParentRevision ||
+                        active?.revision != expectedParentRevision
+                    ) {
+                        throw StaleProfileStateException(
+                            "candidate parent $expectedParentRevision is no longer the active revision " +
+                                "(active=${active?.revision})",
+                        )
+                    }
                 }
                 val result = promoteIfReady(exerciseId, deviceId, candidate, candidate.validatedSetCount + 1)
                 when (result) {
@@ -360,9 +424,9 @@ class RoomCalibrationProfileRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (e: ProfileValidationException) {
-            SensorResult.failure(SensorFailure.Unknown("$context rejected: ${e.message}"))
+            SensorResult.failure(SensorFailure.ProfileInvalid("$context rejected: ${e.message}"))
         } catch (e: StaleProfileStateException) {
-            SensorResult.failure(SensorFailure.Unknown("$context stale: ${e.message}"))
+            SensorResult.failure(SensorFailure.ProfileStale("$context stale: ${e.message}"))
         } catch (e: Exception) {
             SensorResult.failure(SensorFailure.Unknown("$context failed: ${e.message}"))
         }
@@ -489,6 +553,11 @@ internal fun validateProfile(profile: CalibrationProfile) {
     val norm = sqrt(axis.sumOf { it * it })
     // Eine Achse ohne Richtung kann keine Gyro-Projektion tragen.
     if (norm <= AXIS_NORM_EPSILON) reject("rotationAxis has no direction (norm $norm)")
+    // Plan §6.2.5: writes are normalized to unit length; reads tolerate
+    // legacy rows but reject wildly off-norm axes as corrupt.
+    if (norm !in AXIS_NORM_MIN..AXIS_NORM_MAX) {
+        reject("rotationAxis norm $norm outside tolerated range $AXIS_NORM_MIN..$AXIS_NORM_MAX")
+    }
 
     val bias = profile.gyroBias
     if (bias.size != AXIS_COMPONENTS) reject("gyroBias needs $AXIS_COMPONENTS components, got ${bias.size}")
@@ -542,4 +611,18 @@ private fun requireUnitInterval(value: Double, field: String) {
 }
 
 private const val AXIS_NORM_EPSILON = 1e-9
+private const val AXIS_NORM_MIN = 0.5
+private const val AXIS_NORM_MAX = 2.0
 private const val TEMPLATE_FLAT_EPSILON = 1e-12
+
+/**
+ * Plan §6.2.5: normalization happens on WRITE (unit axis stored), never as
+ * a silent repair on read. Zero/non-finite axes pass through unchanged so
+ * [validateProfile] rejects them with its precise message.
+ */
+internal fun CalibrationProfile.normalizedAxis(): CalibrationProfile {
+    if (rotationAxis.size != AXIS_COMPONENTS || rotationAxis.any { !it.isFinite() }) return this
+    val norm = sqrt(rotationAxis.sumOf { it * it })
+    if (norm <= AXIS_NORM_EPSILON) return this
+    return copy(rotationAxis = rotationAxis.map { it / norm })
+}
