@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-10-10)
 Phase: 26 — Härtung (Welle 5), 26-02 abgeschlossen, 26-01 Checkpoint teilweise offen
 Plan: 26-01 (Messung, mediaPlayback, PlaybackFailed, Fokusverlust, Geräte-Checkpoint) und 26-02 (Dauer-Vorabprüfung, Importfehler, Gate)
 Status: Executed — Geräte-Checkpoint offen (Fokusverlust, Kopfhörer, zweites Gerät)
-Last activity: 2026-10-31 -- Phase 26 executed and device-measured
+Last activity: 2026-12-05 -- Quick 261205 calibration CME/t0 fixes device-verified; repo-wide branch analysis in docs/REPO_ANALYSIS_2026-12-05.md
 
 ## Konsolidierungsrunde (2026-08-29)
 
@@ -134,6 +134,12 @@ Recent decisions affecting current work:
 ### Blockers/Concerns
 
 None yet.
+
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 261205 | Calibration CME crash fix (buffer snapshots) + t0 rep-segment fix, found on real M5Stick | 2026-12-05 | (fix commit) | [261205-calibration-cme-fix](./quick/261205-calibration-cme-fix/) |
 
 ## Deferred Items
 
