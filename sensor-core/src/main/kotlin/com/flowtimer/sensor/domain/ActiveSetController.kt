@@ -203,11 +203,16 @@ class ActiveSetController(
                     // Ohne kalibrierten Wert (Altprofile aus Schema v4)
                     // bleibt der Kanal aus - lieber kein zweiter Kanal als
                     // ein falsch parametrisierter.
-                    accelEnabled = profile.accelVotingAvailable,
+                    // Rollout (plan §7.6): die Schwelle wird gemessen und
+                    // gespeichert, das Voting bleibt produktiv gesperrt, bis
+                    // das Hardware-Gate (HW-3) einen Nutzen nachweist. Der
+                    // Refiner muss dieselbe Sperre verwenden.
+                    accelEnabled = profile.accelVotingAvailable && SensorRolloutPolicy.ACCEL_VOTING_ENABLED,
                     accelThreshold = profile.accelThreshold,
-                    // Rollout (Umbauplan Punkt 8): orientationTrackingEnabled
-                    // bleibt false, bis die Freigabe-Szenarien (Gate 11b)
-                    // gruen sind.
+                    // Rollout (Umbauplan Punkt 8 / plan §7.6): orientation
+                    // tracking bleibt aus, bis die Freigabe-Szenarien
+                    // (Gate 11b/HW) gruen sind.
+                    orientationTrackingEnabled = SensorRolloutPolicy.ORIENTATION_TRACKING_ENABLED,
                 ),
             ).also { it.setTemplate(profile.repTemplate) }
 

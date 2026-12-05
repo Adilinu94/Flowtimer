@@ -127,6 +127,16 @@ class TimerPreferences(private val context: Context) : SessionPreferences {
 
         /** v4.0: last track played, so RANDOM can avoid an immediate repeat. */
         val REST_MUSIC_LAST_TRACK_ID_KEY = longPreferencesKey("rest_music_last_track_id")
+
+        /**
+         * BLE rep counter (Bluetooth-Wiederholungszählung): a durable user
+         * opt-in, default OFF. Enabling it never connects by itself; the
+         * connection stays an explicit action in Settings.
+         */
+        val REP_COUNTER_ENABLED_KEY = booleanPreferencesKey("rep_counter_enabled")
+
+        /** One-time explainer shown with the first enable of the rep counter. */
+        val REP_COUNTER_INTRO_SEEN_KEY = booleanPreferencesKey("rep_counter_intro_seen")
     }
 
     val selectedPreset: Flow<Int> = context.dataStore.data.map { preferences ->
@@ -316,6 +326,28 @@ class TimerPreferences(private val context: Context) : SessionPreferences {
     /** Phase 15 draft workout name. */
     val planName: Flow<String> = context.dataStore.data.map { preferences ->
         preferences[PLAN_NAME_KEY] ?: ""
+    }
+
+    /** BLE rep counter master switch (default false = completely absent). */
+    val repCounterEnabled: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[REP_COUNTER_ENABLED_KEY] ?: false
+    }
+
+    /** Whether the one-time "the counter proposes, you confirm" hint was shown. */
+    val repCounterIntroSeen: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[REP_COUNTER_INTRO_SEEN_KEY] ?: false
+    }
+
+    suspend fun saveRepCounterEnabled(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[REP_COUNTER_ENABLED_KEY] = enabled
+        }
+    }
+
+    suspend fun saveRepCounterIntroSeen() {
+        context.dataStore.edit { preferences ->
+            preferences[REP_COUNTER_INTRO_SEEN_KEY] = true
+        }
     }
 
     suspend fun savePlanDraft(draft: String, name: String) {

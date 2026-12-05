@@ -4,12 +4,23 @@ import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.sqrt
 
+/**
+ * Honest template evidence (plan §7.2, VZ-E): [UNKNOWN] means no template
+ * existed to compare against — it must never be scored as a perfect match.
+ */
+enum class TemplateEvidence { MATCH, MISMATCH, UNKNOWN }
+
 /** Result of a template match (port of template_matcher.dart MatchResult). */
 data class MatchResult(
     /** Aehnlichkeit in [-1, 1]; 1 = perfekte Uebereinstimmung. */
     val correlation: Double,
     val accepted: Boolean,
     val noTemplate: Boolean = false,
+    /** Evidence classification; derived from [noTemplate]/[accepted] by default. */
+    val evidence: TemplateEvidence =
+        if (noTemplate) TemplateEvidence.UNKNOWN
+        else if (accepted) TemplateEvidence.MATCH
+        else TemplateEvidence.MISMATCH,
 )
 
 /**

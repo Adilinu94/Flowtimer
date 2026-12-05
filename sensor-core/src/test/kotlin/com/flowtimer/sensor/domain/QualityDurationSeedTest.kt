@@ -18,7 +18,10 @@ class QualityDurationSeedTest {
             ExerciseEngineConfig(
                 rotationAxis = listOf(1.0, 0.0, 0.0),
                 gyroBias = listOf(0.0, 0.0, 0.0),
-                expectedProminence = 60.0,
+                // Gemessene Prominenz: Rep 1 ~54 (Tal 0), Rep 2 ~108 (Tal=-60).
+                // 75 haelt beide Faelle in der VZ-E-Renormierung: ohne Seed
+                // zaehlen beide, mit 7-s-Seed (Tempo-Score 0) nur Rep 1.
+                expectedProminence = 75.0,
                 expectedDurationMs = 1_000.0,
                 qualityDurationMs = qualityDurationMs,
                 detectionThreshold = 15.0,

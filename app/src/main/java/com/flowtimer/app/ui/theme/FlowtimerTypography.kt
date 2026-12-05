@@ -43,12 +43,6 @@ val Mono = FontFamily(
     Font(R.font.mono_bold, FontWeight.Bold),
 )
 
-val Poppins = FontFamily(
-    Font(R.font.poppins_regular, FontWeight.Normal),
-    Font(R.font.poppins_medium, FontWeight.Medium),
-    Font(R.font.poppins_bold, FontWeight.Bold),
-)
-
 object FlowtimerTypography {
     /** Rest-countdown hero (Doto 72sp). Mono and Doto are tabular by design — no feature flag needed. */
     val displayXl = TextStyle(
@@ -138,6 +132,17 @@ object FlowtimerTypography {
         fontSize = 11.sp,
         lineHeight = 13.sp,
         letterSpacing = 0.88.sp,
+    )
+
+    /**
+     * Rep-counter values (Mono Bold 40sp, tabular). Doto stays reserved for
+     * timer heroes; a machine proposal must not be staged like the countdown.
+     */
+    val counterValue = TextStyle(
+        fontFamily = Mono,
+        fontWeight = FontWeight.Bold,
+        fontSize = 40.sp,
+        lineHeight = 44.sp,
     )
 
     /**

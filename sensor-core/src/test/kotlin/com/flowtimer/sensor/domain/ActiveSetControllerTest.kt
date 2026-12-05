@@ -47,7 +47,8 @@ class ActiveSetControllerTest {
             rotationAxis = listOf(1.0, 0.0, 0.0),
             gyroBias = listOf(0.0, 0.0, 0.0),
             repTemplate = List(64) { 0.0 },
-            expectedProminence = 50.0,
+            // Steady-State-Prominenz des Amplitude-60-Zyklus (~55/~110).
+            expectedProminence = 90.0,
             detectionThreshold = 15.0,
             noiseFloor = 5.0,
             expectedDurationMs = 1_000.0,

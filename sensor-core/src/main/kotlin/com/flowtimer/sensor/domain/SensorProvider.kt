@@ -37,6 +37,13 @@ interface SensorProvider {
 
     /** STOP_STREAM (0x02) via ControlPoint; no-op on the fake provider. */
     suspend fun stopStreaming()
+
+    /**
+     * Releases every owned job/connection (plan §2.4.1). Default no-op so
+     * lightweight providers and test fakes stay valid; the BLE provider
+     * cancels its scope and closes GATT here.
+     */
+    fun close() = Unit
 }
 
 /**

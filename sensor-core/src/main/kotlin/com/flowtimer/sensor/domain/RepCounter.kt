@@ -18,6 +18,12 @@ data class RepResult(
     /** Rep duration in milliseconds (time basis: timestamps). */
     val durationMs: Long? = null,
     val prominence: Double? = null,
+    /**
+     * Template evidence of a counted rep (plan §7.2). UNKNOWN reps may count
+     * as bootstrap proposals but never enter the template pool and never
+     * count as validated evidence for learning.
+     */
+    val templateEvidence: TemplateEvidence = TemplateEvidence.MATCH,
 ) {
     companion object {
         val NONE = RepResult(repCounted = false, repNumber = 0)
@@ -224,7 +230,9 @@ class RepCounter(
         val durationMs = windowDurationMs(peak, window, lastMs)
         val qualityResult =
             qualityScorer.score(
-                correlation = if (matchResult.noTemplate) 1.0 else matchResult.correlation,
+                // VZ-E (plan §7.2): missing template = UNKNOWN evidence (null),
+                // never a fabricated perfect correlation of 1.0.
+                correlation = if (matchResult.noTemplate) null else matchResult.correlation,
                 prominence = peak.prominence,
                 durationMs = durationMs,
                 durationRatio = phaseResult.durationRatio,
@@ -241,7 +249,11 @@ class RepCounter(
         repCount++
         // B6 (RC-21): nur Reps oberhalb der Admission-Schwelle erweitern den
         // Template-Pool (die Schwelle selbst lebt im TemplateMatcher).
-        templateMatcher.addToPool(peak.window, qualityResult.score)
+        // VZ-E: eine Rep ohne Template-Vergleich (UNKNOWN) betritt den Pool
+        // nie — sie wuerde die Akzeptanzflaeche mit ungepruefter Form füttern.
+        if (qualityResult.templateEvidence != TemplateEvidence.UNKNOWN) {
+            templateMatcher.addToPool(peak.window, qualityResult.score)
+        }
         trackForAdaptation(peak.prominence, durationMs)
         return RepResult(
             repCounted = true,
@@ -251,6 +263,7 @@ class RepCounter(
             durationSamples = window.size,
             durationMs = durationMs,
             prominence = peak.prominence,
+            templateEvidence = qualityResult.templateEvidence,
         )
     }
 

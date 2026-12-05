@@ -33,7 +33,9 @@ class CountingRobustnessTest {
             gyroBias = listOf(1.0, 0.0, 0.0),
             detectionThreshold = 32.0,
             expectedDurationMs = (tempoS + holdS) * 1000.0,
-            expectedProminence = 70.0,
+            // VZ-E fixture: gemessene Detektor-Prominenz der synthetischen
+            // Amplitude-70-Reps (Peak-zu-Tal-Definition) liegt bei ~110.
+            expectedProminence = 110.0,
             hasValidCalibration = true,
             zuptAbortQuietFraction = zuptAbortQuietFraction,
             gapInterpolateMaxMs = gapInterpolateMaxMs,

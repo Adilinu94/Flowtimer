@@ -45,7 +45,10 @@ class ExerciseEnginePipelineIsolationTest {
             gyroBias = listOf(0.0, 0.0, 0.0),
             detectionThreshold = threshold,
             expectedDurationMs = 2_000.0,
-            expectedProminence = 1.0,
+            // Gemessene Prominenz des Amplitude-60-Zyklus: Rep 1 ~55,
+            // ab Rep 2 ~110 (Peak-zu-Vor-Tal). 1.0 war ein Platzhalter,
+            // den die alte Free-Korrelation kaschiert hat (VZ-E).
+            expectedProminence = 90.0,
             accelEnabled = accelEnabled,
             accelThreshold = accelThreshold,
             zuptEnabled = zuptEnabled,

@@ -165,9 +165,14 @@ internal fun axisAnalysis(
  *
  * **GYM_MAG bleibt ungefiltert**: es ist die Groesse des
  * Drehgeschwindigkeitsvektors, kein vorzeichenbehaftetes Signal, und
- * braucht keine Vorzeichendarstellung. Fuer die anderen beiden wird die
- * Envelope der Kandidat — sie entspricht der Groesse, die der
- * Live-Detector tatsaechlich sieht.
+ * braucht keine Vorzeichendarstellung.
+ *
+ * VZ-A-Korrektur (plan §7.4): GP ist heute das gefilterte SIGNIERTE Signal
+ * (ohne Huellkurve), weil der Live-PeakDetector `smoothedGp` sieht. Die
+ * fruehere Huellkurven-Fassung (Befund 5.2) verschmolz Rep-Serien wegen
+ * der ~3-s-Zeitkonstante der Huellkurve zu einer Exkursion, sodass der
+ * Sweep bekannte Saetze gar nicht trennen konnte (per CalibrationAxisTest
+ * nachgewiesen). COMBINED behält die Huellkurve als Experimentalkanal.
  */
 internal fun candidateSignals(
     buf: List<SensorSample>,
@@ -190,12 +195,30 @@ internal fun candidateSignals(
         combinedRaw[i] = s.accelMagnitude + gyroWeight * gyroMag[i]
     }
     return mapOf(
-        // Gefiltert + Huellkurve: genau die Kette der Live-Pipeline.
-        ChosenSignal.GP to filterAndEnvelope(gP, sampleRateHz),
+        // VZ-A-Korrektur (plan §7.4, durch CalibrationAxisTest gefunden):
+        // der Live-PeakDetector sieht das SIGNIERTE smoothedGp
+        // (PeakDetector-Default `signal = { it.smoothedGp }`), nicht die
+        // Huellkurve. Die Huellkurve (EnvelopeDetector, Zeitkonstante
+        // ~3 s) verschmilzt aufeinanderfolgende Reps zu einer Exkursion —
+        // zaehleEdge kann darauf eine Rep-Serie gar nicht trennen, und
+        // Edges/Baseline bleiben sekundenlang nach dem letzten Rep
+        // kontaminiert. Der Sweep muss deshalb auf dem gefilterten
+        // signierten Signal laufen, dann beschreibt theta exakt das
+        // Signal, auf dem live entschieden wird (Befund-5.2-Absicht).
+        ChosenSignal.GP to filterOnly(gP, sampleRateHz),
         ChosenSignal.COMBINED to filterAndEnvelope(ema(combinedRaw, 0.6), sampleRateHz),
         // Ungefiltert: Betrag eines Vektors, keine Vorzeicheninformation.
         ChosenSignal.GYRO_MAG to gyroMag,
     )
+}
+
+/** Nur One-Euro-Filter (Live-Kette ohne Huellkurve) — siehe Hinweis oben. */
+private fun filterOnly(
+    raw: DoubleArray,
+    sampleRateHz: Double,
+): DoubleArray {
+    val oneEuro = OneEuroFilter(ONE_EURO_MIN_CUTOFF_HZ, ONE_EURO_BETA, sampleRateHz)
+    return DoubleArray(raw.size) { index -> oneEuro.process(raw[index]) }
 }
 
 /** One-Euro + Huellkurve mit den Parametern der Live-Kette. */

@@ -140,7 +140,11 @@ object CalibrationRefiner {
                     // P2-Fix #22: die Revalidierung muss mit DENSELBEN
                     // Kanaelen laufen wie die Live-Pipeline, sonst
                     // reproduziert sie einen Count, den es live nie gibt.
-                    accelEnabled = candidate.accelVotingAvailable,
+                    // Rollout (plan §7.6): dieselbe Produktions-Sperre wie
+                    // in ActiveSetController — sonst revalidiert der Refiner
+                    // gegen ein Voting, das live gar nicht laeuft.
+                    accelEnabled = candidate.accelVotingAvailable &&
+                        com.flowtimer.sensor.domain.SensorRolloutPolicy.ACCEL_VOTING_ENABLED,
                     accelThreshold = candidate.accelThreshold,
                 ),
             ).also { it.setTemplate(candidate.repTemplate) }

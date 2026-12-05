@@ -50,7 +50,8 @@ class RepCounterFatigueDriftTest {
             phaseValidator = PhaseValidator(),
             qualityScorer =
                 QualityScorer(
-                    expectedProminence = 60.0,
+                    // Steady-State-Prominenz (Peak-zu-Vor-Tal) der Drift-Reps.
+                    expectedProminence = 100.0,
                     expectedDurationMs = 600.0,
                     fatigueTolerance = fatigueTolerance,
                     suspiciousTolerance = suspiciousTolerance,

@@ -4,10 +4,17 @@ package com.flowtimer.sensor.domain
 data class QualityResult(
     val score: Double,
     val accepted: Boolean,
+    /**
+     * Display-only correlation component in 0..1. Neutral (0.5) when the
+     * template evidence is [TemplateEvidence.UNKNOWN] — authoritative
+     * consumers must read [templateEvidence], never this number (plan §7.2).
+     */
     val correlationScore: Double,
     val romScore: Double,
     val tempoScore: Double,
     val symmetryScore: Double,
+    /** UNKNOWN when no template existed; such reps never enter the pool. */
+    val templateEvidence: TemplateEvidence = TemplateEvidence.MATCH,
 )
 
 /**
@@ -59,12 +66,24 @@ class QualityScorer(
         private set
 
     fun score(
-        correlation: Double,
+        /**
+         * Template correlation in [-1, 1], or null for UNKNOWN evidence
+         * (no template existed — plan §7.2). A real 0.0 stays distinguishable
+         * from null: it is the worst possible match, not a missing one.
+         */
+        correlation: Double?,
         prominence: Double,
         durationMs: Long,
         durationRatio: Double,
     ): QualityResult {
-        val corrScore = ((correlation + 1.0) / 2.0).coerceIn(0.0, 1.0)
+        val evidence =
+            when {
+                correlation == null -> TemplateEvidence.UNKNOWN
+                correlation >= 0.0 -> TemplateEvidence.MATCH
+                else -> TemplateEvidence.MISMATCH
+            }
+        // Display value only: neutral when unknown, never a hidden 1.0.
+        val corrScore = if (correlation == null) 0.5 else ((correlation + 1.0) / 2.0).coerceIn(0.0, 1.0)
 
         val romRatio = if (expectedProminence > 0) prominence / expectedProminence else 1.0
         // B1: Prominenz in Ermuedungsrichtung = unter der Erwartung.
@@ -77,11 +96,19 @@ class QualityScorer(
 
         val symmetryScore = (1.0 - kotlin.math.abs(durationRatio - 0.5) * 2.0).coerceIn(0.0, 1.0)
 
+        // UNKNOWN evidence: renormalize the remaining weights instead of
+        // granting full form points for a check that never happened.
         val total =
-            weightCorrelation * corrScore +
-                weightRom * romScore +
-                weightTempo * tempoScore +
-                weightSymmetry * symmetryScore
+            if (correlation == null) {
+                val restWeight = weightRom + weightTempo + weightSymmetry
+                if (restWeight <= 0.0) 0.0 else
+                    (weightRom * romScore + weightTempo * tempoScore + weightSymmetry * symmetryScore) / restWeight
+            } else {
+                weightCorrelation * corrScore +
+                    weightRom * romScore +
+                    weightTempo * tempoScore +
+                    weightSymmetry * symmetryScore
+            }
         return QualityResult(
             score = total,
             accepted = total >= minScore,
@@ -89,6 +116,7 @@ class QualityScorer(
             romScore = romScore,
             tempoScore = tempoScore,
             symmetryScore = symmetryScore,
+            templateEvidence = evidence,
         )
     }
 

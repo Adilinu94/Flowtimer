@@ -72,6 +72,11 @@ data class CalibrationReview(
     val accelVotingEnabled: Boolean,
     /** Erwartete Rep-Dauer in Sekunden (Median der Abstaende). */
     val expectedRepSeconds: Double,
+    /**
+     * VZ-A: Varianzanteil der Endachse (aus dem bekannten Satz). Unter 0.4
+     * ist die Achse undeutlich — die UI deaktiviert dann das Speichern.
+     */
+    val axisVarianceShare: Double = 1.0,
 )
 
 /** Result of a completed guided calibration (persisted per exercise+device). */
@@ -97,6 +102,12 @@ data class GuidedCalibrationResult(
     val accelThreshold: Double = 0.0,
     /** RC-8: nachrechenbare Fakten fuer die Review-Erklaerung im Wizard. */
     val review: CalibrationReview? = null,
+    /**
+     * VZ-A (plan §7.4): Varianzanteil der Endachse aus dem bekannten 5er-Satz.
+     * Die Einzel-Rep liefert nur die provisorische Achse; gespeichert wird
+     * die Achse des bekannten Satzes mit diesem Qualitätswert.
+     */
+    val axisVarianceShare: Double = 1.0,
 )
 
 /**
@@ -170,6 +181,9 @@ class CalibrationController(
 
     private var rest: RestStats? = null
     private var axisResult: AxisResult? = null
+
+    /** VZ-A: Varianzanteil der Endachse (bekannter Satz); null = nur Einzel-Rep-Achse. */
+    private var finalAxisVarianceShare: Double? = null
     private var signalsB: Map<ChosenSignal, DoubleArray>? = null
     private var signalsC: Map<ChosenSignal, DoubleArray>? = null
     private var metaB: Map<ChosenSignal, Pair<Double, Double>>? = null
@@ -304,6 +318,7 @@ class CalibrationController(
         // Abgeleitetes verwerfen, das auf den verworfenen Puffern beruht.
         if (targetIndex <= 0) rest = null
         if (targetIndex <= 1) axisResult = null
+        if (targetIndex <= 1) finalAxisVarianceShare = null
         if (targetIndex <= 2) {
             signalsB = null
             metaB = null
@@ -311,6 +326,7 @@ class CalibrationController(
             thetaFinal = null
             baselineChosen = null
             quality = 0.0
+            finalAxisVarianceShare = null
         }
         if (targetIndex <= 3) signalsC = null
 
@@ -327,6 +343,7 @@ class CalibrationController(
         bufC.clear()
         rest = null
         axisResult = null
+        finalAxisVarianceShare = null
         signalsB = null
         signalsC = null
         metaB = null
@@ -339,6 +356,10 @@ class CalibrationController(
     /** Feeds one IMU sample into the current collecting stage. */
     fun onSample(sample: SensorSample) {
         if (!isRunning) return
+        // Plan §5.4: Samples ohne belastbare Nachbarzeit (ESTIMATED aus dem
+        // v1-Lookahead-Flush) duerfen Achsen-/Schwellenableitung nicht
+        // verfaelschen. UNKNOWN (Synthetic/Fake) bleibt unverändert gueltig.
+        if (sample.timingQuality == com.flowtimer.sensor.domain.SampleTimingQuality.ESTIMATED) return
         when (stage) {
             Stage.REST -> bufRest.add(sample)
             Stage.SINGLE_REP -> bufA.add(sample)
@@ -396,6 +417,7 @@ class CalibrationController(
         if (forStage == Stage.KNOWN_SET) {
             knownSetCount = count
             if (bufB.isEmpty() || axisResult == null || rest == null) return false
+            deriveFinalAxisFromKnownSet()
             runBSweep()
             if (sweepCfg != null && bufC.isNotEmpty()) runC()
             return sweepCfg != null
@@ -457,6 +479,7 @@ class CalibrationController(
                 null
             }
         val accelThreshold = calibrateAccelThreshold(marks)
+        val axisVarianceShare = finalAxisVarianceShare ?: axis.varianceShare
         val review =
             CalibrationReview(
                 detectedRepsKnownSet = marks.size,
@@ -467,6 +490,7 @@ class CalibrationController(
                 thresholdOverNoise = (theta - baseline) / max(noiseFloor, REVIEW_NOISE_FLOOR_EPS),
                 accelVotingEnabled = accelThreshold > 0.0,
                 expectedRepSeconds = medT,
+                axisVarianceShare = axisVarianceShare,
             )
 
         return GuidedCalibrationResult(
@@ -483,6 +507,7 @@ class CalibrationController(
             qualityScore = quality,
             accelThreshold = accelThreshold,
             review = review,
+            axisVarianceShare = axisVarianceShare,
         )
     }
 
@@ -594,7 +619,29 @@ class CalibrationController(
         }
     }
 
+    /**
+     * VZ-A (plan §7.4): die Endachse kommt aus dem bekannten Satz, nicht aus
+     * der Einzel-Rep. Die Einzel-Rep liefert nur die provisorische Achse
+     * (fuer die Live-Anzeige) und t0 (Rep-Dauer als Refraktaer-Basis); die
+     * Achse selbst wird hier aus allen aktiven Vektoren des bekannten Satzes
+     * per PCA ersetzt und der Sweep danach mit der Endachse neu gefahren.
+     * Schlaegt die Ableitung fehl, bleibt die provisorische Achse stehen.
+     */
+    private fun deriveFinalAxisFromKnownSet() {
+        val restS = rest ?: return
+        val provisional = axisResult ?: return
+        val derived = axisAnalysis(bufB, restS, sampleRateHz) ?: return
+        axisResult = AxisResult(
+            achse = derived.achse,
+            t0 = provisional.t0,
+            gyroPeak = derived.gyroPeak,
+            varianceShare = derived.varianceShare,
+        )
+        finalAxisVarianceShare = derived.varianceShare
+    }
+
     private fun finishKnownSet(): CalibrationFailure? {
+        deriveFinalAxisFromKnownSet()
         runBSweep()
         // A failed sweep does NOT block: stage C still records, review corrects.
         stage = Stage.SLOW_SET

@@ -27,7 +27,8 @@ class SetRecountTest {
                     gyroBias = bias,
                     detectionThreshold = 70.0 * thresholdFactor,
                     expectedDurationMs = 2_400.0,
-                    expectedProminence = 70.0,
+                    // Gemessene Tal-Prominenz der Amplitude-70-Fixture (~110).
+                    expectedProminence = 110.0,
                     hasValidCalibration = true,
                     gapInterpolateMaxMs = gapInterpolateMaxMs,
                 ),
@@ -130,9 +131,15 @@ class SetRecountTest {
     }
 
     @Test
-    fun `ungueltige Achse liefert null`() {
+    fun `ungueltige Profilachse ist seit VZ-R kein Ablehnungsgrund`() {
+        // Plan §7.3: projiziert wird auf die satzeigene PCA-Achse; die
+        // Profilachse ist nur noch Signatur-Parameter. Ein Nullvektor oder
+        // eine falsche Laenge darf die Zweitmeinung nicht abschalten —
+        // sonst wuerde genau das kaputte Profil auch die Korrektur killen.
         val t = trace(seed = 1)
-        assertNull(SetRecount.count(t.toSamples(), listOf(0.0, 0.0, 0.0), bias, 10))
-        assertNull(SetRecount.count(t.toSamples(), listOf(1.0), bias, 10))
+        val zeroAxis = SetRecount.count(t.toSamples(), listOf(0.0, 0.0, 0.0), bias, 10)!!
+        assertEquals(10, zeroAxis.count)
+        val shortAxis = SetRecount.count(t.toSamples(), listOf(1.0), bias, 10)!!
+        assertEquals(10, shortAxis.count)
     }
 }

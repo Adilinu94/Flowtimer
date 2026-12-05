@@ -51,7 +51,10 @@ class RepPipelineTest {
             (1..8).map { -200.0 + 200.0 * it / 8.0 } // Rueckkehr Richtung Baseline
 
     private fun newCounter(
-        expectedProminence: Double = 1.0,
+        // Gemessene Prominenz von fullCycle(): Rep 1 ~183 (Tal ~0), ab Rep 2
+        // ~350 (Peak-zu-Vor-Tal). Der alte Platzhalter 1.0 wurde nur durch
+        // die Free-Korrelation ohne Template (VZ-E, plan §7.2) ueberdeckt.
+        expectedProminence: Double = 340.0,
         expectedDurationMs: Double = 1_000.0,
         templateMatcher: TemplateMatcher = TemplateMatcher(),
         peakDetector: PeakDetector = PeakDetector(threshold = 32.5),
@@ -107,14 +110,20 @@ class RepPipelineTest {
         // Punkt 5: Nach einer bestaetigten Rep landet das Peak-Window im
         // Pool des Matchers (poolCount steigt), nach poolSize Reps ist er
         // gefuellt und haelt FIFO-Groesse.
+        // VZ-E: ohne Template sind Reps UNKNOWN und betreten den Pool nie —
+        // der Pool-Test braucht deshalb ein gesetztes Template (MATCH).
         val matcher = TemplateMatcher(poolSize = 3)
+        matcher.setTemplate(
+            (0..10).map { 200.0 * it / 10.0 } + (1..14).map { 200.0 - 300.0 * it / 14.0 },
+        )
         val counter =
             newCounter(
                 expectedDurationMs = 1_400.0,
                 templateMatcher = matcher,
                 peakDetector = PeakDetector(threshold = 32.5, expectedDurationMs = 1_400.0),
             )
-        assertEquals(0, matcher.poolCount)
+        // poolCount zaehlt das gesetzte Kalibrier-Template mit (Poolstart = 1).
+        assertEquals(1, matcher.poolCount)
 
         // Fortlaufende Zeitbasis ueber alle Reps (Refraktaerzeit ist
         // timestampbasiert; ein Neustart bei 0 wuerde Reps unterdruecken).
@@ -129,7 +138,7 @@ class RepPipelineTest {
         }
 
         feedReps(1)
-        assertEquals("erste Rep muss den Pool fuellen", 1, matcher.poolCount)
+        assertEquals("erste Rep muss den Pool fuellen", 2, matcher.poolCount)
         feedReps(3)
         // Insgesamt 4 bestaetigte Reps, Pool groesse 3: FIFO-Eviction.
         assertEquals(3, matcher.poolCount)
@@ -142,7 +151,10 @@ class RepPipelineTest {
         // Akzeptanzschwelle (0.55), aber unter einer hohen Admission-Schwelle
         // -> die Rep zaehlt, der Pool bleibt aber leer. Mit niedriger
         // Admission waechst der Pool wie bisher.
-        val strict = TemplateMatcher(poolSize = 3, admissionMinScore = 0.995)
+        // VZ-E: Template gesetzt, damit die Rep als MATCH in den Pool darf.
+        val poolTemplate =
+            (0..10).map { 200.0 * it / 10.0 } + (1..14).map { 200.0 - 300.0 * it / 14.0 }
+        val strict = TemplateMatcher(poolSize = 3, admissionMinScore = 0.995).also { it.setTemplate(poolTemplate) }
         val strictCounter =
             newCounter(
                 expectedDurationMs = 1_400.0,
@@ -152,9 +164,10 @@ class RepPipelineTest {
         val strictSamples = fullCycle() + List(40) { 0.0 } + List(10) { 0.0 }
         feed(strictCounter, strictSamples)
         assertEquals("die Rep selbst zaehlt weiter", 1, strictCounter.repCount)
-        assertEquals("unter der Admission-Schwelle darf der Pool nicht wachsen", 0, strict.poolCount)
+        // Pool bleibt beim Kalibrier-Template (1) — die schwache Rep kam nicht hinein.
+        assertEquals("unter der Admission-Schwelle darf der Pool nicht wachsen", 1, strict.poolCount)
 
-        val open = TemplateMatcher(poolSize = 3, admissionMinScore = 0.5)
+        val open = TemplateMatcher(poolSize = 3, admissionMinScore = 0.5).also { it.setTemplate(poolTemplate) }
         val openCounter =
             newCounter(
                 expectedDurationMs = 1_400.0,
@@ -163,7 +176,7 @@ class RepPipelineTest {
             )
         feed(openCounter, strictSamples)
         assertEquals(1, openCounter.repCount)
-        assertEquals("ueber der Admission-Schwelle waechst der Pool", 1, open.poolCount)
+        assertEquals("ueber der Admission-Schwelle waechst der Pool", 2, open.poolCount)
     }
 
     @Test

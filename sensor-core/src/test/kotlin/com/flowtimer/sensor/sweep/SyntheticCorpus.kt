@@ -63,7 +63,10 @@ internal object SyntheticCorpus {
         """{"t":"set_window","setIndex":$setIndex,"exerciseId":7,"rateHz":50.0,"n":$n,""" +
             """"tsFirst":$tsFirst,"tsLast":${tsFirst + (n - 1) * 20L},""" +
             """"axis":[1.0,0.0,0.0],"bias":[0.0,0.0,0.0],"theta":32.5,""" +
-            """"prominence":1.0,"durationMs":2000.0,"accelTheta":0.0,""" +
+            // Gemessene Steady-State-Werte des Amplitude-60-Korpuszyklus
+            // (Prominenz ~55/~110 je nach Vorgeschichte, Dauer ~1120 ms);
+            // 1.0/2000 waren Platzhalter aus der Free-Korrelations-Aera (VZ-E).
+            """"prominence":90.0,"durationMs":1200.0,"accelTheta":0.0,""" +
             """"templateThreshold":$templateThreshold,"minQualityScore":$minQualityScore,""" +
             """"dtwBand":$dtwBand,"revision":1}"""
 
